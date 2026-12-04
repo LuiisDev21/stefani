@@ -43,10 +43,29 @@ $manifest = $manifest.Replace("@DESCRIPTION@", $config.description)
 Set-Content "build\windows\msix\AppxManifest.xml" -Value $manifest -Encoding UTF8
 Write-Host "Manifest para $($config.identityName) $($config.version)"
 
+# La versión vive en cuatro sitios y tienen que coincidir: el manifest, la UI
+# (brand.Version, vía -ldflags), build/config.yml (Info del proyecto) y
+# build/windows/info.json (VersionInfo del .exe). Se derivan de store.json para
+# que un envío no lleve un ejecutable que se anuncia con otro número.
+$semver = $config.version -replace "\.(\d+)$", ""
+$cfg = Get-Content "build\config.yml" -Raw
+$cfg = [regex]::Replace($cfg, '(?m)^(\s+version:\s*)"[^"]+"', "`${1}`"$semver`"")
+Set-Content "build\config.yml" -Value $cfg -Encoding UTF8 -NoNewline
+
+$infoPath = "build\windows\info.json"
+$info = Get-Content $infoPath -Raw | ConvertFrom-Json
+$info.fixed.file_version = $config.version
+$info.fixed.product_version = $config.version
+$info.info.'0409'.FileVersion = $config.version
+$info.info.'0409'.ProductVersion = $config.version
+$infoJson = $info | ConvertTo-Json -Depth 6
+# Sin BOM: generate:syso lee este archivo y un BOM al inicio lo rompe.
+[System.IO.File]::WriteAllText((Resolve-Path $infoPath), $infoJson, (New-Object System.Text.UTF8Encoding($false)))
+Write-Host "Versión $($config.version) sincronizada en config.yml e info.json"
+
 if (-not $SkipBuild) {
-    $semver = "v" + ($config.version -replace "\.0$", "")
-    Write-Host "Compilando $semver"
-    $env:VERSION = $semver
+    Write-Host "Compilando v$semver"
+    $env:VERSION = "v$semver"
     wails3 build
     if ($LASTEXITCODE -ne 0) { throw "wails3 build falló." }
 }
@@ -63,13 +82,50 @@ $args = @(
     "--manifest", "build\windows\msix\AppxManifest.xml",
     "--publisher", $config.publisher
 )
-if (Test-Path $CertPath) {
-    $args += @("--cert", $CertPath, "--cert-password", $CertPassword)
-}
 wails3 @args
 if ($LASTEXITCODE -ne 0) { throw "El empaquetado MSIX falló." }
-
 if (-not (Test-Path $out)) { throw "No se generó $out." }
+
+# Se firma aquí y no con --cert: el tool falla con SignerSign 0x8007000B,
+# mientras que signtool directo funciona con el mismo .pfx. El sello de tiempo
+# mantiene la firma válida cuando el certificado caduque.
+if (Test-Path $CertPath) {
+    $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+        Sort-Object FullName -Descending | Select-Object -First 1
+    if (-not $signtool) { throw "No se encontró signtool.exe (Windows SDK)." }
+
+    # Se firma con el certificado del almacén (/n), no con el .pfx: signtool con
+    # /f + /p falla aquí con SignerSign 0x8007000B, mientras que el mismo
+    # certificado tomado del almacén firma sin problema. Se deja /f como respaldo
+    # por si el certificado no está instalado.
+    $absOut = Join-Path $root $out
+    $absCert = Join-Path $root $CertPath
+    $signOut = Join-Path $env:TEMP "stefani-sign-out.txt"
+    $signErr = Join-Path $env:TEMP "stefani-sign-err.txt"
+    $subject = $config.publisher -replace "^CN=", ""
+
+    $signed = $false
+    $lastSignError = ""
+    for ($attempt = 1; $attempt -le 3 -and -not $signed; $attempt++) {
+        Start-Sleep -Milliseconds (500 * $attempt)
+        foreach ($withStamp in @($true, $false)) {
+            $stamp = if ($withStamp) { " /tr http://timestamp.digicert.com /td SHA256" } else { "" }
+            $variants = @(
+                "sign /fd SHA256 /n `"$subject`"$stamp `"$absOut`"",
+                "sign /fd SHA256 /f `"$absCert`" /p `"$CertPassword`"$stamp `"$absOut`""
+            )
+            foreach ($signArgs in $variants) {
+                $proc = Start-Process -FilePath $signtool.FullName -ArgumentList $signArgs `
+                    -Wait -PassThru -NoNewWindow -RedirectStandardOutput $signOut -RedirectStandardError $signErr
+                if ($proc.ExitCode -eq 0) { $signed = $true; break }
+                $lastSignError = (Get-Content $signErr -Raw -ErrorAction SilentlyContinue)
+            }
+            if ($signed) { break }
+        }
+    }
+    if (-not $signed) { throw "No se pudo firmar el paquete: $lastSignError Si el certificado no está en el almacén, instálalo con: Import-PfxCertificate -FilePath $CertPath -CertStoreLocation Cert:\CurrentUser\My -Password (ConvertTo-SecureString '$CertPassword' -Force -AsPlainText)" }
+    Write-Host "Firmado con el certificado de $subject"
+}
 $size = [math]::Round((Get-Item $out).Length / 1MB, 1)
 Write-Host "Paquete: $out ($size MB)"
 

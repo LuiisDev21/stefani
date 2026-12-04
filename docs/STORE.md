@@ -51,7 +51,6 @@ recortar. Un `Publisher` que no coincida con el del panel hace que la carga
 falle con `0x80080204`.
 
 ## 3. Construir el paquete
-
 ```powershell
 # 1. rellenar build\windows\msix\store.json con los tres valores del panel
 # 2. compilar, empaquetar y validar
@@ -174,7 +173,37 @@ la publicada.
 - **yt-dlp** se descarga en la carpeta de configuración de la app (no junto al
   ejecutable), así que sigue funcionando empaquetada.
 
-## 9. Orden recomendado
+## 9. Publicar una actualización
+
+Cada envío posterior es más corto: el producto, la identidad y la ficha ya existen.
+
+1. **Sube la versión en un solo sitio**: `store.json` → `"version": "1.0.1.0"`. El
+   script propaga ese número al manifest, a `build/config.yml` y a
+   `build/windows/info.json`, y compila con `VERSION=v1.0.1`, así que el
+   ejecutable, el paquete y la pantalla de Ajustes dicen lo mismo.
+2. **Construye**: `powershell -NoProfile -File scripts\build-msix-store.ps1`.
+   Compila, empaqueta, firma y reabre el paquete para comprobar identidad.
+3. **Pruébalo** instalando el MSIX nuevo (mismo `Add-AppxPackage`: actualiza
+   sobre la versión anterior y conserva los datos).
+4. **En Partner Center**: producto → **Update** / **New submission**. La ficha se
+   hereda; solo cambian dos cosas:
+   - **Packages**: sube el `.msix` nuevo. Si el panel se queja de duplicado,
+     elimina antes el paquete anterior de la lista.
+   - **Store listings** → *Novedades de esta versión*.
+5. **Submit for certification**. Mismo plazo que la primera vez.
+
+Reglas que no se pueden saltar:
+
+- La versión **solo sube**. `1.0.1.0` después de `1.0.0.0`; nunca una igual ni
+  menor, y el cuarto dígito se queda en `0` salvo revisiones internas.
+- Un envío que llegó a certificación **no se reenvía**: se corrige y se sube una
+  versión nueva.
+- Los dos canales son independientes. Quien instaló desde la Store se actualiza
+  por la Store; quien instaló el `.exe` de GitHub no recibe la versión de la
+  Store ni al revés. Si quieres que ambos canales vayan a la vez, publica el tag
+  `v1.0.1` en GitHub además del envío.
+
+## 10. Orden recomendado
 
 1. Cuenta y verificación.
 2. Reservar nombre y copiar la identidad.
