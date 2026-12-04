@@ -43,6 +43,9 @@ type AppUpdateDTO struct {
 	Ready     bool   `json:"ready"`
 	URL       string `json:"url"`
 	Detail    string `json:"detail"`
+	// StoreManaged marks the packaged build: the Store owns updates, so the app
+	// must not offer its own installer.
+	StoreManaged bool `json:"storeManaged"`
 }
 
 // TrackDTO is a track as the UI sees it.

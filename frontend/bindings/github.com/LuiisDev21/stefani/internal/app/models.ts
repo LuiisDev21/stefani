@@ -63,6 +63,12 @@ export interface AppUpdateDTO {
     "ready": boolean;
     "url": string;
     "detail": string;
+
+    /**
+     * StoreManaged marks the packaged build: the Store owns updates, so the app
+     * must not offer its own installer.
+     */
+    "storeManaged": boolean;
 }
 
 /**

@@ -473,9 +473,11 @@ export function SettingsView() {
           <div className="mt-4 flex items-center justify-between gap-4 rounded-[10px] border border-line bg-elevated px-4 py-3">
             <div className="min-w-0">
               <p className="truncate text-[13px] text-ink">
-                {appUpdate?.available
-                  ? `Versión ${appUpdate.latest} disponible`
-                  : appUpdate?.detail ?? "Comprobando la última versión"}
+                {appUpdate?.storeManaged
+                  ? appUpdate.detail
+                  : appUpdate?.available
+                    ? `Versión ${appUpdate.latest} disponible`
+                    : appUpdate?.detail ?? "Comprobando la última versión"}
               </p>
               <p className="truncate text-[11.5px] text-muted">
                 {appUpdate?.available
@@ -483,7 +485,7 @@ export function SettingsView() {
                   : `Versión actual: ${appUpdate?.current ?? info?.version ?? "—"}`}
               </p>
             </div>
-            {appUpdate?.available ? (
+            {appUpdate?.storeManaged ? null : appUpdate?.available ? (
               <Button size="sm" disabled={appUpdateBusy} onClick={() => void installAppUpdate()}>
                 {appUpdateBusy ? "Descargando" : "Actualizar"}
               </Button>

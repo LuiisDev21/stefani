@@ -30,12 +30,22 @@ const (
 var (
 	updateClient      = &http.Client{Timeout: 5 * time.Minute}
 	releasesLatestURL = releasesLatest
+	// packaged is a variable so tests can exercise the Store branch.
+	packaged = isPackaged
 )
 
 // CheckAppUpdate compares the running build with the latest published tag.
 // It never fails: the panel shows "no se pudo comprobar" instead.
 func (a *App) CheckAppUpdate() AppUpdateDTO {
 	dto := AppUpdateDTO{Current: brand.Version, URL: releasesLatest}
+	if packaged() {
+		// Inside MSIX the executable lives in a read-only folder and Microsoft
+		// rejects an app that replaces its own package: updates come from the
+		// Store, so this build never offers the installer.
+		dto.StoreManaged = true
+		dto.Detail = "Las actualizaciones las instala Microsoft Store"
+		return dto
+	}
 	tag, err := latestTag(updateClient)
 	if err != nil {
 		dto.Detail = "No se pudo comprobar la última versión"

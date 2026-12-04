@@ -55,3 +55,13 @@ build/*.syso
 
 # Playwright keeps its throwaway profile and database here.
 frontend/.e2e-home/
+
+# Material de firma y paquetes generados: nunca al repositorio.
+build/windows/msix/*.pfx
+build/windows/msix/*.cer
+build/windows/msix/AppxManifest.xml
+bin/*.msix
+store/review/
+build/windows/*.pfx
+build/windows/*.cer
+store/screenshots/_art/

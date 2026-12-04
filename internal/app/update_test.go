@@ -77,3 +77,34 @@ func TestExtractAssetMissing(t *testing.T) {
 		t.Fatal("expected an error when the installer is absent")
 	}
 }
+
+func TestCheckAppUpdateInsideStoreSkipsTheNetwork(t *testing.T) {
+	oldPackaged := packaged
+	packaged = func() bool { return true }
+	defer func() { packaged = oldPackaged }()
+
+	called := false
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	}))
+	defer server.Close()
+
+	old := releasesLatestURL
+	releasesLatestURL = server.URL
+	defer func() { releasesLatestURL = old }()
+
+	dto := (&App{}).CheckAppUpdate()
+
+	if called {
+		t.Fatal("the Store owns updates: the packaged build must not call GitHub")
+	}
+	if !dto.StoreManaged {
+		t.Fatal("storeManaged must be true inside the package")
+	}
+	if dto.Available {
+		t.Fatal("a packaged build never offers its own installer")
+	}
+	if dto.Detail == "" {
+		t.Fatal("the panel needs a line explaining who updates the app")
+	}
+}

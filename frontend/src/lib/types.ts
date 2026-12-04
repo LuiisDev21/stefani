@@ -20,6 +20,7 @@ export interface AppUpdate {
   ready: boolean;
   url: string;
   detail: string;
+  storeManaged: boolean;
 }
 
 export interface Info {
