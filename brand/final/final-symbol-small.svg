@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <title>STEFANI</title>
-  <path d="M 26 112 C 52 54, 88 54, 114 112 S 178 170, 204 112"
-        fill="none" stroke="#F4F4F6" stroke-width="32" stroke-linecap="round"/>
-  <rect x="26" y="188" width="204" height="24" rx="12" fill="#F2A65A"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><title>STEFANI</title><path fill="none" stroke="#F4F4F6" stroke-linecap="round" stroke-width="32" d="M 26 112 C 52 54, 88 54, 114 112 S 178 170, 204 112"/><rect width="204" height="24" x="26" y="188" fill="#F2A65A" rx="12"/></svg>

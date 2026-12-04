@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <title>STEFANI</title>
-  <rect width="1024" height="1024" fill="#0B0B0E"/>
-  <g transform="translate(170.67 164.00) scale(2.66667)">
-    <path d="M 40 116 C 52 78, 64 78, 76 116 S 100 154, 112 116 S 136 78, 148 116 S 172 154, 184 116 S 208 78, 220 116" fill="none" stroke="#F4F4F6" stroke-width="19" stroke-linecap="round"/>
-    <rect x="32" y="174" width="192" height="13" rx="6.5" fill="#F2A65A"/>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><title>STEFANI</title><rect width="1024" height="1024" fill="#0B0B0E"/><g transform="translate(170.67 164.00) scale(2.66667)"><path fill="none" stroke="#F4F4F6" stroke-linecap="round" stroke-width="19" d="M 40 116 C 52 78, 64 78, 76 116 S 100 154, 112 116 S 136 78, 148 116 S 172 154, 184 116 S 208 78, 220 116"/><rect width="192" height="13" x="32" y="174" fill="#F2A65A" rx="6.5"/></g></svg>
