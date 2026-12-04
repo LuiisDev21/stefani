@@ -6,6 +6,7 @@ import type { Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { Cover } from "../ui/Cover";
+import { LogoMark } from "../ui/Logo";
 import { WindowControls } from "./WindowControls";
 
 interface TopNavProps {
@@ -161,10 +162,11 @@ export function TopNav({ onToggleNav }: TopNavProps) {
         <button
           type="button"
           onClick={() => go("home")}
-          className="shrink-0 font-display text-[15px] font-semibold tracking-[-0.03em] text-ink transition-opacity hover:opacity-80"
+          className="flex shrink-0 items-center gap-2 text-ink transition-opacity hover:opacity-80"
           aria-label="STEFANI, ir al inicio"
         >
-          STEFANI
+          <LogoMark size={21} />
+          <span className="font-display text-[15px] font-semibold tracking-[-0.03em]">STEFANI</span>
         </button>
       </div>
 

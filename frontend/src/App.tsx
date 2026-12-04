@@ -7,6 +7,7 @@ import { MediaSessionBridge } from "./player/MediaSessionBridge";
 import { QueuePanel } from "./components/layout/QueuePanel";
 import { StudyPanel } from "./components/layout/StudyPanel";
 import { Toast } from "./components/ui/Toast";
+import { LogoMark } from "./components/ui/Logo";
 import { PlaylistPicker } from "./components/track/PlaylistPicker";
 import { CollectionView } from "./features/collection/CollectionView";
 import { HomeView } from "./features/home/HomeView";
@@ -60,21 +61,9 @@ export default function App() {
 
   if (!ready) {
     return (
-      <div className="flex h-full flex-col bg-bg" aria-busy="true" aria-label="Iniciando STEFANI">
-        <div className="h-[52px] border-b border-line bg-bg" />
-        <div className="mx-auto w-full max-w-[900px] px-8 pt-16">
-          <div className="h-9 w-64 animate-pulse rounded-[8px] bg-surface" />
-          <div className="mt-4 h-5 w-80 animate-pulse rounded-[6px] bg-line-soft" />
-          <div className="mt-12 grid grid-cols-3 gap-6">
-            {[0, 1, 2].map((key) => (
-              <div key={key} className="space-y-3">
-                <div className="aspect-square animate-pulse rounded-[16px] bg-surface" />
-                <div className="h-4 w-3/4 animate-pulse rounded bg-line-soft" />
-                <div className="h-3 w-1/2 animate-pulse rounded bg-line-soft" />
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="flex h-full flex-col items-center justify-center bg-bg" aria-busy="true" aria-label="Iniciando STEFANI">
+        <LogoMark size={64} className="animate-pulse text-ink" />
+        <p className="mt-5 font-display text-[13px] font-semibold tracking-[0.02em] text-muted">STEFANI</p>
       </div>
     );
   }
@@ -83,7 +72,8 @@ export default function App() {
     return (
       <div className="flex h-full items-center justify-center bg-bg px-8">
         <div className="max-w-[560px]">
-          <p className="text-[12px] font-semibold text-danger">Error al iniciar</p>
+          <LogoMark size={40} className="text-ink" />
+          <p className="mt-6 text-[12px] font-semibold text-danger">Error al iniciar</p>
           <h1 className="mt-2 text-[34px] leading-[1.1] text-ink">STEFANI no pudo cargar sus datos</h1>
           <p className="mt-3 text-[15px] leading-[1.47] text-muted">{fatalError}</p>
           <p className="mt-3 text-[13px] leading-[1.5] text-faint">

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="brand/final/final-horizontal.svg" alt="STEFANI" height="72" />
+</p>
+
 # STEFANI
 
 [![Release](https://github.com/LuiisDev21/stefani/actions/workflows/release.yml/badge.svg)](https://github.com/LuiisDev21/stefani/actions/workflows/release.yml)
@@ -5,8 +9,8 @@
 
 A desktop music player built around the lyrics. STEFANI plays local files and
 YouTube Music, follows the words in time with the audio, and shows how every
-line sounds: IPA transcription, a Spanish-friendly approximation and, when a
-provider is configured, a contextual translation with notes on the hard sounds.
+line sounds: a Spanish-friendly reading of the words and, when a provider is
+configured, a contextual translation with notes on the hard sounds.
 
 Windows is the tested platform. The release workflow also builds Linux and
 macOS (Apple silicon) artifacts.
@@ -172,3 +176,9 @@ touches the real profile. Coverage and details live in
 The product name, identifier and branding live in `internal/brand/brand.go` and
 `build/config.yml`; renaming the product does not require touching the
 architecture.
+
+The mark itself — a wave resting on a line, the music and the lyric — lives in
+`brand/final/`: symbol, single-ink versions, horizontal and stacked lockups (name
+outlined), favicons and app icons. `brand/final/GUIA.md` has the palette, the
+minimum sizes and the misuse list. The UI component is
+`frontend/src/components/ui/Logo.tsx`.

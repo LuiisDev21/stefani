@@ -7,6 +7,7 @@ import { plural } from "../../lib/format";
 import type { Settings } from "../../lib/types";
 import { Button } from "../../components/ui/Button";
 import { SectionTitle } from "../../components/ui/SectionTitle";
+import { LogoMark } from "../../components/ui/Logo";
 import { Switch } from "../../components/ui/Switch";
 import { TopBar } from "../../components/layout/TopBar";
 import { LLM_PRESETS, presetByID, type LLMPreset } from "../../lib/llmPresets";
@@ -462,9 +463,13 @@ export function SettingsView() {
 
         <section>
           <SectionTitle title="Acerca de" />
-          <dl className="space-y-1 text-[11.5px] text-muted">
-            <Row label="Versión" value={info ? `${info.name} ${info.version}` : "—"} />
-          </dl>
+          <div className="mb-4 flex items-center gap-3">
+            <LogoMark size={34} className="text-ink" />
+            <div>
+              <p className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">STEFANI</p>
+              <p className="text-[11.5px] text-muted">{info ? info.version : "—"}</p>
+            </div>
+          </div>
           <div className="mt-4 flex items-center justify-between gap-4 rounded-[10px] border border-line bg-elevated px-4 py-3">
             <div className="min-w-0">
               <p className="truncate text-[13px] text-ink">
@@ -512,14 +517,5 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="mb-1 block text-[11px] text-faint">{label}</span>
       {children}
     </label>
-  );
-}
-
-function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
-  return (
-    <div className="flex gap-3">
-      <dt className="w-28 shrink-0 text-faint">{label}</dt>
-      <dd className={`min-w-0 break-all text-muted ${mono ? "font-mono text-[11px]" : ""}`}>{value}</dd>
-    </div>
   );
 }

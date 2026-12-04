@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Stefani</title><rect width="256" height="256" rx="57.6" fill="#0B0B0E"/><g transform="translate(28.42 18.89) scale(0.778)" fill="#ffffff">
+  
+  <path d="M 26 112 C 52 54, 88 54, 114 112 S 178 170, 204 112"
+        fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round"/>
+  <rect x="26" y="188" width="204" height="24" rx="12" fill="#ffffff"/>
+</g></svg>
