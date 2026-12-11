@@ -38,15 +38,22 @@ type CollectionDTO struct {
 	Shelves  []ShelfDTO `json:"shelves"`
 }
 
+// noAccount reports whether the error means "there is no session to read". The
+// unsupported case belongs here: on a platform without a WebView profile there
+// is nothing to read either, and that is not a failure.
+func noAccount(err error) bool {
+	return errors.Is(err, ytaccount.ErrNotSignedIn) || errors.Is(err, ytaccount.ErrUnsupported)
+}
+
 // HomeFeed reads the rows the account sees on the YouTube Music home.
 func (a *App) HomeFeed() ([]ShelfDTO, error) {
-	if a.account == nil {
+	if a.account == nil || !a.account.Available() {
 		return nil, nil
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
 	shelves, err := a.account.Home(ctx)
-	if errors.Is(err, ytaccount.ErrNotSignedIn) {
+	if noAccount(err) {
 		// No account is a normal state, not a failed request: the home shows
 		// what is stored locally and nothing else.
 		return nil, nil
@@ -76,12 +83,15 @@ func (a *App) HomeFeed() ([]ShelfDTO, error) {
 // so every row can be streamed straight away.
 func (a *App) OpenCollection(id string) (CollectionDTO, error) {
 	id = strings.TrimSpace(id)
-	if id == "" || a.account == nil {
+	if id == "" || a.account == nil || !a.account.Available() {
 		return CollectionDTO{}, errors.New("no hay nada que abrir")
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
 	col, err := a.account.Collection(ctx, id)
+	if noAccount(err) {
+		return CollectionDTO{}, errors.New("no hay una cuenta conectada")
+	}
 	if err != nil {
 		return CollectionDTO{}, err
 	}

@@ -90,12 +90,15 @@ func (a *App) RefreshAccount() AccountDTO {
 
 // AccountPlaylists lists the playlists saved in the signed-in library.
 func (a *App) AccountPlaylists() ([]AccountPlaylistDTO, error) {
-	if a.account == nil {
+	if a.account == nil || !a.account.Available() {
 		return nil, nil
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
 	lists, err := a.account.Playlists(ctx)
+	if noAccount(err) {
+		return nil, nil
+	}
 	if err != nil {
 		return nil, err
 	}
