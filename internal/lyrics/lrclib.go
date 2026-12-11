@@ -247,91 +247,92 @@ func (l *LRCLIB) searchV1(ctx context.Context, title, artist string) ([]RemoteLy
 	return nil, nil
 }
 
-func pickBestSummary(results []SearchSummary, track domain.Track) *SearchSummary {
-	var best *SearchSummary
-	bestScore := 0.0
-	targetSec := track.DurationMs / 1000
-	for i := range results {
-		r := &results[i]
-		if r.Instrumental || (!r.HasSyncedLyrics && !r.HasPlainLyrics && !r.HasLyricsfile) {
+// candidate is the shape both search payloads share for ranking.
+type candidate struct {
+	trackName  string
+	artistName string
+	duration   float64
+	wordSync   bool
+	synced     bool
+}
+
+// scoreCandidate is the single copy of the ranking rule. artistWeight and
+// syncedWeight differ per endpoint: the summary endpoint rewards a synced record,
+// the full one already got there to have lyrics at all.
+func scoreCandidate(c candidate, track domain.Track, artistWeight, syncedWeight float64) float64 {
+	score := 1.0
+	if strings.EqualFold(strings.TrimSpace(c.trackName), strings.TrimSpace(track.Title)) {
+		score += 2
+	}
+	if artist := strings.TrimSpace(track.Artist); artist != "" &&
+		strings.Contains(strings.ToLower(c.artistName), strings.ToLower(artist)) {
+		score += artistWeight
+	}
+	if targetSec := track.DurationMs / 1000; targetSec > 0 {
+		diff := c.duration - float64(targetSec)
+		if diff < 0 {
+			diff = -diff
+		}
+		switch {
+		case diff <= 2:
+			score += 2
+		case diff <= 5:
+			score += 1
+		case diff > 12:
+			score -= 2
+		}
+	}
+	if c.wordSync {
+		score += 0.5
+	}
+	if c.synced {
+		score += syncedWeight
+	}
+	return score
+}
+
+// bestIndex picks the highest score among the candidates keep accepts, or -1.
+// Ties stay with the first.
+func bestIndex(n int, track domain.Track, artistWeight, syncedWeight float64, keep func(int) bool, cand func(int) candidate) int {
+	best, bestScore := -1, 0.0
+	for i := 0; i < n; i++ {
+		if !keep(i) {
 			continue
 		}
-		score := 1.0
-		if strings.EqualFold(strings.TrimSpace(r.TrackName), strings.TrimSpace(track.Title)) {
-			score += 2
-		}
-		if artist := strings.TrimSpace(track.Artist); artist != "" &&
-			strings.Contains(strings.ToLower(r.ArtistName), strings.ToLower(artist)) {
-			score += 2
-		}
-		if targetSec > 0 {
-			diff := r.Duration - float64(targetSec)
-			if diff < 0 {
-				diff = -diff
-			}
-			switch {
-			case diff <= 2:
-				score += 2
-			case diff <= 5:
-				score += 1
-			case diff > 12:
-				score -= 2
-			}
-		}
-		if r.HasWordSync {
-			score += 0.5
-		}
-		if r.HasSyncedLyrics {
-			score += 0.5
-		}
-		if score > bestScore {
-			bestScore = score
-			best = r
+		if score := scoreCandidate(cand(i), track, artistWeight, syncedWeight); score > bestScore {
+			best, bestScore = i, score
 		}
 	}
 	return best
 }
 
-func pickBest(results []RemoteLyrics, track domain.Track) *RemoteLyrics {
-	var best *RemoteLyrics
-	bestScore := 0.0
-	targetSec := track.DurationMs / 1000
-	for i := range results {
-		r := &results[i]
-		if !hasContent(r) {
-			continue
-		}
-		score := 1.0
-		if strings.EqualFold(strings.TrimSpace(r.TrackName), strings.TrimSpace(track.Title)) {
-			score += 2
-		}
-		if artist := strings.TrimSpace(track.Artist); artist != "" &&
-			strings.Contains(strings.ToLower(r.ArtistName), strings.ToLower(artist)) {
-			score += 1
-		}
-		if targetSec > 0 {
-			diff := r.Duration - float64(targetSec)
-			if diff < 0 {
-				diff = -diff
-			}
-			switch {
-			case diff <= 2:
-				score += 2
-			case diff <= 5:
-				score += 1
-			case diff > 12:
-				score -= 2
-			}
-		}
-		if r.HasWordSync {
-			score += 0.5
-		}
-		if score > bestScore {
-			bestScore = score
-			best = r
-		}
+func pickBestSummary(results []SearchSummary, track domain.Track) *SearchSummary {
+	i := bestIndex(len(results), track, 2, 0.5,
+		func(i int) bool {
+			r := results[i]
+			return !r.Instrumental && (r.HasSyncedLyrics || r.HasPlainLyrics || r.HasLyricsfile)
+		},
+		func(i int) candidate {
+			r := results[i]
+			return candidate{r.TrackName, r.ArtistName, r.Duration, r.HasWordSync, r.HasSyncedLyrics}
+		})
+	if i < 0 {
+		return nil
 	}
-	return best
+	return &results[i]
+}
+
+func pickBest(results []RemoteLyrics, track domain.Track) *RemoteLyrics {
+	i := bestIndex(len(results), track, 1, 0,
+		func(i int) bool { return hasContent(&results[i]) },
+		func(i int) candidate {
+			r := results[i]
+			return candidate{r.TrackName, r.ArtistName, r.Duration, r.HasWordSync, stringValue(r.SyncedLyrics) != ""}
+		})
+	if i < 0 {
+		return nil
+	}
+	return &results[i]
 }
 
 func hasContent(r *RemoteLyrics) bool {

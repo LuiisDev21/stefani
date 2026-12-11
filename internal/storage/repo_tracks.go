@@ -253,8 +253,14 @@ func (d *DB) RecentlyPlayed(ctx context.Context, limit int) ([]string, error) {
 // AllTracks returns every stored track, used by local search.
 func (d *DB) AllTracks(ctx context.Context) ([]domain.Track, error) {
 	rows, err := d.sql.QueryContext(ctx, `SELECT `+trackColumns+` FROM tracks ORDER BY title COLLATE NOCASE`)
+	return scanTracks(rows, err, "tracks")
+}
+
+// scanTracks drains a track query. The caller builds the query, so the error
+// message only has to say which list failed.
+func scanTracks(rows *sql.Rows, err error, what string) ([]domain.Track, error) {
 	if err != nil {
-		return nil, fmt.Errorf("list tracks: %w", err)
+		return nil, fmt.Errorf("list %s: %w", what, err)
 	}
 	defer rows.Close()
 	var out []domain.Track

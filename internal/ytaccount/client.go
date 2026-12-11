@@ -306,16 +306,10 @@ func browseID(row map[string]any) string {
 // thumbnail reads the artwork of a card or of a page header; each keeps the
 // image under a different key.
 func thumbnail(row map[string]any) string {
-	list, _ := dig(row, "thumbnailRenderer", "musicThumbnailRenderer", "thumbnail", "thumbnails").([]any)
-	if len(list) == 0 {
-		list, _ = dig(row, "thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails").([]any)
+	if url := thumbFrom(row, "thumbnailRenderer", "musicThumbnailRenderer", "thumbnail", "thumbnails"); url != "" {
+		return url
 	}
-	if len(list) == 0 {
-		return ""
-	}
-	last, _ := list[len(list)-1].(map[string]any)
-	url, _ := last["url"].(string)
-	return url
+	return rowThumbnail(row)
 }
 
 func dig(value any, path ...any) any {
@@ -466,7 +460,12 @@ func rowDuration(row map[string]any) int64 {
 }
 
 func rowThumbnail(row map[string]any) string {
-	list, _ := dig(row, "thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails").([]any)
+	return thumbFrom(row, "thumbnail", "musicThumbnailRenderer", "thumbnail", "thumbnails")
+}
+
+// thumbFrom takes the last size, which is the largest the API returns.
+func thumbFrom(row map[string]any, path ...any) string {
+	list, _ := dig(row, path...).([]any)
 	if len(list) == 0 {
 		return ""
 	}

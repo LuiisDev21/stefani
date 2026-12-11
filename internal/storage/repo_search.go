@@ -44,19 +44,7 @@ func (d *DB) SearchTracks(ctx context.Context, query, provider string, limit int
 func (d *DB) TracksByProvider(ctx context.Context, provider domain.Provider) ([]domain.Track, error) {
 	rows, err := d.sql.QueryContext(ctx,
 		`SELECT `+trackColumns+` FROM tracks WHERE provider = ? ORDER BY created_at`, string(provider))
-	if err != nil {
-		return nil, fmt.Errorf("list provider tracks: %w", err)
-	}
-	defer rows.Close()
-	var out []domain.Track
-	for rows.Next() {
-		t, err := scanTrack(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, t)
-	}
-	return out, rows.Err()
+	return scanTracks(rows, err, "provider tracks")
 }
 
 // UpdateTrackDuration stores the duration reported by the player.

@@ -1,0 +1,62 @@
+{:candidates [
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/app/account.go", :start-line 49, :end-line 54}
+  :right {:file "internal/app/account.go", :start-line 58, :end-line 63}
+  :left-nodes 63
+  :right-nodes 63}
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/storage/db.go", :start-line 133, :end-line 137}
+  :right {:file "internal/storage/repo_search.go", :start-line 61, :end-line 65}
+  :left-nodes 85
+  :right-nodes 85}
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/storage/db.go", :start-line 133, :end-line 137}
+  :right {:file "internal/storage/repo_search.go", :start-line 68, :end-line 72}
+  :left-nodes 85
+  :right-nodes 85}
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/storage/repo_lyrics.go", :start-line 159, :end-line 178}
+  :right {:file "internal/storage/repo_lyrics.go", :start-line 181, :end-line 204}
+  :left-nodes 226
+  :right-nodes 226}
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/storage/repo_lyrics.go", :start-line 260, :end-line 270}
+  :right {:file "internal/storage/repo_lyrics.go", :start-line 274, :end-line 280}
+  :left-nodes 89
+  :right-nodes 89}
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/storage/repo_lyrics.go", :start-line 260, :end-line 270}
+  :right {:file "internal/storage/repo_tracks.go", :start-line 156, :end-line 162}
+  :left-nodes 89
+  :right-nodes 89}
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/storage/repo_lyrics.go", :start-line 274, :end-line 280}
+  :right {:file "internal/storage/repo_tracks.go", :start-line 156, :end-line 162}
+  :left-nodes 89
+  :right-nodes 89}
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/storage/repo_search.go", :start-line 61, :end-line 65}
+  :right {:file "internal/storage/repo_search.go", :start-line 68, :end-line 72}
+  :left-nodes 85
+  :right-nodes 85}
+ {:score 1.0
+  :language "go"
+  :left {:file "internal/storage/repo_tracks.go", :start-line 107, :end-line 123}
+  :right {:file "internal/storage/repo_tracks.go", :start-line 126, :end-line 142}
+  :left-nodes 206
+  :right-nodes 206}
+ {:score 1.0
+  :language "typescript"
+  :left {:file "frontend/src/components/layout/TopBar.tsx", :start-line 13, :end-line 23}
+  :right {:file "frontend/src/components/ui/SectionTitle.tsx", :start-line 14, :end-line 24}
+  :left-nodes 166
+  :right-nodes 166}
+]}

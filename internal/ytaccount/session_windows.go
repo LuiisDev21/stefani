@@ -46,14 +46,9 @@ func unprotect(data []byte) ([]byte, error) {
 	return unsafe.Slice(out.Data, out.Size), nil
 }
 
-// readCookies decrypts the profile cookies. WebView2 uses the same v10 scheme
-// as Chromium (DPAPI-protected master key + AES-GCM) but not App-Bound
-// Encryption, so this works where `--cookies-from-browser` fails.
-func readCookies(profile string) ([]cookie, error) {
-	raw, err := os.ReadFile(filepath.Join(profile, "Local State"))
-	if err != nil {
-		return nil, ErrNotSignedIn
-	}
+// parseMasterKey pulls the DPAPI-wrapped key out of the profile's Local State.
+// The base64 blob carries a five-byte "DPAPI" tag before the protected bytes.
+func parseMasterKey(raw []byte) ([]byte, error) {
 	var state struct {
 		OSCrypt struct {
 			EncryptedKey string `json:"encrypted_key"`
@@ -69,7 +64,42 @@ func readCookies(profile string) ([]cookie, error) {
 	if string(blob[:5]) != "DPAPI" {
 		return nil, fmt.Errorf("método de cifrado no soportado: %q", blob[:5])
 	}
-	key, err := unprotect(blob[5:])
+	return blob[5:], nil
+}
+
+// decryptCookie opens one v10 value. Chromium prefixes the plaintext with
+// SHA256(host_key); it comes off when it matches, and stays when the value was
+// written without it.
+func decryptCookie(gcm cipher.AEAD, host string, enc []byte) (string, bool) {
+	if len(enc) < 15 || string(enc[:3]) != "v10" {
+		return "", false
+	}
+	plain, err := gcm.Open(nil, enc[3:15], enc[15:], nil)
+	if err != nil || len(plain) == 0 {
+		return "", false
+	}
+	if len(plain) > 32 {
+		sum := sha256.Sum256([]byte(host))
+		if bytes.Equal(sum[:], plain[:32]) {
+			return string(plain[32:]), true
+		}
+	}
+	return string(plain), true
+}
+
+// readCookies decrypts the profile cookies. WebView2 uses the same v10 scheme
+// as Chromium (DPAPI-protected master key + AES-GCM) but not App-Bound
+// Encryption, so this works where `--cookies-from-browser` fails.
+func readCookies(profile string) ([]cookie, error) {
+	raw, err := os.ReadFile(filepath.Join(profile, "Local State"))
+	if err != nil {
+		return nil, ErrNotSignedIn
+	}
+	wrapped, err := parseMasterKey(raw)
+	if err != nil {
+		return nil, err
+	}
+	key, err := unprotect(wrapped)
 	if err != nil {
 		return nil, fmt.Errorf("descifrar la clave del perfil: %w", err)
 	}
@@ -109,20 +139,9 @@ func readCookies(profile string) ([]cookie, error) {
 		if err := rows.Scan(&host, &name, &enc, &path, &secure); err != nil {
 			return nil, err
 		}
-		if len(enc) < 15 || string(enc[:3]) != "v10" {
+		value, ok := decryptCookie(gcm, host, enc)
+		if !ok {
 			continue
-		}
-		plain, err := gcm.Open(nil, enc[3:15], enc[15:], nil)
-		if err != nil || len(plain) == 0 {
-			continue
-		}
-		value := string(plain)
-		// Chromium prefixes the plaintext with SHA256(host_key).
-		if len(plain) > 32 {
-			sum := sha256.Sum256([]byte(host))
-			if bytes.Equal(sum[:], plain[:32]) {
-				value = string(plain[32:])
-			}
 		}
 		out = append(out, cookie{name: name, value: value, host: host, path: path, secure: secure})
 	}

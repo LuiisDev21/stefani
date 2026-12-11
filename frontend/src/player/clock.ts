@@ -60,27 +60,23 @@ export function useClock(): ClockState {
 
 /** Subscribes to the position in milliseconds only. */
 export function usePlaybackTime(): number {
-  return useSyncExternalStore(
-    clock.subscribe,
-    () => clock.getSnapshot().timeMs,
-    () => 0,
-  );
+  return useClockField((state) => state.timeMs, 0);
 }
 
 /** Subscribes to the duration only. */
 export function useDuration(): number {
-  return useSyncExternalStore(
-    clock.subscribe,
-    () => clock.getSnapshot().durationMs,
-    () => 0,
-  );
+  return useClockField((state) => state.durationMs, 0);
 }
 
 /** Subscribes to the playing flag only. */
 export function useIsPlaying(): boolean {
+  return useClockField((state) => state.playing, false);
+}
+
+function useClockField<T>(select: (state: ClockState) => T, fallback: T): T {
   return useSyncExternalStore(
     clock.subscribe,
-    () => clock.getSnapshot().playing,
-    () => false,
+    () => select(clock.getSnapshot()),
+    () => fallback,
   );
 }
