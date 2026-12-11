@@ -25,6 +25,10 @@ func (a *App) AccountStatus() AccountDTO {
 	defer cancel()
 
 	account, err := a.account.SignedIn(ctx)
+	if errors.Is(err, ytaccount.ErrUnsupported) {
+		// Not a failure: the WebView profile this reads only exists on Windows.
+		return AccountDTO{}
+	}
 	if errors.Is(err, ytaccount.ErrLocked) {
 		return AccountDTO{Locked: true}
 	}

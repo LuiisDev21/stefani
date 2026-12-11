@@ -249,7 +249,7 @@ jobs:
             echo "### Descargas"
             echo
             echo "- **Windows**: stefani-windows-amd64.zip (portable y instalador NSIS)"
-            echo "- **Microsoft Store**: STEFANI-*.msix (paquete firmado para Partner Center)"
+            echo "- **Microsoft Store**: STEFANI-*.msix"
             echo "- **Linux**: stefani-linux-amd64.tar.gz"
             echo "- **macOS (Apple silicon)**: stefani-macos-arm64.zip"
           } > release-notes.md
