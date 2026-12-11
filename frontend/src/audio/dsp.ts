@@ -63,7 +63,7 @@ export interface SpectrumScale {
  * Peak per log band, scaled to 0..1.
  *
  * getByteFrequencyData already hands back decibels mapped onto 0..255 between
- * minDecibels and maxDecibels — taking log10 of that byte again is what turns
+ * minDecibels and maxDecibels; taking log10 of that byte again is what turns
  * every bar into a full-height block. Peak rather than mean keeps one loud
  * partial from disappearing into its neighbours.
  */

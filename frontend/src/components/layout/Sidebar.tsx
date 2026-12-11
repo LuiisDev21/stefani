@@ -18,8 +18,8 @@ interface SidebarProps {
 
 /**
  * Persistent destination list. It carries the sections and the two pieces of
- * chrome that are not navigation — the real counters and the import action —
- * so the top bar can stay down to a logo, a search field and settings.
+ * chrome that are not navigation (the real counters and the import action), so
+ * the top bar can stay down to a logo, a search field and settings.
  */
 export function Sidebar({ open, onNavigate }: SidebarProps) {
   const view = useApp((state) => state.view);

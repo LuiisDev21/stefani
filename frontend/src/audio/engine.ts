@@ -2,8 +2,8 @@
  * The audio engine: one graph, built once, fed by the player's own `<audio>`
  * element.
  *
- * The chain is deliberately boring — gain, ten filters, a spatial branch, a
- * limiter — and never rebuilt while playing. Effects are switched by ramping
+ * The chain is deliberately boring (gain, ten filters, a spatial branch, a
+ * limiter) and never rebuilt while playing. Effects are switched by ramping
  * gains, so nothing clicks and no node is ever orphaned. The only thing that
  * gets connected and disconnected is the spatial branch, because an HRTF
  * panner costs real CPU and has no business running while it is muted.

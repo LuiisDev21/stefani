@@ -98,10 +98,10 @@ func NewStore(path string) *Store { return &Store{path: path} }
 // Path returns the config file location.
 func (s *Store) Path() string { return s.path }
 
-// Load reads the file, filling defaults for missing fields. A missing file is
-// not an error: first run starts from defaults.
-// Load reads the config file and attaches the installation id that session
-// headers need. The id lives in a side file so it survives config edits.
+// Load reads the config file, filling defaults for missing fields, and attaches
+// the installation id that session headers need. A missing file is not an error:
+// first run starts from defaults. The id lives in a side file so it survives
+// config edits.
 func (s *Store) Load() (Config, error) {
 	cfg, err := s.load()
 	cfg.LLM.ClientID = s.ensureClientID()

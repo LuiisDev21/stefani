@@ -55,13 +55,12 @@ func RenderWAV(spec Spec) []byte {
 
 	samples := make([]int16, total)
 	peak := 0.0
-	for i, v := range buf {
+	for _, v := range buf {
 		if v > peak {
 			peak = v
 		} else if -v > peak {
 			peak = -v
 		}
-		_ = i
 	}
 	gain := 1.0
 	if peak > 0.89 {

@@ -1,5 +1,5 @@
 /**
- * The mark: a wave resting on a line — the music and the lyric that is read
+ * The mark: a wave resting on a line, the music and the lyric that is read
  * while it plays. The accent lives only on the line; painting the wave with it
  * takes away the ground the symbol stands on.
  */
@@ -30,15 +30,5 @@ export function LogoMark({ size = 22, className, accent = true }: MarkProps) {
         <rect x={32} y={174} width={192} height={13} rx={6.5} fill={accent ? ACCENT : "currentColor"} />
       </g>
     </svg>
-  );
-}
-
-/** The mark with the name set beside it, for the places that show both. */
-export function LogoLockup({ size = 22, className }: MarkProps) {
-  return (
-    <span className={`inline-flex items-center gap-2 ${className ?? ""}`}>
-      <LogoMark size={size} />
-      <span className="font-display text-[15px] font-semibold tracking-[-0.03em] text-ink">STEFANI</span>
-    </span>
   );
 }

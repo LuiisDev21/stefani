@@ -26,13 +26,10 @@ func usable(path string) bool {
 	return info.Size() >= minimumBinarySize
 }
 
-// ensureManaged returns the app's own copy of yt-dlp, extracting the embedded
-// build the first time. A fresh install has no Python, no PATH entry and often
-// no network yet: the copy has to come from inside the application.
-//
-// The managed copy wins when it already exists, because the user may have
-// updated it past the embedded version. Writes go to a temporary file that is
-// renamed into place, so an interrupted run never leaves a half binary.
+// ensureManaged returns the app's own yt-dlp, extracting the embedded build on
+// the first call. An existing copy wins, because the user may have updated past
+// it. Writes go to .part and are renamed, so an interrupted run never leaves half
+// a binary.
 func ensureManaged() string {
 	target := managedBinary()
 	if target == "" {

@@ -682,8 +682,11 @@ func (a *App) importPlaylist(ctx context.Context, playlistID, name string) (Impo
 			return ImportDTO{}, err
 		}
 	}
-	playlist, _ = a.db.Playlist(ctx, playlist.ID)
-	dto := toPlaylistDTO(playlist)
+	updated, err := a.db.Playlist(ctx, playlist.ID)
+	if err != nil {
+		return ImportDTO{}, err
+	}
+	dto := toPlaylistDTO(updated)
 	notice := fmt.Sprintf("Importadas %d pistas como metadatos. La reproduccion sigue en la app oficial.", len(saved))
 	if unavailable > 0 {
 		notice = fmt.Sprintf("Importadas %d pistas. %d no estan disponibles en YouTube Music y quedaron en gris.",

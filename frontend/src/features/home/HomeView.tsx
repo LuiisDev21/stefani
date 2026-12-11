@@ -14,7 +14,7 @@ import { QuickCard } from "../../components/home/QuickCard";
 import { ShelfRow } from "../../components/home/ShelfRow";
 
 /**
- * Home: the record that is playing — or the first one in the library — owns the
+ * Home: the record that is playing (or the first one in the library) owns the
  * top of the page with its cover and the one white action. Below it: shortcuts,
  * the library, your lists, and what you played last. Every number comes from
  * the database.

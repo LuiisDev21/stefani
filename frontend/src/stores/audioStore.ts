@@ -4,7 +4,7 @@
  * that means for the engine and for disk.
  *
  * Every change is applied to the audio graph immediately and written to disk
- * behind a debounce — dragging a slider must not queue forty writes.
+ * behind a debounce; dragging a slider must not queue forty writes.
  */
 
 import { create } from "zustand";

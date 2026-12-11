@@ -423,7 +423,7 @@ function PlaylistRow({ track, index, total, active, playing, loading, onPlay, on
         </span>
       </button>
       <span className="w-9 text-right text-[10.5px] text-faint tnum">
-        {track.durationMs > 0 ? formatTime(track.durationMs) : "—"}
+        {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}
       </span>
       <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
         <IconButton label="Subir" size="sm" onClick={onUp} disabled={index === 0}>

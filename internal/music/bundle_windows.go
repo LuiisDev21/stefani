@@ -4,10 +4,9 @@ package music
 
 import _ "embed"
 
-// The official Windows build of yt-dlp, embedded so a fresh install can resolve
-// audio without Python, without a network round-trip and without the user
-// installing anything. Unlicense (public domain); the version lives next to the
-// binary in assets/VERSION and is reported by the settings panel.
+// The official Windows build of yt-dlp, embedded so a fresh install works
+// without Python, network or user setup. Unlicense (public domain); the version
+// is bundledYtDlpVersion and the bump procedure is in assets/README.md.
 //
 //go:embed assets/yt-dlp.exe
 var bundledYtDlp []byte

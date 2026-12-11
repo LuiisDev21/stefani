@@ -76,5 +76,5 @@ func TestLiveLookupWithoutArtist(t *testing.T) {
 	if doc == nil || stringValue(doc.SyncedLyrics) == "" {
 		t.Fatalf("no synced lyrics: %+v", doc)
 	}
-	t.Logf("%s — %s (%d lines)", doc.TrackName, doc.ArtistName, strings.Count(stringValue(doc.SyncedLyrics), "\n")+1)
+	t.Logf("%s - %s (%d lines)", doc.TrackName, doc.ArtistName, strings.Count(stringValue(doc.SyncedLyrics), "\n")+1)
 }

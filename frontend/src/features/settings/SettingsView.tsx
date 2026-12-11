@@ -467,7 +467,7 @@ export function SettingsView() {
             <LogoMark size={34} className="text-ink" />
             <div>
               <p className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">STEFANI</p>
-              <p className="text-[11.5px] text-muted">{info ? info.version : "—"}</p>
+              <p className="text-[11.5px] text-muted">{info ? info.version : "-"}</p>
             </div>
           </div>
           <div className="mt-4 flex items-center justify-between gap-4 rounded-[10px] border border-line bg-elevated px-4 py-3">
@@ -482,7 +482,7 @@ export function SettingsView() {
               <p className="truncate text-[11.5px] text-muted">
                 {appUpdate?.available
                   ? "Se descarga el instalador y la app se cierra para reemplazarse."
-                  : `Versión actual: ${appUpdate?.current ?? info?.version ?? "—"}`}
+                  : `Versión actual: ${appUpdate?.current ?? info?.version ?? "-"}`}
               </p>
             </div>
             {appUpdate?.storeManaged ? null : appUpdate?.available ? (

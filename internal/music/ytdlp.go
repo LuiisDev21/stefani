@@ -22,19 +22,10 @@ import (
 
 // Online playback note
 //
-// STEFANI never touches YouTube's audio by itself. When the user enables online
-// playback, a yt-dlp binary resolves the audio URL and this package only
-// validates and caches it.
-//
-// The Windows build carries the official yt-dlp inside the executable and
-// extracts it to the app's own folder on first use: a fresh machine has no
-// Python, no PATH entry and possibly no network yet, so nothing can be assumed.
-// The extracted copy is what later updates replace, and it wins over the
-// embedded one.
-//
-// The resolved URL points at googlevideo and expires (usually in a few hours).
-// It is never logged, never persisted and never sent to the frontend: the media
-// proxy in internal/media relays the bytes.
+// A yt-dlp binary resolves the audio URL; this package only validates and caches
+// it. The Windows build carries its own copy (see bundle.go). The URL points at
+// googlevideo and expires in hours; it is never logged, persisted or sent to the
+// frontend, because the media proxy relays the bytes.
 
 var (
 	// ErrYtDlpMissing means online playback was requested but the helper is not

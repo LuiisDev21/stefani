@@ -104,7 +104,7 @@ export function TrackRow({
 
       <div className="flex items-center gap-0.5">
         <span className="mr-1 w-9 text-right text-[10.5px] text-ash tnum">
-          {track.durationMs > 0 ? formatTime(track.durationMs) : "—"}
+          {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}
         </span>
         {onAdd && !unavailable ? (
           <IconButton label="Agregar a una lista" size="sm" onClick={onAdd} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">

@@ -3,7 +3,7 @@
  *
  * The Media Session API is what Windows reads to fill its media widget: cover,
  * title and artist in the notification panel, plus the hardware media keys.
- * Everything here is best-effort — a browser without the API must not break.
+ * Everything here is best-effort; a browser without the API must not break.
  */
 import type { Track } from "./types";
 import { hiResArtwork } from "./artwork";

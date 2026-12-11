@@ -9,13 +9,10 @@ import (
 
 // Local transcription
 //
-// CMUdict gives American English pronunciations as ARPAbet phonemes with stress
-// marks. Converting them to IPA and then to a Spanish reading is deterministic,
-// works offline and needs no AI: that is what lets a freshly fetched lyric show
-// pronunciation immediately, even before the user configures a provider.
-//
-// A language model is still better for translation and for notes about context;
-// this engine only covers the sounds of each word.
+// CMUdict gives American English as ARPAbet phonemes; to IPA and then to a
+// Spanish reading is deterministic and offline, so a fresh lyric shows
+// pronunciation before any provider is configured. Translation and context notes
+// still need a model.
 
 //go:embed data/cmudict.dict
 var cmuDictData []byte

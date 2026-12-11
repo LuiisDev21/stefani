@@ -89,7 +89,7 @@ function peakOf(data: Float32Array): number {
 }
 
 /**
- * Renders the chain twice — flat and with the given settings — and reports how
+ * Renders the chain twice, flat and with the given settings, and reports how
  * much each measured frequency moved, plus the peak of the processed render.
  */
 export async function measureEq(settings: AudioSettings): Promise<ChainMeasurement> {

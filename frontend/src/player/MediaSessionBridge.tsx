@@ -36,7 +36,7 @@ export function MediaSessionBridge() {
       previous: () => void usePlayer.getState().previous(),
       seek: (ms) => usePlayer.getState().seekMs(ms),
     });
-    document.title = `${current.artist} — ${current.title}`;
+    document.title = `${current.artist} · ${current.title}`;
   }, [current, playing]);
 
   useEffect(() => {
