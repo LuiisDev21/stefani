@@ -15,16 +15,21 @@ async function waitForApp(page: Page) {
 test.describe("STEFANI desktop shell", () => {
   test("loads the library from the Go service", async ({ page }) => {
     const consoleErrors: string[] = [];
+    const failed = new Map<string, string>();
     page.on("console", (message) => {
       if (message.type() === "error") consoleErrors.push(message.text());
     });
-    // A console error about a resource does not name it; the response does. Only
-    // failures from our own origin count: a third party being unreachable says
-    // nothing about the app.
+    // A console error about a resource does not name it, and a runtime CallError
+    // only says 422. The body carries the message, so it is kept with the URL.
     page.on("response", (response) => {
       if (response.status() < 400) return;
       if (!response.url().startsWith("http://127.0.0.1:8080")) return;
-      consoleErrors.push(`${response.status()} ${response.url()}`);
+      const key = `${response.status()} ${response.url()}`;
+      failed.set(key, "");
+      response
+        .text()
+        .then((body) => failed.set(key, body.replace(/\s+/g, " ").slice(0, 300)))
+        .catch(() => {});
     });
 
     await waitForApp(page);
@@ -37,6 +42,11 @@ test.describe("STEFANI desktop shell", () => {
     await expect(page.getByRole("button", { name: /Reproducir Midnight Signals/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Reproducir Paper Boats/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Reproducir Slow Morning/ })).toBeVisible();
+
+    // The bodies resolve asynchronously; give them a beat before asserting.
+    await page.waitForTimeout(300);
+    const failures = [...failed.entries()].map(([key, body]) => (body ? `${key}: ${body}` : key));
+    expect(failures).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
 
