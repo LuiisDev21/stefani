@@ -18,6 +18,14 @@ test.describe("STEFANI desktop shell", () => {
     page.on("console", (message) => {
       if (message.type() === "error") consoleErrors.push(message.text());
     });
+    // A console error about a resource does not name it; the response does. Only
+    // failures from our own origin count: a third party being unreachable says
+    // nothing about the app.
+    page.on("response", (response) => {
+      if (response.status() < 400) return;
+      if (!response.url().startsWith("http://127.0.0.1:8080")) return;
+      consoleErrors.push(`${response.status()} ${response.url()}`);
+    });
 
     await waitForApp(page);
 

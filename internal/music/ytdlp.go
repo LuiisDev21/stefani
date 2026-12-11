@@ -23,7 +23,8 @@ import (
 // Online playback note
 //
 // A yt-dlp binary resolves the audio URL; this package only validates and caches
-// it. The Windows build carries its own copy (see bundle.go). The URL points at
+// it. The installer and the Store package put that binary next to the executable,
+// so a fresh machine needs neither Python nor a PATH entry. The URL points at
 // googlevideo and expires in hours; it is never logged, persisted or sent to the
 // frontend, because the media proxy relays the bytes.
 
@@ -135,11 +136,13 @@ func managedBinary() string {
 // launching the app from Explorer misses a yt-dlp whose folder is not on the
 // user's PATH.
 //
-// The first call on a fresh machine extracts the embedded build, so a new
-// install never depends on Python, PATH or the network being reachable.
+// The installer, the zip and the Store package place a copy beside the
+// executable, so a fresh machine needs neither Python nor a PATH entry.
 func findYtDlp() string {
-	if path := ensureManaged(); usable(path) {
-		return path
+	if path := managedBinary(); path != "" {
+		if info, err := os.Stat(path); err == nil && !info.IsDir() {
+			return path
+		}
 	}
 	if path, err := exec.LookPath("yt-dlp"); err == nil {
 		return path
@@ -186,12 +189,6 @@ func DetectYtDlp() *YtDlp {
 		return y
 	}
 	y.path = path
-	// The copy the app extracted is the version compiled in, so the panel can
-	// name it before the probe answers. The probe still runs: the extracted copy
-	// may have been replaced by a newer download.
-	if path == managedBinary() && bundledYtDlpVersion != "" {
-		y.version = bundledYtDlpVersion
-	}
 	// The version probe costs seconds on Windows (a packed Python binary), so it
 	// runs in the background: the window opens before it answers.
 	go func() {

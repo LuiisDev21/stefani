@@ -71,19 +71,50 @@ if (-not $SkipBuild) {
 }
 
 $out = "bin\STEFANI-$($config.version)-$Arch.msix"
+
+# El paquete no puede pedirle nada a la máquina: yt-dlp viaja dentro, junto al
+# ejecutable. El zip y el instalador ya lo hacían; esto cierra el hueco que dejaba
+# a la app de la Store sin reproducción online en un equipo limpio.
+$ytdlp = Join-Path $root "bin\yt-dlp.exe"
+if (-not (Test-Path $ytdlp)) {
+    Write-Host "Descargando yt-dlp para el paquete"
+    Push-Location $root
+    go run ./cmd/fetchytdlp bin
+    Pop-Location
+    if (-not (Test-Path $ytdlp)) { throw "No se pudo obtener bin\yt-dlp.exe." }
+}
+
+$makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" |
+    Sort-Object FullName -Descending | Select-Object -First 1
+if (-not $makeappx) { throw "No se encontró makeappx.exe (Windows SDK)." }
+
+$staged = "bin\STEFANI-$($config.version)-$Arch.staged.msix"
 $args = @(
     "tool", "msix",
     "--config", "build/config.yml",
     "--name", "stefani.exe",
     "--executable", "bin\stefani.exe",
     "--arch", $Arch,
-    "--out", $out,
+    "--out", $staged,
     "--icon", "build\appicon.png",
     "--manifest", "build\windows\msix\AppxManifest.xml",
     "--publisher", $config.publisher
 )
 wails3 @args
 if ($LASTEXITCODE -ne 0) { throw "El empaquetado MSIX falló." }
+if (-not (Test-Path $staged)) { throw "No se generó $staged." }
+
+# El tool empaqueta solo el ejecutable y los assets, así que se abre, se añade
+# yt-dlp y se vuelve a cerrar con el mismo manifest.
+$stage = "bin\msix-stage"
+if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
+& $makeappx.FullName unpack /p $staged /d $stage /o | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "makeappx unpack falló." }
+Copy-Item $ytdlp (Join-Path $stage "yt-dlp.exe") -Force
+& $makeappx.FullName pack /d $stage /p $out /o | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "makeappx pack falló." }
+Remove-Item -Recurse -Force $stage
+Remove-Item -Force $staged
 if (-not (Test-Path $out)) { throw "No se generó $out." }
 
 # Se firma aquí y no con --cert: el tool falla con SignerSign 0x8007000B,

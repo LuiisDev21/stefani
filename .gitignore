@@ -65,3 +65,6 @@ store/review/
 build/windows/*.pfx
 build/windows/*.cer
 store/screenshots/_art/
+
+# crapper/dryer/mutator output
+.metrics/

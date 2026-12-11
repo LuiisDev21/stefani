@@ -141,8 +141,77 @@ jobs:
             stefani-${{ matrix.name }}.tar.gz
           if-no-files-found: error
 
-  release:
+  # El paquete de la Store es otro canal: se construye en Windows, con la
+  # identidad del producto y el certificado del Publisher, y se publica como
+  # asset aparte. Necesita los secretos MSIX_CERT_PFX y MSIX_CERT_PASSWORD.
+  msix:
     needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Wails
+        shell: pwsh
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          "$(go env GOPATH)\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
+      # El certificado viaja como base64 en un secreto y se importa al almacén:
+      # el script firma por subject, que es la ruta que funciona.
+      - name: Prepare the signing certificate
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.MSIX_CERT_PFX }}
+          PFX_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
+        run: |
+          if (-not $env:PFX_BASE64) {
+            throw "Falta el secreto MSIX_CERT_PFX (el .pfx en base64)."
+          }
+          $path = Join-Path $PWD "build/windows/msix/store.pfx"
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX_BASE64))
+          Import-PfxCertificate -FilePath $path -CertStoreLocation Cert:\CurrentUser\My `
+            -Password (ConvertTo-SecureString $env:PFX_PASSWORD -Force -AsPlainText) | Out-Null
+          Write-Host "Certificado importado"
+
+      - name: Build, package and sign
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
+        run: ./scripts/build-msix-store.ps1 -CertPath build/windows/msix/store.pfx -CertPassword $env:PFX_PASSWORD
+
+      # El .pfx no puede quedarse en el runner para los pasos siguientes.
+      - name: Remove the certificate
+        if: always()
+        shell: pwsh
+        run: Remove-Item "build/windows/msix/store.pfx" -Force -ErrorAction SilentlyContinue
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msix-store
+          path: bin/STEFANI-*.msix
+          if-no-files-found: error
+
+  release:
+    needs: [build, msix]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -180,6 +249,7 @@ jobs:
             echo "### Descargas"
             echo
             echo "- **Windows**: stefani-windows-amd64.zip (portable y instalador NSIS)"
+            echo "- **Microsoft Store**: STEFANI-*.msix (paquete firmado para Partner Center)"
             echo "- **Linux**: stefani-linux-amd64.tar.gz"
             echo "- **macOS (Apple silicon)**: stefani-macos-arm64.zip"
           } > release-notes.md
