@@ -170,8 +170,9 @@ la publicada.
   panel de Ajustes lo dice y oculta el botón.
 - **Actualizaciones por la Store**, que tarda de horas a días en publicar cada
   versión. Para algo urgente hace falta el canal directo, que sigue disponible.
-- **yt-dlp** se descarga en la carpeta de configuración de la app (no junto al
-  ejecutable), así que sigue funcionando empaquetada.
+- **yt-dlp** viaja dentro del propio ejecutable y se extrae a la carpeta de datos
+  en el primer arranque, así que funciona en un equipo limpio sin Python, sin
+  `PATH` y sin red. Por eso el paquete pasa de 8 a unos 31 MB.
 
 ## 9. Publicar una actualización
 

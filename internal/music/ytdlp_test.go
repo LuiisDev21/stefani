@@ -150,7 +150,7 @@ func TestIsAllowedStreamHost(t *testing.T) {
 }
 
 func TestDetailExplainsMissingBinary(t *testing.T) {
-	if got := NewYtDlpWithRunner("", nil, nil, 0).Detail(); got != "yt-dlp no encontrado" {
+	if got := NewYtDlpWithRunner("", nil, nil, 0).Detail(); got != "yt-dlp no disponible" {
 		t.Fatalf("detail = %q", got)
 	}
 	if got := NewYtDlpWithRunner("yt-dlp", fakeRunner("", nil, "", nil), nil, 0).Detail(); !strings.Contains(got, "yt-dlp") {

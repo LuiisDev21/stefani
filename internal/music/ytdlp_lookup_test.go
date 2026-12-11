@@ -8,10 +8,14 @@ import (
 
 // The app must find a yt-dlp installed in Python's Scripts folder even when
 // that folder is not on PATH (the usual case when launching from Explorer).
+//
+// The bundle is cleared for this test: with a binary compiled in, the managed
+// copy always wins and the fallback would never be reached.
 func TestFindYtDlpUsesKnownWindowsLocations(t *testing.T) {
-	oldManaged := managedDir
-	SetManagedDir("")
-	defer SetManagedDir(oldManaged)
+	oldManaged, oldBundle := managedDir, bundledYtDlp
+	SetManagedDir(t.TempDir())
+	bundledYtDlp = nil
+	defer func() { SetManagedDir(oldManaged); bundledYtDlp = oldBundle }()
 
 	root := t.TempDir()
 	scripts := filepath.Join(root, "Programs", "Python", "Python312", "Scripts")

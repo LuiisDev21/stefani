@@ -114,9 +114,10 @@ trusted network.
 - **Wails 3** hosts the WebView2 window and exposes the service as typed
   TypeScript bindings.
 - Online audio is streamed through a Range proxy in front of `yt-dlp`, so seeking
-  works like a local file. It needs `yt-dlp` and `ffmpeg`; the app looks for both
-  in `PATH` and in the usual Windows folders, so it also works when launched from
-  Explorer.
+  works like a local file. The Windows build carries the official `yt-dlp` inside
+  the executable and extracts it to the app's folder on first launch, so a clean
+  machine needs neither Python nor `PATH`; a copy the user updates from Settings
+  takes priority over the bundled one.
 
 ## Tests
 

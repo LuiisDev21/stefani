@@ -437,7 +437,7 @@ export function SettingsView() {
                 aria-hidden
               />
               <p className="truncate text-[11.5px] text-muted">
-                {info?.online.available ? info.online.detail : "yt-dlp no está instalado"}
+                {info?.online.available ? info.online.detail : "yt-dlp no está disponible"}
               </p>
             </div>
             <Button

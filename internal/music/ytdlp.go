@@ -23,9 +23,14 @@ import (
 // Online playback note
 //
 // STEFANI never touches YouTube's audio by itself. When the user enables online
-// playback, a locally installed yt-dlp resolves the audio URL and this package
-// only validates and caches it. The binary is not bundled: the app detects it,
-// reports whether it is present, and the UI explains the requirement.
+// playback, a yt-dlp binary resolves the audio URL and this package only
+// validates and caches it.
+//
+// The Windows build carries the official yt-dlp inside the executable and
+// extracts it to the app's own folder on first use: a fresh machine has no
+// Python, no PATH entry and possibly no network yet, so nothing can be assumed.
+// The extracted copy is what later updates replace, and it wins over the
+// embedded one.
 //
 // The resolved URL points at googlevideo and expires (usually in a few hours).
 // It is never logged, never persisted and never sent to the frontend: the media
@@ -138,11 +143,12 @@ func managedBinary() string {
 // win), then PATH and the usual Windows install locations. Without the latter,
 // launching the app from Explorer misses a yt-dlp whose folder is not on the
 // user's PATH.
+//
+// The first call on a fresh machine extracts the embedded build, so a new
+// install never depends on Python, PATH or the network being reachable.
 func findYtDlp() string {
-	if path := managedBinary(); path != "" {
-		if info, err := os.Stat(path); err == nil && !info.IsDir() {
-			return path
-		}
+	if path := ensureManaged(); usable(path) {
+		return path
 	}
 	if path, err := exec.LookPath("yt-dlp"); err == nil {
 		return path
@@ -189,6 +195,12 @@ func DetectYtDlp() *YtDlp {
 		return y
 	}
 	y.path = path
+	// The copy the app extracted is the version compiled in, so the panel can
+	// name it before the probe answers. The probe still runs: the extracted copy
+	// may have been replaced by a newer download.
+	if path == managedBinary() && bundledYtDlpVersion != "" {
+		y.version = bundledYtDlpVersion
+	}
 	// The version probe costs seconds on Windows (a packed Python binary), so it
 	// runs in the background: the window opens before it answers.
 	go func() {
@@ -227,9 +239,9 @@ func (y *YtDlp) Detail() string {
 		if v := y.Version(); v != "" {
 			return "yt-dlp " + v
 		}
-		return "yt-dlp detectado"
+		return "yt-dlp listo"
 	}
-	return "yt-dlp no encontrado"
+	return "yt-dlp no disponible"
 }
 
 // Resolve returns a direct audio URL for a YouTube video id, using the cache
