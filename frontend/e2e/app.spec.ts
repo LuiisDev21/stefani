@@ -26,9 +26,10 @@ test.describe("STEFANI desktop shell", () => {
       if (!response.url().startsWith("http://127.0.0.1:8080")) return;
       const key = `${response.status()} ${response.url()}`;
       failed.set(key, "");
+      const call = response.request().postData()?.replace(/\s+/g, " ").slice(0, 160) ?? "";
       response
         .text()
-        .then((body) => failed.set(key, body.replace(/\s+/g, " ").slice(0, 300)))
+        .then((body) => failed.set(key, `${call} -> ${body.replace(/\s+/g, " ").slice(0, 240)}`))
         .catch(() => {});
     });
 
