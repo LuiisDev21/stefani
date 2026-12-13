@@ -27,8 +27,8 @@ export function AccountPlaylists(): $CancellablePromise<$models.AccountPlaylistD
 
 /**
  * AccountStatus reports the Google session that lives in the app's WebView
- * profile. Locked means the login window is still open, so the cookies cannot
- * be read yet.
+ * profile. Locked means the login window is on screen, so there is nothing new
+ * to read yet.
  */
 export function AccountStatus(): $CancellablePromise<$models.AccountDTO> {
     return $Call.ByID(514642179);
