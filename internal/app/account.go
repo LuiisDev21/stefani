@@ -15,11 +15,14 @@ const (
 )
 
 // AccountStatus reports the Google session that lives in the app's WebView
-// profile. Locked means the login window is still open, so the cookies cannot
-// be read yet.
+// profile. Locked means the login window is on screen, so there is nothing new
+// to read yet.
 func (a *App) AccountStatus() AccountDTO {
 	if a.account == nil {
 		return AccountDTO{}
+	}
+	if a.loginOpen != nil && a.loginOpen() {
+		return AccountDTO{Locked: true}
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()

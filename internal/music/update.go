@@ -2,12 +2,15 @@ package music
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -131,6 +134,12 @@ func download(ctx context.Context, url, target string) (string, error) {
 	if size < 500<<10 {
 		return "", errors.New("la descarga de yt-dlp quedó incompleta")
 	}
+	// The binary is the only thing the app runs without a signature to check, so
+	// the release's own checksum is the check: a download that was replaced or
+	// cut short fails here instead of being executed.
+	if err := verifyChecksum(ctx, client, res.Request.URL, tmpName); err != nil {
+		return "", err
+	}
 	if err := os.Chmod(tmpName, 0o755); err != nil {
 		return "", err
 	}
@@ -151,4 +160,77 @@ func versionFromURL(raw string) string {
 		return ""
 	}
 	return parts[len(parts)-2]
+}
+
+// checksumFile is the list of hashes yt-dlp publishes beside its assets.
+const checksumFile = "SHA2-256SUMS"
+
+// verifyChecksum compares the downloaded file with the hash the release
+// publishes for it. The helper is the one binary the app runs without a
+// signature of its own, so this is the check that a download is the file the
+// release says, not something that arrived in its place.
+//
+// A release with no list is accepted: the size check already catches a download
+// that was cut short, and failing there would break every update the day the
+// upstream file is renamed.
+func verifyChecksum(ctx context.Context, client *http.Client, asset *url.URL, file string) error {
+	want, found, err := releaseSum(ctx, client, asset)
+	if err != nil || !found {
+		return err
+	}
+	got, err := fileSHA256(file)
+	if err != nil {
+		return err
+	}
+	if !strings.EqualFold(got, want) {
+		return errors.New("el binario de yt-dlp no coincide con la suma que publica la versión")
+	}
+	return nil
+}
+
+// releaseSum reads the one line of the checksum list that names this asset. The
+// list is looked up beside the asset: the tag in the path is the one that was
+// actually served, not whatever "latest" points at by now.
+func releaseSum(ctx context.Context, client *http.Client, asset *url.URL) (string, bool, error) {
+	list := *asset
+	list.Path = path.Join(path.Dir(asset.Path), checksumFile)
+	list.RawQuery = ""
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, list.String(), nil)
+	if err != nil {
+		return "", false, err
+	}
+	req.Header.Set("User-Agent", "stefani")
+	res, err := client.Do(req)
+	if err != nil {
+		return "", false, nil
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		return "", false, nil
+	}
+	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	if err != nil {
+		return "", false, nil
+	}
+	name := path.Base(asset.Path)
+	for _, line := range strings.Split(string(body), "\n") {
+		fields := strings.Fields(line)
+		if len(fields) == 2 && fields[1] == name {
+			return fields[0], true, nil
+		}
+	}
+	return "", false, nil
+}
+
+func fileSHA256(file string) (string, error) {
+	f, err := os.Open(file)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	sum := sha256.New()
+	if _, err := io.Copy(sum, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(sum.Sum(nil)), nil
 }

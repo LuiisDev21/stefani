@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -23,7 +22,6 @@ import (
 	"github.com/LuiisDev21/stefani/internal/brand"
 	"github.com/LuiisDev21/stefani/internal/config"
 	"github.com/LuiisDev21/stefani/internal/demo"
-	"github.com/LuiisDev21/stefani/internal/executil"
 	"github.com/LuiisDev21/stefani/internal/lyrics"
 	"github.com/LuiisDev21/stefani/internal/media"
 	"github.com/LuiisDev21/stefani/internal/music"
@@ -138,13 +136,6 @@ func keyringService() string {
 }
 
 func run() error {
-	// A separate process owns the login window, so its cookie database is
-	// released as soon as the user closes it.
-	if len(os.Args) >= 4 && os.Args[1] == "--login" {
-		runLoginWindow(os.Args[2], os.Args[3])
-		return nil
-	}
-
 	var paths config.Paths
 	var err error
 	if override := strings.TrimSpace(os.Getenv("STEFANI_HOME")); override != "" {
@@ -208,54 +199,57 @@ func run() error {
 	aiClient := ai.New(45 * time.Second)
 	phonSvc := phonetics.NewService(db, aiClient, state.llm, logger)
 
-	// The login window runs in its own process with its own profile: WebView2
-	// keeps the cookie database locked while a window is open, so the session
-	// can only be read once that process exits. The main window never uses the
-	// login profile.
-	loginProfile := filepath.Join(paths.ConfigDir, "webview-login")
-	if _, err := os.Stat(loginProfile); os.IsNotExist(err) {
-		if err := copyTree(filepath.Join(paths.ConfigDir, "webview", "EBWebView"), filepath.Join(loginProfile, "EBWebView")); err != nil {
-			logger.Warn("no se pudo migrar el perfil de inicio de sesión", "error", err)
-		}
-	}
-	accountClient := ytaccount.New(filepath.Join(loginProfile, "EBWebView"))
+	// The session lives in the profile the app itself opens. A second process
+	// used to own the login because WebView2 keeps the cookie database open
+	// while any window is alive, and inside an MSIX package that spawn is what
+	// stopped the login window from ever appearing. The reader now copies the
+	// store before reading it, so the login is just another window here.
+	//
+	// The old profile stays as a fallback: a user who signed in before the
+	// change keeps their session instead of signing in again.
+	profileRoot := filepath.Join(paths.ConfigDir, "webview", "EBWebView")
+	legacyProfile := filepath.Join(paths.ConfigDir, "webview-login", "EBWebView")
+	accountClient := ytaccount.New(profileRoot, legacyProfile)
 
-	var loginCmd *exec.Cmd
+	var wailsApp *application.App
 	var loginMu sync.Mutex
+	var loginWindow *application.WebviewWindow
 	openLogin := func(url string) error {
 		loginMu.Lock()
 		defer loginMu.Unlock()
-		if loginCmd != nil {
+		if loginWindow != nil {
 			return nil
 		}
-		exe, err := os.Executable()
-		if err != nil {
-			return err
-		}
-		cmd := exec.Command(exe, "--login", loginProfile, url)
-		executil.Hide(cmd)
-		if err := cmd.Start(); err != nil {
-			return err
-		}
-		loginCmd = cmd
-		go func() {
-			_ = cmd.Wait()
+		w := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+			Name:             "account-login",
+			Title:            "Conectar con YouTube Music",
+			URL:              url,
+			Width:            560,
+			Height:           780,
+			MinWidth:         420,
+			MinHeight:        560,
+			BackgroundColour: application.NewRGB(11, 14, 22),
+		})
+		loginWindow = w
+		w.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 			loginMu.Lock()
-			if loginCmd == cmd {
-				loginCmd = nil
-			}
+			loginWindow = nil
 			loginMu.Unlock()
-			application.Get().Event.Emit("account:closed")
-		}()
+			// The reader copies the store the moment it is asked, so the beat
+			// lets the browser flush what the sign-in just wrote.
+			time.AfterFunc(time.Second, func() {
+				wailsApp.Event.Emit("account:closed")
+			})
+		})
 		return nil
 	}
 	closeLogin := func() error {
 		loginMu.Lock()
-		cmd := loginCmd
-		loginCmd = nil
+		w := loginWindow
+		loginWindow = nil
 		loginMu.Unlock()
-		if cmd != nil && cmd.Process != nil {
-			_ = cmd.Process.Kill()
+		if w != nil {
+			w.Close()
 		}
 		return nil
 	}
@@ -277,7 +271,12 @@ func run() error {
 		Account:           accountClient,
 		OpenAccountLogin:  openLogin,
 		CloseAccountLogin: closeLogin,
-		OnConfigChange:    state.set,
+		LoginOpen: func() bool {
+			loginMu.Lock()
+			defer loginMu.Unlock()
+			return loginWindow != nil
+		},
+		OnConfigChange: state.set,
 	})
 
 	mediaHandler := media.StreamHandler(func(r *http.Request, trackID string) (media.Source, error) {
@@ -297,7 +296,7 @@ func run() error {
 	})
 
 	geometry := appSvc.WindowState()
-	wailsApp := application.New(application.Options{
+	wailsApp = application.New(application.Options{
 		Name:        brand.Name,
 		Description: brand.Tagline,
 		Services: []application.Service{

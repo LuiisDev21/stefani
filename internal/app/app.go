@@ -63,10 +63,15 @@ type Deps struct {
 	Emitter   Emitter
 	Opener    Opener
 	Account   *ytaccount.Client
-	// OpenAccountLogin shows the WebView login window; CloseAccountLogin hides
-	// it so the profile lock is released before its cookies are read.
+	// OpenAccountLogin shows the WebView login window; CloseAccountLogin closes
+	// it. The session stays in the app's own profile and is read from a copy of
+	// the cookie store, so nothing has to release a lock first.
 	OpenAccountLogin  func(url string) error
 	CloseAccountLogin func() error
+	// LoginOpen reports whether the login window is on screen. The account is
+	// reported as locked while it is, so the settings screen keeps saying so
+	// instead of offering the button again.
+	LoginOpen func() bool
 	// OnConfigChange runs after settings are saved, so services holding their
 	// own snapshot can refresh.
 	OnConfigChange func(config.Config)
@@ -91,6 +96,7 @@ type App struct {
 	health     healthState
 	openLogin  func(url string) error
 	closeLogin func() error
+	loginOpen  func() bool
 
 	onConfigChange func(config.Config)
 
@@ -122,6 +128,7 @@ func New(d Deps) *App {
 		account:    d.Account,
 		openLogin:  d.OpenAccountLogin,
 		closeLogin: d.CloseAccountLogin,
+		loginOpen:  d.LoginOpen,
 		cfg:        d.Config,
 
 		onConfigChange: d.OnConfigChange,

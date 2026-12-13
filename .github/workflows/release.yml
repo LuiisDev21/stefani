@@ -223,6 +223,16 @@ jobs:
           path: artifacts
           merge-multiple: true
 
+      # The updater refuses an installer it cannot match against this list, so it
+      # has to cover every asset that ships in the same release.
+      - name: Publish the checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          ls -1 | grep -vx 'SHA256SUMS.txt' | xargs sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
       - name: Compose release notes
         shell: bash
         env:

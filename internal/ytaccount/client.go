@@ -55,33 +55,51 @@ type Playlist struct {
 
 // Client reads the profile and talks to InnerTube with its cookies.
 type Client struct {
-	profile string
-	http    *http.Client
-	origin  string
-	webURL  string
-	cookies func() ([]cookie, error)
+	profiles []string
+	http     *http.Client
+	origin   string
+	webURL   string
+	cookies  func() ([]cookie, error)
 
 	mu        sync.Mutex
 	version   string
 	versionAt time.Time
 }
 
-// New points the client at a WebView2 profile root (the directory that holds
-// Local State and the EBWebView tree).
-func New(profile string) *Client {
+// New points the client at the WebView2 profiles that may hold the session, in
+// the order they are read. More than one lets a session written by the separate
+// login process keep working after the login moved into the main window.
+func New(profiles ...string) *Client {
 	c := &Client{
-		profile: profile,
-		http:    &http.Client{Timeout: 30 * time.Second},
-		origin:  origin,
-		webURL:  origin + "/",
+		profiles: profiles,
+		http:     &http.Client{Timeout: 30 * time.Second},
+		origin:   origin,
+		webURL:   origin + "/",
 	}
-	c.cookies = func() ([]cookie, error) { return readCookies(profile) }
+	c.cookies = func() ([]cookie, error) {
+		last := error(ErrNotSignedIn)
+		for _, profile := range c.profiles {
+			rows, err := readCookies(profile)
+			if err == nil && len(rows) > 0 {
+				return rows, nil
+			}
+			if err != nil {
+				last = err
+			}
+		}
+		return nil, last
+	}
 	return c
 }
 
 // Available reports whether a profile exists at all, without touching the DB.
 func (c *Client) Available() bool {
-	return profileExists(c.profile)
+	for _, profile := range c.profiles {
+		if profileExists(profile) {
+			return true
+		}
+	}
+	return false
 }
 
 var clientVersionRe = regexp.MustCompile(`"INNERTUBE_CLIENT_VERSION":"([^"]+)"`)
