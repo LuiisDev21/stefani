@@ -193,7 +193,7 @@ describe("applyOffset", () => {
 
 describe("wordSweep", () => {
   const word = { text: "calma", startMs: 1000, endMs: 2000 };
-  it("follows the Better Lyrics sweep: 1.6x duration, 10% ahead, -20%..140%", () => {
+  it("follows the karaoke sweep curve: 1.6x duration, 10% ahead, -20%..140%", () => {
     expect(wordSweep(word, 900)).toBe(-20); // before the word starts
     expect(wordSweep(word, 1000)).toBe(-10); // 0.1 duration ahead of a 1.6x sweep
     expect(wordSweep(word, 1500)).toBe(40);

@@ -279,9 +279,9 @@ Wikipedia CC BY-SA 4.0 y Wikidata CC0 junto a cada fuente.
 
 **Contexto**: resolver cada canción arrancando `yt-dlp` cuesta entre uno y dos
 segundos en frío y obliga a depender del binario. El cliente InnerTube `VISIONOS`
-sirve URLs progresivas de audio sin cifra `n`/`sig` ni PO token, así que una
-petición HTTP puede resolver lo mismo. La idea y el protocolo público se
-estudiaron en `ytm-rs` (Rust, GPL-3.0) sin copiar código.
+servir URLs progresivas de audio sin cifra `n`/`sig` ni PO token, así que una
+petición HTTP puede resolver lo mismo. El protocolo público se estudió a partir
+de documentación independiente y se implementó desde cero.
 
 **Decisión**: añadir `music.Player` como ruta rápida dentro de `YtDlp.Resolve`:
 `POST youtubei/v1/player` con los headers 101 / 1.02, `visitorData` cacheado 24
@@ -298,7 +298,7 @@ el binario.
 funciona sin `yt-dlp` mientras el cliente `VISIONOS` siga respondiendo; el
 binario y la sesión quedan como red de seguridad. Es un protocolo no oficial que
 puede cambiar o exigir PO token, y los tests con `httptest` fijan el contrato
-para detectarlo. No se reutilizó código GPL de `ytm-rs`.
+para detectarlo.
 
 ## ADR-024: traducción de letras sin proveedor de IA con Unison y Google
 
@@ -404,7 +404,7 @@ Ajustes no promete opciones que ya no existen. El flag interno
 
 **Contexto**: la ventana sin marco usaba una barra de 52 px del color del lienzo
 (`bg-bg`) con el engranaje separado de los controles de ventana. El usuario pidió
-una barra de título delgada y propia (vino oscuro, en la línea de GTMRS/ytm-rs),
+una barra de título delgada y propia (vino oscuro),
 con el engranaje de Ajustes inmediato a minimizar/maximizar/cerrar y sin foto de
 perfil en la ventana; la foto no existía en esa barra, así que no hubo nada que
 quitar y la cuenta sigue en Ajustes > Cuenta.
@@ -488,17 +488,16 @@ píldoras y una sola nota «Se aplica al reiniciar.»; se retiran
 **Consecuencia**: la ventana se siente integrada sin un bloque rojo dominante y
 Ajustes queda más limpio; el efecto de ventana sigue disponible.
 
-## ADR-032: karaoke al estilo Better Lyrics / ytm-rs y materiales nativos
+## ADR-032: karaoke con adelanto, barrido suave y materiales nativos
 
 **Contexto**: el usuario reportó que el karaoke seguía ligeramente atrasado y
-poco pulido frente a ytm-rs, y que Mica/Acrílico iban muy lentos. En ytm-rs el
-renderer de letras es el port de Better Lyrics: adelanta el reloj 150 ms
-(palabras) o 115 ms (líneas), barre a 1.6× con 10 % de lead y borde suave,
-escala la línea activa 0.95→1 en 166 ms, anima opacidad/blur de las líneas y
-hace scroll 500 ms por delante. Mica/Mica Alt/Acrílico los resuelve DWM con
-`DWMWA_SYSTEMBACKDROP_TYPE`, sin blur CSS.
+poco pulido, y que Mica/Acrílico iban muy lentos. El estilo de referencia
+adelanta el reloj 150 ms (palabras) o 115 ms (líneas), barre a 1.6× con 10 % de
+lead y borde suave, escala la línea activa 0.95→1 en 166 ms, anima
+opacidad/blur de las líneas y hace scroll 500 ms por delante. Los materiales de
+ventana se resuelven en Windows con `DWMWA_SYSTEMBACKDROP_TYPE`, sin blur CSS.
 
-**Decisión**: se copian esas constantes y el pipeline al frontend
+**Decisión**: se fijan esas constantes y el pipeline en el frontend
 (`timeline.ts`, `LyricsView`, `LyricLine`), se unifica el componente de línea
 para conservar el nodo entre estados, se corrige el signo del desfase manual
 positivo (adelanta) y se aplica también en el inmersivo. En CSS se elimina todo

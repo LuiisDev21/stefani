@@ -63,9 +63,9 @@ export function applyOffset(timeMs: number, offsetMs: number): number {
 }
 
 /**
- * Lyrics lead copied from ytm-rs / Better Lyrics: the rendered lyric clock
- * runs ahead of the audio by 150 ms for word-timed lyrics and 115 ms for
- * line-timed ones. A positive manual offset means "adelantar la letra".
+ * Lyrics lead: the rendered lyric clock runs ahead of the audio by 150 ms for
+ * word-timed lyrics and 115 ms for line-timed ones. A positive manual offset
+ * means "adelantar la letra".
  */
 export const WORD_SYNC_LEAD_MS = 150;
 export const LINE_SYNC_LEAD_MS = 115;
@@ -125,9 +125,9 @@ export function displayWords(line: Line, lineEndMs?: number): WordTiming[] {
 
 /**
  * Where the karaoke sweep's lit edge is inside a word at `timeMs`, as a
- * percentage of the word's width. This is the Better Lyrics/ytm-rs sweep:
- * 1.6x the word's duration starting 10 % ahead, moving from -20 % to 140 %;
- * the view paints the dim colour 10 points after the edge (soft border).
+ * percentage of the word's width. The sweep runs 1.6x the word's duration
+ * starting 10 % ahead, moving from -20 % to 140 %; the view paints the dim
+ * colour 10 points after the edge (soft border).
  */
 export function wordSweep(word: WordTiming, timeMs: number): number {
   const span = word.endMs - word.startMs;

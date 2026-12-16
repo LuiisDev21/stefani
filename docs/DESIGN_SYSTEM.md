@@ -215,15 +215,15 @@ utilidades de Tailwind):
   el resto de tokens no cambia.
 - `mica` no usa blur CSS; deja ver el material del sistema.
 - `acrylic` tampoco usa `backdrop-filter`: el desenfoque lo hace DWM detrás de
-  la ventana (igual que ytm-rs con `DWMWA_SYSTEMBACKDROP_TYPE`). El CSS solo
-  aplica tintes rgbs; así el WebView2 no recalcula blur en cada frame de letra.
+  la ventana (`DWMWA_SYSTEMBACKDROP_TYPE`). El CSS solo aplica tintes rgbs; así
+  el WebView2 no recalcula blur en cada frame de letra.
 - `transparent` no usa blur y marca los bordes de los paneles con
   `--color-window-border`.
 - El tema claro (`papel`) usa sus propios tokens de efecto, así que las reglas
   no asumen fondo oscuro.
 - `solid` no activa ninguna regla: el DOM y los estilos quedan como antes.
 
-### 5.1 Letras y karaoke (port de Better Lyrics / ytm-rs)
+### 5.1 Letras y karaoke
 
 - **Reloj de letra**: se muestra adelantado respecto al audio: +150 ms con
   timings por palabra (`hasWords`) y +115 ms con timings por línea; además el

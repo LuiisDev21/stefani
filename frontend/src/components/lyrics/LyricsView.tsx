@@ -134,8 +134,8 @@ export function LyricsView({
     const maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
     const target = Math.min(maxTop, Math.max(0, node.offsetTop - container.clientHeight * anchor));
 
-    // The browser animates the scroll on the compositor; the lead (500 ms)
-    // starts it before the line is sung, the way ytm-rs scrolls ahead.
+    // The browser animates the scroll on the compositor; the 500 ms lead
+    // starts it before the line is sung.
     const reduceMotion =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
