@@ -9,13 +9,17 @@ import { useThemeStore } from "../../stores/themeStore";
 import { installMemoryStorage } from "../../test/memoryStorage";
 
 const useApp = vi.hoisted(() => vi.fn());
+const usePlayer = vi.hoisted(() => vi.fn());
 
 vi.mock("../../stores/appStore", () => ({ useApp }));
+vi.mock("../../stores/playerStore", () => ({ usePlayer }));
 vi.mock("../../lib/api", () => ({
   api: {
     exportSettings: vi.fn(),
     importSettings: vi.fn(),
     settings: vi.fn(),
+    trackOffset: vi.fn(),
+    saveTrackOffset: vi.fn(),
   },
   errorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
 }));
@@ -89,6 +93,7 @@ function makeState(overrides: { account?: Account; info?: Info } = {}) {
     loadAccount: vi.fn().mockResolvedValue(undefined),
     signOutAccount: vi.fn().mockResolvedValue(undefined),
     updateYtDlp: vi.fn().mockResolvedValue(undefined),
+    loadLyrics: vi.fn().mockResolvedValue(undefined),
   };
 }
 
@@ -97,11 +102,14 @@ let user: ReturnType<typeof userEvent.setup>;
 function renderSettings(overrides?: { account?: Account; info?: Info }) {
   const state = makeState(overrides);
   useApp.mockImplementation((selector: (value: typeof state) => unknown) => selector(state));
+  usePlayer.mockImplementation((selector: (value: { current: null }) => unknown) => selector({ current: null }));
   return render(<SettingsView />);
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.mocked(api.trackOffset).mockResolvedValue(0);
+  vi.mocked(api.saveTrackOffset).mockResolvedValue(undefined);
   installMemoryStorage();
   resetLyricPrefsForTests();
   document.documentElement.removeAttribute("style");
@@ -192,6 +200,44 @@ describe("SettingsView", () => {
     await user.click(animate);
     expect(animate).toHaveAttribute("aria-checked", "false");
     expect(JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string).animate).toBe(false);
+  });
+
+  it("moves pronunciation and translation into Letras and leaves the offset for the playing track", async () => {
+    renderSettings();
+    await user.click(screen.getByRole("button", { name: "Letras" }));
+
+    const pronunciation = screen.getByRole("switch", { name: "Mostrar pronunciación" });
+    const translation = screen.getByRole("switch", { name: "Mostrar traducción" });
+    expect(pronunciation).toHaveAttribute("aria-checked", "true");
+    expect(translation).toHaveAttribute("aria-checked", "true");
+
+    await user.click(translation);
+    expect(translation).toHaveAttribute("aria-checked", "false");
+    expect(JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string)).toMatchObject({
+      pronunciation: true,
+      translation: false,
+    });
+
+    expect(screen.getByText("Reproduce una canción para ajustar su desfase.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Buscar de nuevo" })).toBeDisabled();
+  });
+
+  it("adjusts the lyric offset of the current track from Letras", async () => {
+    vi.mocked(api.trackOffset).mockResolvedValue(0);
+    vi.mocked(api.saveTrackOffset).mockResolvedValue(undefined);
+    const state = makeState();
+    useApp.mockImplementation((selector: (value: typeof state) => unknown) => selector(state));
+    usePlayer.mockImplementation((selector: (value: { current: { id: string; title: string } }) => unknown) =>
+      selector({ current: { id: "track-1", title: "Paper Boats" } }),
+    );
+    render(<SettingsView />);
+
+    await user.click(screen.getByRole("button", { name: "Letras" }));
+    expect(screen.getByText(/Solo para Paper Boats/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Adelantar la letra 100 milisegundos" }));
+    expect(await screen.findByTestId("lyric-offset-value")).toHaveTextContent("100 ms");
+    expect(api.saveTrackOffset).toHaveBeenCalledWith("track-1", 100);
   });
 
   it("switches theme tokens and accent mode from Apariencia", async () => {

@@ -1,7 +1,18 @@
-import { Heart, House, Library, ListMusic, Upload } from "lucide-react";
+import {
+  Heart,
+  House,
+  Library,
+  ListMusic,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Upload,
+} from "lucide-react";
+import { useRef, useState } from "react";
 import { cn } from "../../lib/cn";
+import { clampPanelWidth, readPanelWidth, writePanelWidth } from "../../lib/panelWidth";
 import { useApp, type View } from "../../stores/appStore";
 import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
 
 const items: Array<{ view: View; label: string; icon: typeof House }> = [
   { view: "home", label: "Inicio", icon: House },
@@ -10,6 +21,33 @@ const items: Array<{ view: View; label: string; icon: typeof House }> = [
   { view: "favorites", label: "Favoritos", icon: Heart },
 ];
 
+const WIDTH_KEY = "stefani.sidebar.width";
+const COLLAPSED_KEY = "stefani.sidebar.collapsed";
+const WIDTH_DEFAULT = 232;
+const WIDTH_MIN = 180;
+const WIDTH_MAX = 320;
+const WIDTH_STEP = 16;
+const COLLAPSED_WIDTH = 64;
+
+function readCollapsed(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeCollapsed(value: boolean): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
+    }
+  } catch {
+    // Private mode or a locked profile: the state lives for this session.
+  }
+}
+
 interface SidebarProps {
   /** Mobile drawer state; on desktop the sidebar is always visible. */
   open: boolean;
@@ -17,18 +55,41 @@ interface SidebarProps {
 }
 
 /**
- * Persistent destination list. It carries the sections and the two pieces of
- * chrome that are not navigation (the real counters and the import action), so
- * the top bar can stay down to a logo, a search field and settings.
+ * Persistent destination list. It can fold down to its icons and its width
+ * can be dragged between 180 and 320 pixels; both choices survive a restart.
+ * The import action stays in the footer, below a hairline.
  */
 export function Sidebar({ open, onNavigate }: SidebarProps) {
   const view = useApp((state) => state.view);
   const go = useApp((state) => state.go);
   const importAudio = useApp((state) => state.importAudio);
 
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [width, setWidth] = useState(() =>
+    readPanelWidth(WIDTH_KEY, WIDTH_DEFAULT, WIDTH_MIN, WIDTH_MAX),
+  );
+  const widthRef = useRef(width);
+  widthRef.current = width;
+  const drag = useRef<{ x: number; width: number } | null>(null);
+
   const navigate = (target: View) => {
     go(target);
     onNavigate();
+  };
+
+  const toggleCollapsed = () => {
+    setCollapsed((value) => {
+      const next = !value;
+      writeCollapsed(next);
+      return next;
+    });
+  };
+
+  const commitWidth = (value: number) => {
+    const next = clampPanelWidth(value, WIDTH_MIN, WIDTH_MAX, WIDTH_DEFAULT);
+    widthRef.current = next;
+    setWidth(next);
+    writePanelWidth(WIDTH_KEY, next);
   };
 
   return (
@@ -44,10 +105,12 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
       <aside
         aria-label="Navegación principal"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[232px] shrink-0 flex-col border-r border-line bg-bg px-3 py-4",
+          "fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-line bg-bg py-4",
           "transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0",
+          collapsed ? "px-2" : "px-3",
           open ? "translate-x-0" : "-translate-x-full",
         )}
+        style={{ width: collapsed ? `${COLLAPSED_WIDTH}px` : `${width}px` }}
       >
         <nav aria-label="Secciones">
           <ul className="space-y-0.5">
@@ -59,13 +122,16 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
                     type="button"
                     onClick={() => navigate(target)}
                     aria-current={active ? "page" : undefined}
+                    aria-label={collapsed ? label : undefined}
+                    title={collapsed ? label : undefined}
                     className={cn(
-                      "flex h-8 w-full items-center gap-2.5 rounded-[6px] px-2.5 text-[13px] transition-colors",
+                      "flex h-8 w-full items-center rounded-[6px] text-[13px] transition-colors",
+                      collapsed ? "justify-center px-0" : "gap-2.5 px-2.5",
                       active ? "bg-card text-ink" : "text-muted hover:bg-surface hover:text-ink",
                     )}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{label}</span>
+                    {collapsed ? null : <span className="truncate">{label}</span>}
                   </button>
                 </li>
               );
@@ -73,17 +139,88 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
           </ul>
         </nav>
 
-        <div className="mt-auto space-y-3 border-t border-line pt-3">
-          <Button
-            variant="subtle"
-            size="sm"
-            icon={<Upload className="h-3.5 w-3.5" />}
-            onClick={() => void importAudio()}
-            className="w-full"
-          >
-            Importar
-          </Button>
+        <div className="mt-auto space-y-2 border-t border-line pt-3">
+          {collapsed ? (
+            <div className="flex justify-center">
+              <IconButton label="Importar audio" size="sm" onClick={() => void importAudio()}>
+                <Upload className="h-3.5 w-3.5" />
+              </IconButton>
+            </div>
+          ) : (
+            <Button
+              variant="subtle"
+              size="sm"
+              icon={<Upload className="h-3.5 w-3.5" />}
+              onClick={() => void importAudio()}
+              className="w-full"
+            >
+              Importar
+            </Button>
+          )}
+          <div className={cn("flex", collapsed ? "justify-center" : "justify-end")}>
+            <IconButton
+              label={collapsed ? "Expandir panel lateral" : "Minimizar panel lateral"}
+              size="sm"
+              onClick={toggleCollapsed}
+            >
+              {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </IconButton>
+          </div>
         </div>
+
+        {!collapsed ? (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Cambiar el ancho del panel lateral"
+            aria-valuemin={WIDTH_MIN}
+            aria-valuemax={WIDTH_MAX}
+            aria-valuenow={width}
+            tabIndex={0}
+            title="Arrastra para cambiar el ancho. Doble clic para restablecer."
+            onDoubleClick={() => commitWidth(WIDTH_DEFAULT)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight") {
+                event.preventDefault();
+                commitWidth(widthRef.current + WIDTH_STEP);
+              } else if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                commitWidth(widthRef.current - WIDTH_STEP);
+              } else if (event.key === "Home") {
+                event.preventDefault();
+                commitWidth(WIDTH_DEFAULT);
+              }
+            }}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              drag.current = { x: event.clientX, width: widthRef.current };
+              event.currentTarget.setPointerCapture(event.pointerId);
+            }}
+            onPointerMove={(event) => {
+              if (!drag.current) return;
+              const next = clampPanelWidth(
+                drag.current.width + (event.clientX - drag.current.x),
+                WIDTH_MIN,
+                WIDTH_MAX,
+                WIDTH_DEFAULT,
+              );
+              widthRef.current = next;
+              setWidth(next);
+            }}
+            onPointerUp={(event) => {
+              if (!drag.current) return;
+              drag.current = null;
+              if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                event.currentTarget.releasePointerCapture(event.pointerId);
+              }
+              writePanelWidth(WIDTH_KEY, widthRef.current);
+            }}
+            onPointerCancel={() => {
+              drag.current = null;
+            }}
+            className="absolute inset-y-0 right-0 z-10 hidden w-2 translate-x-1/2 cursor-col-resize touch-none outline-none hover:bg-line-strong focus-visible:bg-accent/60 lg:block"
+          />
+        ) : null}
       </aside>
     </>
   );

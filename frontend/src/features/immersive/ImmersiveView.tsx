@@ -1,16 +1,16 @@
-import { useEffect } from "react";
-import { Languages, LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward, Speech } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { formatTime } from "../../lib/format";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { api } from "../../lib/api";
-import { Chip } from "../../components/ui/Chip";
 import { AmbientBackdrop } from "./AmbientBackdrop";
 import { WavyProgress } from "../../components/ui/WavyProgress";
 import { IconButton } from "../../components/ui/IconButton";
 import { LyricsView } from "../../components/lyrics/LyricsView";
-import { useLocalFlag } from "../../lib/useLocalFlag";
+import { useLyricPrefs } from "../../lib/lyricPrefs";
+import { useMachineTranslations } from "../../lib/useMachineTranslations";
 import { hiResArtwork } from "../../lib/artwork";
 
 /** Two initials for the artwork placeholder. */
@@ -35,7 +35,6 @@ export function ImmersiveView() {
   const setImmersive = useApp((state) => state.setImmersive);
   const lyrics = useApp((state) => state.lyrics);
   const loading = useApp((state) => state.lyricsLoading);
-  const importLyrics = useApp((state) => state.importLyrics);
 
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
@@ -50,8 +49,20 @@ export function ImmersiveView() {
   const totalMs = durationMs || current?.durationMs || 0;
 
   const desktop = useApp((state) => state.info?.desktop ?? true);
-  const [showIPA, toggleIPA] = useLocalFlag("showIPA", true);
-  const [showTranslation, toggleTranslation] = useLocalFlag("showTranslation", true);
+  const prefs = useLyricPrefs();
+  const lines = lyrics?.lines ?? [];
+  const hasGeneratedAnnotations = useMemo(
+    () => lines.some((line) => line.annotation?.source === "ai"),
+    [lines],
+  );
+  const lyricsReady = Boolean(
+    current?.id && lyrics?.trackId === current.id && lyrics.available && lines.length > 0,
+  );
+  const { translations } = useMachineTranslations(
+    current?.id,
+    prefs.translation && lyricsReady,
+    hasGeneratedAnnotations,
+  );
 
   useEffect(() => {
     if (!desktop) return;
@@ -74,24 +85,9 @@ export function ImmersiveView() {
       <AmbientBackdrop url={current?.artworkUrl ? hiResArtwork(current.artworkUrl) : undefined} active />
 
       <header
-        className="relative z-10 flex items-center justify-end gap-3 px-5 pt-4 sm:px-8"
+        className="relative z-10 h-10 shrink-0"
         style={{ ["--wails-draggable" as string]: "drag" }}
-      >
-        <div className="flex items-center gap-1.5" style={{ ["--wails-draggable" as string]: "no-drag" }}>
-          <Chip
-            active={showIPA}
-            onClick={toggleIPA}
-            label="Pronunciación"
-            icon={<Speech className="h-[13px] w-[13px]" />}
-          />
-          <Chip
-            active={showTranslation}
-            onClick={toggleTranslation}
-            label="Traducción"
-            icon={<Languages className="h-[13px] w-[13px]" />}
-          />
-        </div>
-      </header>
+      />
 
       <main className="relative z-10 flex min-h-0 flex-1 items-center gap-[clamp(32px,6vw,96px)] px-[clamp(20px,6vw,110px)] py-6">
         <section className="hidden w-[clamp(200px,26vw,460px)] shrink-0 self-center sm:block">
@@ -119,11 +115,11 @@ export function ImmersiveView() {
             lyrics={lyrics}
             loading={loading}
             offsetMs={0}
-            showIPA={showIPA}
-            showTranslation={showTranslation}
+            showIPA={prefs.pronunciation}
+            showTranslation={prefs.translation}
+            translations={translations}
             immersive
             onSeek={seekMs}
-            onImport={() => void importLyrics()}
           />
         </section>
       </main>

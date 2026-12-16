@@ -18,7 +18,6 @@ interface LyricsViewProps {
   translations?: Record<string, string>;
   immersive?: boolean;
   onSeek: (ms: number) => void;
-  onImport: () => void;
 }
 
 /**
@@ -59,7 +58,6 @@ export function LyricsView({
   translations,
   immersive,
   onSeek,
-  onImport,
 }: LyricsViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const lineRefs = useRef(new Map<string, HTMLLIElement>());
@@ -131,12 +129,7 @@ export function LyricsView({
       <EmptyState
         icon={<Music4 className="h-5 w-5" aria-hidden="true" />}
         title="Todavía no hay letra"
-        description={lyrics?.notice || "Elige una canción para cargar su letra, o importa un archivo .lrc."}
-        actions={
-          <Button size="sm" variant="subtle" onClick={onImport}>
-            Importar .lrc
-          </Button>
-        }
+        description={lyrics?.notice || "Elige una canción para cargar su letra."}
       />
     );
   }

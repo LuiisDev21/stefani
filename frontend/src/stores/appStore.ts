@@ -52,7 +52,7 @@ interface AppState {
   homeFeed: Shelf[];
   collection: Collection | null;
   collectionLoading: boolean;
-  sidePanel: "lyrics" | "queue";
+  sidePanel: "lyrics" | "queue" | "about";
   providers: ProviderState[];
   settings: Settings | null;
   counts: StoredCounts | null;
@@ -105,7 +105,7 @@ interface AppState {
   playShelfItem: (item: ShelfItem) => Promise<void>;
   openCollection: (id: string) => Promise<void>;
   openArtist: (name: string) => Promise<void>;
-  setSidePanel: (panel: "lyrics" | "queue") => void;
+  setSidePanel: (panel: "lyrics" | "queue" | "about") => void;
   installAppUpdate: () => Promise<void>;
   importAccountPlaylist: (id: string, name: string) => Promise<void>;
   openPlaylist: (playlist: Playlist) => Promise<void>;

@@ -13,6 +13,7 @@ import {
   VolumeX,
   ListMusic,
   Mic,
+  Info,
 } from "lucide-react";
 import { formatTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
@@ -187,6 +188,14 @@ export function PlayerBar() {
             onClick={() => setSidePanel("lyrics")}
           >
             <Mic className="h-4 w-4" />
+          </IconButton>
+          <IconButton
+            label="Acerca de esta canción"
+            size="sm"
+            active={sidePanel === "about"}
+            onClick={() => setSidePanel(sidePanel === "about" ? "lyrics" : "about")}
+          >
+            <Info className="h-4 w-4" />
           </IconButton>
           <button
             type="button"

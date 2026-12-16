@@ -6,6 +6,7 @@ import { PlayerBar } from "./components/layout/PlayerBar";
 import { MediaSessionBridge } from "./player/MediaSessionBridge";
 import { QueuePanel } from "./components/layout/QueuePanel";
 import { StudyPanel } from "./components/layout/StudyPanel";
+import { AboutPanel } from "./components/layout/AboutPanel";
 import { Toast } from "./components/ui/Toast";
 import { LogoMark } from "./components/ui/Logo";
 import { PlaylistPicker } from "./components/track/PlaylistPicker";
@@ -112,7 +113,7 @@ export default function App() {
             {view === "settings" && <SettingsView />}
           </main>
           <div className="hidden border-l border-line lg:flex">
-            {sidePanel === "queue" ? <QueuePanel /> : <StudyPanel />}
+            {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
           </div>
         </div>
         <PlayerBar />

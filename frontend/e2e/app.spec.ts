@@ -126,14 +126,17 @@ test.describe("STEFANI desktop shell", () => {
     await expect(page.getByText(name).first()).toBeVisible();
   });
 
-  test("asks for AI setup instead of failing when no key is stored", async ({ page }) => {
+  test("keeps study controls out of the lyric panel and offers About in the player bar", async ({ page }) => {
     await waitForApp(page);
-    await page.getByRole("button", { name: /Reproducir Midnight Signals/ }).click();
+    await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
     const panel = page.locator("aside[data-lyrics-state]");
-    await panel.getByRole("button", { name: "Generar traducción" }).click();
+    await expect(panel.getByTitle(/palabra por palabra/)).toBeVisible();
 
-    await expect(page.getByRole("status").filter({ hasText: /Configura|clave/i })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Ajustes", level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Generar traducción" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Importar archivo .lrc" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pronunciación", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Traducción", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Acerca de esta canción" })).toBeVisible();
   });
 
   test("rejects an insecure AI endpoint before saving", async ({ page }) => {

@@ -18,6 +18,10 @@ export interface LyricPrefs {
   scale: number;
   glow: boolean;
   animate: boolean;
+  /** Show the pronunciation reading under each line. */
+  pronunciation: boolean;
+  /** Show the translation of each line. */
+  translation: boolean;
 }
 
 /** Snaps a percentage to the 5-point ladder and keeps it between 90 and 130. */
@@ -39,7 +43,7 @@ export function prefersReducedMotion(): boolean {
 
 /** Defaults: 100% text, with glow and motion unless reduced motion is on. */
 export function defaultLyricPrefs(reduced = prefersReducedMotion()): LyricPrefs {
-  return { scale: 100, glow: !reduced, animate: !reduced };
+  return { scale: 100, glow: !reduced, animate: !reduced, pronunciation: true, translation: true };
 }
 
 /** Parses the stored JSON; anything missing or malformed falls back field by field. */
@@ -58,6 +62,9 @@ export function parseLyricPrefs(raw: string | null, reduced: boolean): LyricPref
     scale: typeof record.scale === "number" ? clampLyricScale(record.scale) : fallback.scale,
     glow: typeof record.glow === "boolean" ? record.glow : fallback.glow,
     animate: typeof record.animate === "boolean" ? record.animate : fallback.animate,
+    pronunciation:
+      typeof record.pronunciation === "boolean" ? record.pronunciation : fallback.pronunciation,
+    translation: typeof record.translation === "boolean" ? record.translation : fallback.translation,
   };
 }
 
@@ -93,6 +100,8 @@ export function writeLyricPrefs(
     scale: clampLyricScale(prefs.scale),
     glow: prefs.glow,
     animate: prefs.animate,
+    pronunciation: prefs.pronunciation,
+    translation: prefs.translation,
   };
   try {
     storage.setItem(LYRIC_PREFS_STORAGE_KEY, JSON.stringify(payload));
@@ -123,8 +132,17 @@ export function updateLyricPrefs(patch: Partial<LyricPrefs>): void {
     scale: clampLyricScale(patch.scale ?? prev.scale),
     glow: typeof patch.glow === "boolean" ? patch.glow : prev.glow,
     animate: typeof patch.animate === "boolean" ? patch.animate : prev.animate,
+    pronunciation:
+      typeof patch.pronunciation === "boolean" ? patch.pronunciation : prev.pronunciation,
+    translation: typeof patch.translation === "boolean" ? patch.translation : prev.translation,
   };
-  if (next.scale === prev.scale && next.glow === prev.glow && next.animate === prev.animate) {
+  if (
+    next.scale === prev.scale &&
+    next.glow === prev.glow &&
+    next.animate === prev.animate &&
+    next.pronunciation === prev.pronunciation &&
+    next.translation === prev.translation
+  ) {
     return;
   }
   snapshot = next;

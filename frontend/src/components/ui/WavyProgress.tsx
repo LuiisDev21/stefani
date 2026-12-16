@@ -120,8 +120,11 @@ export function WavyProgress({
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  const track = tone === "dark" ? "rgba(255,255,255,0.26)" : "#2c2f33";
-  const fill = tone === "dark" ? "rgba(255,255,255,0.95)" : "#f4f4f6";
+  // The app tone follows the theme tokens: the light theme gets a dark wave on
+  // a warm hairline instead of the old near-white stroke. The immersive tone
+  // keeps its white ink because it sits on the black backdrop.
+  const track = tone === "dark" ? "rgba(255,255,255,0.26)" : "var(--color-line-strong)";
+  const fill = tone === "dark" ? "rgba(255,255,255,0.95)" : "var(--color-ink)";
   const stopX = Math.max(STOP, width - STOP);
 
   return (
