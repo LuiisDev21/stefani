@@ -161,6 +161,49 @@ func TestCallWorksWithOnlyTheFirstPartySapisid(t *testing.T) {
 	}
 }
 
+func TestNetscapeCookiesRendersTheJar(t *testing.T) {
+	c := New("unused")
+	c.cookies = func() ([]cookie, error) {
+		return []cookie{
+			{name: "SAPISID", value: "yt-value", host: ".youtube.com", path: "/", secure: true},
+			{name: "SID", value: "g-value", host: ".google.com", path: "/"},
+			{name: "HOSTONLY", value: "h-value", host: "music.youtube.com", path: "/"},
+			{name: "", value: "nameless", host: ".youtube.com", path: "/"},
+			{name: "ORPHAN", value: "hostless", host: "", path: "/"},
+		}, nil
+	}
+
+	body, ok := c.NetscapeCookies()
+	if !ok {
+		t.Fatal("NetscapeCookies returned false for a populated jar")
+	}
+	if !strings.HasPrefix(body, "# Netscape HTTP Cookie File\n") {
+		t.Fatalf("missing Netscape header: %q", body)
+	}
+	for _, want := range []string{
+		".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tyt-value\n",
+		".google.com\tTRUE\t/\tFALSE\t0\tSID\tg-value\n",
+		"music.youtube.com\tFALSE\t/\tFALSE\t0\tHOSTONLY\th-value\n",
+	} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("missing line %q in:\n%s", want, body)
+		}
+	}
+	for _, unwanted := range []string{"nameless", "hostless", "ORPHAN"} {
+		if strings.Contains(body, unwanted) {
+			t.Fatalf("cookie without name/host was rendered (%q) in:\n%s", unwanted, body)
+		}
+	}
+}
+
+func TestNetscapeCookiesWithoutAJar(t *testing.T) {
+	c := New("unused")
+	c.cookies = func() ([]cookie, error) { return nil, ErrNotSignedIn }
+	if body, ok := c.NetscapeCookies(); ok || body != "" {
+		t.Fatalf("NetscapeCookies = (%q, %v), want empty and false", body, ok)
+	}
+}
+
 func TestCallReportsARevokedSession(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {

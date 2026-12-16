@@ -278,6 +278,42 @@ func avatar(header any) string {
 	return url
 }
 
+// NetscapeCookies renders the profile's cookies as the Netscape cookie file
+// yt-dlp reads. It is meant for a short-lived temp file removed right after
+// the call.
+func (c *Client) NetscapeCookies() (string, bool) {
+	jar, err := c.cookies()
+	if err != nil || len(jar) == 0 {
+		return "", false
+	}
+	var b strings.Builder
+	b.WriteString("# Netscape HTTP Cookie File\n")
+	written := 0
+	for _, ck := range jar {
+		if ck.name == "" || ck.host == "" {
+			continue
+		}
+		sub := "FALSE"
+		if strings.HasPrefix(ck.host, ".") {
+			sub = "TRUE"
+		}
+		secure := "FALSE"
+		if ck.secure {
+			secure = "TRUE"
+		}
+		path := ck.path
+		if path == "" {
+			path = "/"
+		}
+		fmt.Fprintf(&b, "%s\t%s\t%s\t%s\t0\t%s\t%s\n", ck.host, sub, path, secure, ck.name, ck.value)
+		written++
+	}
+	if written == 0 {
+		return "", false
+	}
+	return b.String(), true
+}
+
 // cookieHeader sends only the YouTube/Google cookies, deduplicated by name and
 // with the .youtube.com copies first: the .google.com duplicates carry the same
 // names and make the server sign with the wrong SAPISID.

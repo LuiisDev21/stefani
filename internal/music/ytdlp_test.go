@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -225,6 +226,87 @@ func TestResolveReportsMissingYtDlpWhenBothFail(t *testing.T) {
 	y.player = fakePlayer(t, "", ErrNotPlayable)
 	if _, err := y.Resolve(context.Background(), "dQw4w9WgXcQ"); !errors.Is(err, ErrYtDlpMissing) {
 		t.Fatalf("err = %v, want ErrYtDlpMissing", err)
+	}
+}
+
+func TestResolvePassesTheSessionCookieFileToYtDlp(t *testing.T) {
+	var cookiePath, bodyDuring string
+	var existsDuring bool
+	runner := func(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
+		for i, arg := range args {
+			if arg != "--cookies" || i+1 >= len(args) {
+				continue
+			}
+			cookiePath = args[i+1]
+			info, err := os.Stat(cookiePath)
+			existsDuring = err == nil && !info.IsDir()
+			if raw, err := os.ReadFile(cookiePath); err == nil {
+				bodyDuring = string(raw)
+			}
+		}
+		return []byte(sampleStreamURL + "\n"), nil, nil
+	}
+	y := NewYtDlpWithRunner("yt-dlp", runner, nil, 0)
+	jar := "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tvalue\n"
+	y.SetCookieSource(func() (string, bool) { return jar, true })
+
+	if _, err := y.Resolve(context.Background(), "dQw4w9WgXcQ"); err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if cookiePath == "" {
+		t.Fatal("yt-dlp was not given --cookies")
+	}
+	if !existsDuring {
+		t.Fatalf("cookie file %q was missing during the yt-dlp run", cookiePath)
+	}
+	if !strings.Contains(bodyDuring, "Netscape HTTP Cookie File") || !strings.Contains(bodyDuring, "SAPISID") {
+		t.Fatalf("cookie file body = %q", bodyDuring)
+	}
+	if _, err := os.Stat(cookiePath); !os.IsNotExist(err) {
+		t.Fatalf("cookie file survived Resolve: %v", err)
+	}
+}
+
+func TestResolveRemovesTheCookieFileWhenYtDlpFails(t *testing.T) {
+	var cookiePath string
+	runner := func(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
+		for i, arg := range args {
+			if arg == "--cookies" && i+1 < len(args) {
+				cookiePath = args[i+1]
+			}
+		}
+		return nil, []byte("ERROR: nope"), errors.New("exit status 1")
+	}
+	y := NewYtDlpWithRunner("yt-dlp", runner, nil, 0)
+	y.SetCookieSource(func() (string, bool) { return "# Netscape HTTP Cookie File\n", true })
+
+	if _, err := y.Resolve(context.Background(), "dQw4w9WgXcQ"); !errors.Is(err, ErrStreamResolve) {
+		t.Fatalf("err = %v, want ErrStreamResolve", err)
+	}
+	if cookiePath == "" {
+		t.Fatal("yt-dlp was not given --cookies")
+	}
+	if _, err := os.Stat(cookiePath); !os.IsNotExist(err) {
+		t.Fatalf("cookie file survived a failed Resolve: %v", err)
+	}
+}
+
+func TestResolveSkipsCookiesWhenTheSessionIsEmpty(t *testing.T) {
+	var gotArgs []string
+	runner := func(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
+		gotArgs = append([]string(nil), args...)
+		return []byte(sampleStreamURL + "\n"), nil, nil
+	}
+	y := NewYtDlpWithRunner("yt-dlp", runner, nil, 0)
+	y.SetCookieSource(func() (string, bool) { return "", false })
+
+	if _, err := y.Resolve(context.Background(), "dQw4w9WgXcQ"); err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	for _, arg := range gotArgs {
+		if arg == "--cookies" {
+			t.Fatalf("--cookies passed without a session: %v", gotArgs)
+		}
 	}
 }
 
