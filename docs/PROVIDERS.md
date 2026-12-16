@@ -50,6 +50,20 @@ sobrescribe en el siguiente arranque (hay una prueba de regresion para eso).
 - Si la letra solo trae tiempos por verso, la UI lo dice y no inventa tiempos por
   palabra.
 
+### Fuentes de letras en Ajustes
+
+Ajustes > Fuentes de letras muestra el catalogo agrupado por formato (silaba,
+palabra, linea y plana) e indica que fuentes estan integradas en STEFANI y
+cuales estan disponibles pero aun no se consultan:
+
+- **Integrada**: LRCLib (linea y plana). Ademas se leen los `.lrc` locales que
+  esten junto al archivo de audio antes que cualquier fuente remota.
+- **Disponibles (sin integrar)**: Better Lyrics, Unison, BiniLyrics, QQ Music
+  (Portato), NetEase Cloud Music, KuGou (Legato), YouTube Music y
+  "Sincronizada a partir de la original".
+- Los interruptores y flechas de las fuentes no integradas quedan desactivados;
+  no hay seleccion de fuente por cancion todavia.
+
 ## YouTube Music (experimental)
 
 - Cliente InnerTube publico (`WEB_REMIX`), la misma superficie que usa el sitio

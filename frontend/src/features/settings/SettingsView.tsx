@@ -1,5 +1,6 @@
 import { AudioPanel } from "./AudioPanel";
 import { LyricSettingsSection } from "./LyricSettingsSection";
+import { LyricSourcesSection } from "./LyricSourcesSection";
 import { filterSections } from "./catalog";
 import { CheckCircle2, KeyRound, PlugZap, Search, Trash2, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -268,6 +269,7 @@ export function SettingsView() {
             {current === "musica" ? <MusicSection /> : null}
 
             {current === "letras" ? <LyricSettingsSection /> : null}
+            {current === "fuentes-letras" ? <LyricSourcesSection /> : null}
             {current === "apariencia" ? (
               <AppearanceSection
                 windowEffect={normalizeWindowEffect(form.windowEffect)}

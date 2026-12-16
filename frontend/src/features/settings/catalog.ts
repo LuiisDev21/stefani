@@ -14,6 +14,11 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   },
   { id: "musica", title: "Música en línea", terms: ["youtube music", "yt-dlp", "stream", "streaming"] },
   { id: "letras", title: "Letras", terms: ["karaoke", "tamaño", "glow", "animación", "traducción", "desfase"] },
+  {
+    id: "fuentes-letras",
+    title: "Fuentes de letras",
+    terms: ["fuentes", "fuente", "lyrics", "lrclib", "lrc", "sincronizada", "syllable", "word", "plain"],
+  },
   { id: "apariencia", title: "Apariencia", terms: ["tema", "color", "acento", "fondo", "modo claro", "oscuridad", "efecto", "ventana", "mica", "acrílico", "acrylic", "transparente", "vidrio", "blur"] },
   { id: "acerca", title: "Acerca de", terms: ["versión", "actualización", "info"] },
 ];

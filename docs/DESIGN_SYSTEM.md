@@ -252,6 +252,8 @@ utilidades de Tailwind):
   reiniciar).
 - Preferencias de letras (`stefani.lyrics`): tamaño 90–130 %, brillo,
   animación, pronunciación y traducción.
+- Catálogo de Fuentes de letras: LRCLib integrada (línea y plana) y las demás
+  fuentes listadas como disponibles.
 - Preferencias de audio, proveedor de IA y cuenta.
 - Ancho/plegado de paneles (localStorage) y exportación/importación portátil de
   ajustes.
@@ -262,7 +264,7 @@ utilidades de Tailwind):
 - El contraste mínimo AA de texto y controles.
 - La iconografía (Lucide inline, sin CDN ni fuentes de iconos).
 - Los radios, la altura de controles y la escalera de z-index.
-- El chrome de la ventana: altura de la barra de título (42 px), familia vino,
+- El chrome de la ventana: altura de la barra de título (42 px), marco vino fino,
   posición del engranaje junto a los controles y ausencia de controles nativos
   duplicados.
 - La tipografía base (Inter local con `ss03`).

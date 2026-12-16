@@ -190,7 +190,8 @@ sistema y se editan en la sección Letras de Ajustes.
 
 Ajustes usa `frontend/src/features/settings/catalog.ts` (`SETTINGS_SECTIONS` y
 `filterSections`) para navegar con buscador por Cuenta, Proveedor de IA, Música en
-línea (con `AudioPanel`), Letras, Apariencia y Acerca de, marcando la sección
+línea (con `AudioPanel`), Letras, Fuentes de letras, Apariencia y Acerca de,
+marcando la sección
 activa con `aria-current="page"`.
 
 Los temas son conjuntos completos de tokens CSS en `frontend/src/lib/theme.ts`:
