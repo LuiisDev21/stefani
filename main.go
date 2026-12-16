@@ -318,6 +318,11 @@ func run() error {
 			WebviewUserDataPath: filepath.Join(paths.ConfigDir, "webview"),
 			// Opt-in only: a debugging port must never be open in normal use.
 			AdditionalBrowserArgs: webviewArgs(),
+			// Wails v3.1 shares one WebView2 environment for every window and
+			// has no per-window browser args, so the login flags are applied
+			// app-wide. Without this Google binds the login to a device key
+			// (__Secure-1PSIDRTS) and the copied session dies within hours.
+			DisabledFeatures: loginDisabledFeatures(),
 		},
 		Server: application.ServerOptions{
 			Host: webHost(),
@@ -393,4 +398,19 @@ func webviewArgs() []string {
 		args = append(args, "--remote-debugging-port=9222")
 	}
 	return args
+}
+
+// loginDisabledFeatures are the WebView2 features turned off for the sign-in:
+// Google binds a sign-in from a browser that offers device-bound sessions to
+// a key only that browser holds (__Secure-1PSIDRTS, renewed every ten
+// minutes); a copied session then stops working within hours. Turning the
+// feature off makes Google sign in the way it does Safari and Firefox.
+func loginDisabledFeatures() []string {
+	return []string{"DeviceBoundSessions", "EnableBoundSessionCredentials"}
+}
+
+// loginBrowserArgs is webviewArgs() plus the flags the sign-in window needs.
+func loginBrowserArgs() []string {
+	args := webviewArgs()
+	return append(args, "--disable-features="+strings.Join(loginDisabledFeatures(), ","))
 }
