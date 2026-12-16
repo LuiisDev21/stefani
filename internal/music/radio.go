@@ -127,14 +127,57 @@ func (y *YTMusic) radioOnce(ctx context.Context, videoID string, limit int) ([]d
 	return parseRadioDocument(doc, limit), nil
 }
 
-// parseRadioDocument keeps the radio's songs, and only its videos when every
-// row is a music video (YouTube does that for video-only radios). Order is the
-// order InnerTube gave.
-func parseRadioDocument(doc any, limit int) []domain.Track {
-	type row struct {
-		track domain.Track
-		video bool
+type radioEntry struct {
+	track domain.Track
+	video bool
+}
+
+// addRadioWrapper resolves the pair InnerTube puts around Premium radio rows:
+// the primary renderer can be the music video while its counterpart is the
+// official song. Prefer the song so a radio never plays the video by accident,
+// and keep the wrapper order while walking maps (Go randomizes map iteration).
+func addRadioWrapper(wrapper map[string]any, rows *[]radioEntry, seen map[string]bool, limit int) {
+	candidates := make([]map[string]any, 0, 2)
+	if primary, ok := wrapper["primaryRenderer"].(map[string]any); ok {
+		if renderer, ok := primary["playlistPanelVideoRenderer"].(map[string]any); ok {
+			candidates = append(candidates, renderer)
+		}
 	}
+	if counterparts, ok := wrapper["counterpart"].([]any); ok {
+		for _, item := range counterparts {
+			entry, ok := item.(map[string]any)
+			if !ok {
+				continue
+			}
+			renderer, ok := entry["counterpartRenderer"].(map[string]any)
+			if !ok {
+				continue
+			}
+			if video, ok := renderer["playlistPanelVideoRenderer"].(map[string]any); ok {
+				candidates = append(candidates, video)
+			}
+		}
+	}
+	if len(candidates) == 0 {
+		return
+	}
+	chosen := candidates[0]
+	for _, candidate := range candidates {
+		if !rendererIsVideo(candidate) {
+			chosen = candidate
+			break
+		}
+	}
+	track, ok := radioTrackFromRenderer(chosen)
+	if !ok || seen[track.ProviderID] || len(*rows) >= limit*2 {
+		return
+	}
+	seen[track.ProviderID] = true
+	*rows = append(*rows, radioEntry{track: track, video: rendererIsVideo(chosen)})
+}
+
+func parseRadioDocument(doc any, limit int) []domain.Track {
+	type row = radioEntry
 	rows := make([]row, 0, limit)
 	seen := map[string]bool{}
 	var walk func(any)
@@ -144,6 +187,10 @@ func parseRadioDocument(doc any, limit int) []domain.Track {
 		}
 		switch v := n.(type) {
 		case map[string]any:
+			if wrapper, ok := v["playlistPanelVideoWrapperRenderer"].(map[string]any); ok {
+				addRadioWrapper(wrapper, &rows, seen, limit)
+				return
+			}
 			if renderer, ok := v["playlistPanelVideoRenderer"].(map[string]any); ok {
 				if track, ok := radioTrackFromRenderer(renderer); ok && !seen[track.ProviderID] {
 					seen[track.ProviderID] = true
