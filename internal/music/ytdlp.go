@@ -75,11 +75,12 @@ type cachedStream struct {
 
 // YtDlp resolves audio URLs through a local yt-dlp binary.
 type YtDlp struct {
-	path   string
-	run    Runner
-	now    func() time.Time
-	ttl    time.Duration
-	player *Player
+	path    string
+	run     Runner
+	now     func() time.Time
+	ttl     time.Duration
+	player  *Player
+	cookies func() (string, bool)
 
 	verMu   sync.RWMutex
 	version string
@@ -208,6 +209,39 @@ func DetectYtDlp() *YtDlp {
 	return y
 }
 
+// SetCookieSource points the yt-dlp fallback at the signed-in session. The
+// source returns the cookies in Netscape file format, or false when there is
+// no session; they are handed over in a temporary file that is removed as
+// soon as the call ends.
+func (y *YtDlp) SetCookieSource(f func() (string, bool)) {
+	y.cookies = f
+}
+
+// writeCookieFile writes the session cookies to a short-lived file for yt-dlp.
+// It returns an empty name when there is no session or the file cannot be
+// written; the caller removes a non-empty file.
+func (y *YtDlp) writeCookieFile() string {
+	if y.cookies == nil {
+		return ""
+	}
+	body, ok := y.cookies()
+	if !ok || body == "" {
+		return ""
+	}
+	f, err := os.CreateTemp("", "stefani-cookies-*.txt")
+	if err != nil {
+		return ""
+	}
+	_ = f.Chmod(0o600)
+	_, writeErr := f.WriteString(body)
+	closeErr := f.Close()
+	if writeErr != nil || closeErr != nil {
+		_ = os.Remove(f.Name())
+		return ""
+	}
+	return f.Name()
+}
+
 // Available reports whether a usable yt-dlp was found.
 func (y *YtDlp) Available() bool {
 	return y != nil && y.path != ""
@@ -277,6 +311,10 @@ func (y *YtDlp) Resolve(ctx context.Context, videoID string) (StreamURL, error) 
 
 	runCtx, cancel := context.WithTimeout(ctx, resolveTimeout)
 	defer cancel()
+	cookieFile := y.writeCookieFile()
+	if cookieFile != "" {
+		defer os.Remove(cookieFile)
+	}
 	args := []string{
 		"-f", "bestaudio",
 		"-g",
@@ -284,8 +322,11 @@ func (y *YtDlp) Resolve(ctx context.Context, videoID string) (StreamURL, error) 
 		"--no-warnings",
 		"--no-progress",
 		"--no-call-home",
-		"https://music.youtube.com/watch?v=" + videoID,
 	}
+	if cookieFile != "" {
+		args = append(args, "--cookies", cookieFile)
+	}
+	args = append(args, "https://music.youtube.com/watch?v="+videoID)
 	stdout, stderr, err := y.run(runCtx, y.path, args...)
 	if err != nil {
 		if errors.Is(runCtx.Err(), context.DeadlineExceeded) {

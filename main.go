@@ -214,6 +214,7 @@ func run() error {
 	profileRoot := filepath.Join(paths.ConfigDir, "webview", "EBWebView")
 	legacyProfile := filepath.Join(paths.ConfigDir, "webview-login", "EBWebView")
 	accountClient := ytaccount.New(profileRoot, legacyProfile)
+	streamer.SetCookieSource(func() (string, bool) { return accountClient.NetscapeCookies() })
 
 	var wailsApp *application.App
 	var loginMu sync.Mutex
