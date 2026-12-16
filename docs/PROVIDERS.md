@@ -9,7 +9,10 @@ motor educativo no depende de ninguno en particular.
 |---|---|---|---|---|---|---|
 | Demo (sintetizado) | si | si | degradado generado | **si** | si, con tiempos por palabra | verificado |
 | Archivos locales | si | segun etiquetas ID3/Vorbis | no | **si** | archivo `.lrc` al lado del audio | verificado |
-| LRCLIB | — | — | — | — | si, por verso o por palabra | verificado contra la API real |
+| LRCLIB | — | — | — | — | si, por verso o por palabra (`lyricsfile`) | verificado contra la API real |
+| Stream público de letras | — | — | — | — | Better Lyrics, BiniLyrics, QQ Music (Portato) y KuGou (Legato) | verificado en vivo |
+| Unison | — | — | — | — | TTML, LRC richsync o plano | verificado contra la API real (404 = sin letra) |
+| NetEase Cloud Music | — | — | — | — | YRC por palabra y LRC por línea/plana | verificado contra la API real |
 | YouTube Music (experimental) | si | si | si | **no** | no | busqueda verificada en vivo |
 | IA (OpenAI-compatible) | — | — | — | — | IPA, aproximacion, traduccion, diccionario | verificado con un stub local |
 | Wikipedia (REST + Action API) | — | — | — | — | — | **Acerca de esta cancion**: entradilla y apartados que la IA resume | verificado contra la API real |
@@ -43,8 +46,9 @@ sobrescribe en el siguiente arranque (hay una prueba de regresion para eso).
 - `GET /api/get` con titulo, artista y duracion; si no hay coincidencia exacta,
   `GET /api/search` y se elige el candidato con mejor puntuacion (titulo, artista,
   tolerancia de duracion y preferencia por tiempos por palabra).
-- Formatos: LRC (`[mm:ss.xx]`) y LRC mejorado (`<mm:ss.xx>` por palabra). El
-  texto plano se guarda como `UNSYNCED`.
+- Formatos: `lyricsfile` (por palabra, con `words` por linea), LRC
+  (`[mm:ss.xx]`) y LRC mejorado (`<mm:ss.xx>` por palabra). El texto plano se
+  guarda como `UNSYNCED`.
 - Una consulta por pista y el resultado se cachea en SQLite; el `User-Agent`
   identifica la app, segun la politica del servicio.
 - Si la letra solo trae tiempos por verso, la UI lo dice y no inventa tiempos por
@@ -53,16 +57,20 @@ sobrescribe en el siguiente arranque (hay una prueba de regresion para eso).
 ### Fuentes de letras en Ajustes
 
 Ajustes > Fuentes de letras muestra el catalogo agrupado por formato (silaba,
-palabra, linea y plana) e indica que fuentes estan integradas en STEFANI y
-cuales estan disponibles pero aun no se consultan:
+palabra, linea y plana) e indica que fuentes estan integradas y cuales siguen
+disponibles. El orden y los interruptores se guardan en `stefani.lyricSources`
+(localStorage) y el backend los recibe como lista ordenada de IDs.
 
-- **Integrada**: LRCLib (linea y plana). Ademas se leen los `.lrc` locales que
-  esten junto al archivo de audio antes que cualquier fuente remota.
-- **Disponibles (sin integrar)**: Better Lyrics, Unison, BiniLyrics, QQ Music
-  (Portato), NetEase Cloud Music, KuGou (Legato), YouTube Music y
-  "Sincronizada a partir de la original".
-- Los interruptores y flechas de las fuentes no integradas quedan desactivados;
-  no hay seleccion de fuente por cancion todavia.
+- **Integradas (15)**: Better Lyrics, BiniLyrics, QQ Music (Portato) y KuGou
+  (Legato) mediante el stream publico de letras; Unison (TTML, LRC richsync o
+  plano); NetEase Cloud Music (YRC por palabra, LRC por linea y plana); LRCLib
+  (linea, plana y por palabra con `lyricsfile`). Antes que cualquier fuente
+  remota se leen los `.lrc` locales junto al archivo de audio.
+- **Disponibles (2, sin integrar)**: "Sincronizada a partir de la original" y
+  YouTube Music (plana). Sus interruptores y flechas quedan desactivados.
+- El backend (`ForTrackSources`) consulta en el orden pedido y solo pide cada
+  grupo (stream, Unison, NetEase, LRCLIB) cuando llega a esa fuente. NetEase
+  empieza desactivada; el resto de integradas empiezan activadas.
 
 ## YouTube Music (experimental)
 

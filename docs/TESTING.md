@@ -4,10 +4,10 @@
 
 | Capa | Comando | Resultado |
 |---|---|---|
-| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **248 pruebas pasan, 12 paquetes** (241 de nivel superior + 7 subtests; 3 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **255 pruebas pasan, 12 paquetes** (248 de nivel superior + 7 subtests; 4 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (raiz) | `go test . -count=1` | **1 prueba, main package** (flags del login) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **189 pruebas, 23 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **190 pruebas, 23 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
 | E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
@@ -54,7 +54,10 @@
 - **lyrics**: una busqueda sin candidatos devuelve "sin letra" y nunca un
   documento nil (el fallo que dejaba el panel vacio por un panic); el fallback
   busca primero por titulo, asi que un artista ausente o incorrecto no oculta la
-  letra.
+  letra. Los tests unitarios cubren `lyricsfile` por palabra, TTML, QRC, YRC,
+  el orden de `ForTrackSources`, el evento SSE del stream y que las fuentes no
+  integradas nunca se consulten; los `Live` de LRCLIB, Unison, el stream publico
+  y NetEase se omiten salvo `STEFANI_LIVE=1`.
 - **phonetics local**: IPA y lectura ES de frases conocidas, palabras
   desconocidas visibles, umbral de cobertura, monosilabas, palabras funcionales
   sin tilde y contracciones con apostrofo.

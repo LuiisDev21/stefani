@@ -30,6 +30,7 @@ type RemoteLyrics struct {
 	Instrumental bool    `json:"instrumental"`
 	PlainLyrics  *string `json:"plainLyrics"`
 	SyncedLyrics *string `json:"syncedLyrics"`
+	Lyricsfile   *string `json:"lyricsfile"`
 	HasWordSync  bool    `json:"hasWordSync"`
 }
 
@@ -314,7 +315,7 @@ func pickBestSummary(results []SearchSummary, track domain.Track) *SearchSummary
 		},
 		func(i int) candidate {
 			r := results[i]
-			return candidate{r.TrackName, r.ArtistName, r.Duration, r.HasWordSync, r.HasSyncedLyrics}
+			return candidate{r.TrackName, r.ArtistName, r.Duration, r.HasWordSync, r.HasSyncedLyrics || r.HasLyricsfile}
 		})
 	if i < 0 {
 		return nil
@@ -336,7 +337,7 @@ func pickBest(results []RemoteLyrics, track domain.Track) *RemoteLyrics {
 }
 
 func hasContent(r *RemoteLyrics) bool {
-	return r != nil && !r.Instrumental && (stringValue(r.SyncedLyrics) != "" || stringValue(r.PlainLyrics) != "")
+	return r != nil && !r.Instrumental && (stringValue(r.SyncedLyrics) != "" || stringValue(r.PlainLyrics) != "" || stringValue(r.Lyricsfile) != "")
 }
 
 func stringValue(s *string) string {

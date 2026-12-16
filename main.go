@@ -197,7 +197,7 @@ func run() error {
 	streamer := music.DetectYtDlp()
 	localPhon := phonetics.NewLocal()
 	musicSvc := music.NewService(db, yt, logger, state.youtubeMusic)
-	lyricSvc := lyrics.NewService(db, lyrics.NewLRCLIB(10*time.Second), logger)
+	lyricSvc := lyrics.NewService(db, lyrics.NewLRCLIB(10*time.Second), logger).WithSources(lyrics.NewSourceClient(12 * time.Second))
 	aiClient := ai.New(45 * time.Second)
 	phonSvc := phonetics.NewService(db, aiClient, state.llm, logger)
 	aboutSvc := about.NewService(db, aiClient, state.llm, logger)

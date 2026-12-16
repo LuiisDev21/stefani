@@ -13,6 +13,7 @@ import {
   type TranslationProvider,
   type TranslationTarget,
 } from "./lyricPrefs";
+import { enabledLyricSources } from "./lyricSourcePrefs";
 import type {
   Account,
   AppUpdate,
@@ -94,7 +95,14 @@ export const api = {
   movePlaylistItem: (playlistId: string, from: number, to: number) =>
     as<void>(App.MovePlaylistItem(playlistId, from, to)),
 
-  lyrics: (trackId: string, refresh = false) => as<Lyrics>(App.Lyrics(trackId, refresh)),
+  lyrics: (trackId: string, refresh = false, sources: string[] = enabledLyricSources()) =>
+    as<Lyrics>(
+      App.LyricsWithSources(
+        trackId,
+        refresh,
+        sources.length > 0 ? sources : ["__none__"],
+      ),
+    ),
   importLyricsFile: (trackId: string) => as<Lyrics>(App.ImportLyricsFile(trackId)),
   annotateTrack: (trackId: string) => as<AnnotateOutcome>(App.AnnotateTrack(trackId)),
   translateLyrics: (

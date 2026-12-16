@@ -506,6 +506,23 @@ solo aplican tintes rgbs. El scroll usa `scrollTo` suave nativo con 500 ms de
 lead para no escribir `scrollTop` por frame.
 
 **Consecuencia**: letras percibidas al día y transiciones suaves; los efectos de
-ventana dejan de repintar blurs de WebView2 cada frame. No se añade todavía un
-proveedor richsync (las letras de LRCLIB son por línea y se sintetizan por
-carácter).
+ventana dejan de repintar blurs de WebView2 cada frame.
+
+## ADR-033: fuentes de letras reales y ordenables
+
+**Contexto**: el catalogo de Fuentes de letras era solo visual; el backend
+consultaba unicamente LRCLIB. El usuario tiene Better Lyrics y Unison como
+primeras fuentes en su otro reproductor y pide integrar el catalogo.
+
+**Decisión**: `internal/lyrics/providers.go` consulta el stream publico de
+letras (Better Lyrics, BiniLyrics, QQ Music/Portato, KuGou/Legato), Unison
+(TTML/LRC) y NetEase Cloud Music (YRC/LRC, busqueda por titulo y artista con
+puntuacion por duracion). LRCLIB tambien lee `lyricsfile` (palabras). El orden y
+los interruptores viven en `stefani.lyricSources`; `LyricsWithSources` recibe
+los IDs habilitados y `ForTrackSources` consulta los grupos de forma perezosa en
+ese orden, leyendo antes el `.lrc` local. La cache solo se reutiliza si su
+proveedor sigue habilitado.
+
+**Consecuencia**: las 15 fuentes integradas se pueden ordenar y desactivar; las
+dos no integradas siguen listadas como disponibles. El karaoke usa los tiempos
+por palabra/silaba cuando la fuente elegida los trae.

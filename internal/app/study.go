@@ -45,6 +45,16 @@ func (a *App) annotationsMap(ctx context.Context, trackID string) map[string]dom
 // A panic inside a provider must never reach the bridge as an opaque error: it
 // is logged with its stack and reported as a readable state instead.
 func (a *App) Lyrics(trackID string, refresh bool) (dto LyricsDTO, err error) {
+	return a.lyricsWithSources(trackID, refresh, nil)
+}
+
+// LyricsWithSources resolves a track's lyrics using the enabled source IDs in
+// their configured order (empty/nil keeps the default source cascade).
+func (a *App) LyricsWithSources(trackID string, refresh bool, sources []string) (dto LyricsDTO, err error) {
+	return a.lyricsWithSources(trackID, refresh, sources)
+}
+
+func (a *App) lyricsWithSources(trackID string, refresh bool, sources []string) (dto LyricsDTO, err error) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			a.log.Error("lyrics panic", "panic", recovered, "stack", string(debug.Stack()))
@@ -61,7 +71,7 @@ func (a *App) Lyrics(trackID string, refresh bool) (dto LyricsDTO, err error) {
 		a.log.Warn("lyrics: track not found", "track", trackID, "error", err)
 		return LyricsDTO{}, fmt.Errorf("no encontré esa canción")
 	}
-	doc, err := a.lyrics.ForTrack(ctx, track, refresh)
+	doc, err := a.lyrics.ForTrackSources(ctx, track, refresh, sources)
 	if err != nil {
 		if errors.Is(err, lyrics.ErrNoLyrics) {
 			return LyricsDTO{

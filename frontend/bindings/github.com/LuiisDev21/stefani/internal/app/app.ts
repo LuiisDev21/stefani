@@ -252,6 +252,14 @@ export function Lyrics(trackID: string, refresh: boolean): $CancellablePromise<$
 }
 
 /**
+ * LyricsWithSources resolves a track's lyrics using the enabled source IDs in
+ * their configured order (empty/nil keeps the default source cascade).
+ */
+export function LyricsWithSources(trackID: string, refresh: boolean, sources: string[] | null): $CancellablePromise<$models.LyricsDTO> {
+    return $Call.ByID(1778228072, trackID, refresh, sources);
+}
+
+/**
  * MovePlaylistItem reorders a playlist.
  */
 export function MovePlaylistItem(playlistID: string, $from: number, to: number): $CancellablePromise<void> {

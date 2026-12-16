@@ -252,8 +252,10 @@ utilidades de Tailwind):
   reiniciar).
 - Preferencias de letras (`stefani.lyrics`): tamaño 90–130 %, brillo,
   animación, pronunciación y traducción.
-- Catálogo de Fuentes de letras: LRCLib integrada (línea y plana) y las demás
-  fuentes listadas como disponibles.
+- Catálogo de Fuentes de letras: las 15 fuentes integradas (stream público de
+  Better Lyrics, BiniLyrics, QQ Music y KuGou; Unison; NetEase Cloud Music; y
+  LRCLib línea/plana/por palabra) se activan, desactivan y ordenan por formato
+  (`stefani.lyricSources`). Las dos restantes quedan como disponibles.
 - Preferencias de audio, proveedor de IA y cuenta.
 - Ancho/plegado de paneles (localStorage) y exportación/importación portátil de
   ajustes.

@@ -1,7 +1,13 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { installMemoryStorage } from "../../test/memoryStorage";
+import { LYRIC_SOURCE_PREFS_KEY, enabledLyricSources } from "../../lib/lyricSourcePrefs";
 import { LYRIC_SOURCES } from "../../lib/lyricSources";
 import { LyricSourcesSection } from "./LyricSourcesSection";
+
+beforeEach(() => {
+  installMemoryStorage();
+});
 
 describe("LyricSourcesSection", () => {
   it("groups every lyric source by format and marks which ones are integrated", () => {
@@ -10,28 +16,39 @@ describe("LyricSourcesSection", () => {
 
     const rows = screen.getAllByTestId("lyric-source");
     expect(rows).toHaveLength(LYRIC_SOURCES.length);
-    expect(rows.filter((row) => row.getAttribute("data-integrated") === "true")).toHaveLength(2);
-
-    const groups = ["Sílaba", "Palabra", "Línea", "Plana"];
-    for (const group of groups) {
-      expect(screen.getByRole("list", { name: `Fuentes de letras: ${group}` })).toBeInTheDocument();
-    }
-
-    expect(screen.getAllByText("Integrada")).toHaveLength(2);
-    expect(screen.getAllByText("Disponible")).toHaveLength(LYRIC_SOURCES.length - 2);
+    const integrated = LYRIC_SOURCES.filter((source) => source.integrated).length;
+    expect(rows.filter((row) => row.getAttribute("data-integrated") === "true")).toHaveLength(integrated);
+    expect(screen.getAllByText("Integrada")).toHaveLength(integrated);
+    expect(screen.getAllByText("Disponible")).toHaveLength(LYRIC_SOURCES.length - integrated);
   });
 
-  it("keeps LRCLib on in line and plain formats and the rest disabled", () => {
+  it("enables integrated sources, keeps available ones disabled and defaults NetEase off", () => {
     render(<LyricSourcesSection />);
-    const lineRow = document.querySelector('[data-source-id="lrclib-line"]');
-    const plainRow = document.querySelector('[data-source-id="lrclib-plain"]');
-    const wordRow = document.querySelector('[data-source-id="unison-word"]');
-    expect(lineRow?.getAttribute("data-integrated")).toBe("true");
-    expect(plainRow?.getAttribute("data-integrated")).toBe("true");
-    expect(wordRow?.getAttribute("data-integrated")).toBe("false");
+    expect(document.querySelector('[data-source-id="lrclib-line"]')?.getAttribute("data-integrated")).toBe("true");
+    expect(document.querySelector('[data-source-id="blyrics-syllable"]')?.getAttribute("data-integrated")).toBe("true");
+    expect(document.querySelector('[data-source-id="synced-original-line"]')?.getAttribute("data-integrated")).toBe("false");
 
     const switches = screen.getAllByRole("switch");
-    expect(switches.filter((control) => control.getAttribute("aria-checked") === "true")).toHaveLength(2);
-    expect(switches.every((control) => (control as HTMLButtonElement).disabled)).toBe(true);
+    const integrated = LYRIC_SOURCES.filter((source) => source.integrated).length;
+    expect(switches.filter((control) => control.getAttribute("aria-checked") === "true")).toHaveLength(integrated - 3);
+    expect((screen.getByRole("switch", { name: "NetEase Cloud Music (palabra)" }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("switch", { name: /Sincronizada a partir de la original/ }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("toggles a source and reorders within its format, persisting the enabled order", () => {
+    render(<LyricSourcesSection />);
+
+    const netease = screen.getByRole("switch", { name: "NetEase Cloud Music (palabra)" });
+    fireEvent.click(netease);
+    expect(netease).toHaveAttribute("aria-checked", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Subir BiniLyrics (sílaba)" }));
+    const stored = JSON.parse(window.localStorage.getItem(LYRIC_SOURCE_PREFS_KEY) ?? "{}");
+    expect(stored.order.indexOf("bini-syllable")).toBeLessThan(stored.order.indexOf("unison-syllable"));
+
+    const enabled = enabledLyricSources();
+    expect(enabled.indexOf("bini-syllable")).toBeLessThan(enabled.indexOf("unison-syllable"));
+    expect(enabled).toContain("netease-word");
+    expect(enabled).not.toContain("synced-original-line");
   });
 });

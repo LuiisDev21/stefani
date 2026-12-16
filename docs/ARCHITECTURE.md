@@ -8,7 +8,7 @@ React 19 (frontend/src)
    ▼
 internal/app  ── servicio Wails (DTOs, validacion de entrada, eventos)
    ├── internal/music      proveedores de catálogo, InnerTube visionOS y yt-dlp
-   ├── internal/lyrics     parseo LRC, LRCLIB, cache
+   ├── internal/lyrics     parseo LRC/TTML/QRC/YRC, fuentes publicas, LRCLIB, cache
    ├── internal/phonetics  prompts, validación estricta, cache
    ├── internal/translator traducción automática de letras sin proveedor de IA
    ├── internal/about      Wikipedia y Wikidata para "Acerca de esta canción"
