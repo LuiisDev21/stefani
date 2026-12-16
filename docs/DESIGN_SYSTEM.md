@@ -205,7 +205,7 @@ píldoras (Tema, Acento, Efecto de ventana).
 |---|---|---|---|
 | Sólida | `solid` | Shell opaco con los tokens `bg`/`elevated`; comportamiento por defecto | Uso diario, máximo contraste, menor consumo; único modo garantizado en cualquier SO |
 | Mica | `mica` | El backend pinta el fondo Mica de Windows; el shell usa `--color-window-shell` (rgba bajo) y paneles `--color-window-panel`, **sin** `backdrop-filter` | Quien quiere ver el tema del escritorio sin renunciar a legibilidad |
-| Acrílico | `acrylic` | Igual que Mica más `backdrop-filter: blur(24–30px) saturate(130–140%)` en shell y paneles | Quien quiere profundidad tipo cristal; cuesta más GPU |
+| Acrílico | `acrylic` | El backend pinta Acrylic nativo de Windows (DWM); mismo tinte y paneles que Mica, **sin** `backdrop-filter` CSS (el blur lo hace el compositor) | Profundidad tipo cristal con coste GPU nativo |
 | Transparente | `transparent` | Ventana transparente; shell sin fondo y paneles semitransparentes con borde `--color-window-border` | Escritorios con fondo propio o widgets; puede reducir el contraste del contenido |
 
 Reglas CSS (en `frontend/src/styles/index.css`, sin capa para vencer a las
@@ -214,12 +214,33 @@ utilidades de Tailwind):
 - `mica`/`acrylic`/`transparent` hacen transparente el fondo de `html` y `body`;
   el resto de tokens no cambia.
 - `mica` no usa blur CSS; deja ver el material del sistema.
-- `acrylic` añade blur y saturación al shell y a los paneles.
+- `acrylic` tampoco usa `backdrop-filter`: el desenfoque lo hace DWM detrás de
+  la ventana (igual que ytm-rs con `DWMWA_SYSTEMBACKDROP_TYPE`). El CSS solo
+  aplica tintes rgbs; así el WebView2 no recalcula blur en cada frame de letra.
 - `transparent` no usa blur y marca los bordes de los paneles con
   `--color-window-border`.
 - El tema claro (`papel`) usa sus propios tokens de efecto, así que las reglas
   no asumen fondo oscuro.
 - `solid` no activa ninguna regla: el DOM y los estilos quedan como antes.
+
+### 5.1 Letras y karaoke (port de Better Lyrics / ytm-rs)
+
+- **Reloj de letra**: se muestra adelantado respecto al audio: +150 ms con
+  timings por palabra (`hasWords`) y +115 ms con timings por línea; además el
+  offset manual positivo suma («Adelantar la letra»). Constantes en
+  `frontend/src/lib/timeline.ts`.
+- **Barrido**: ratio 1.6× la duración de la palabra, empezando un 10 % antes y
+  recorriendo -20 % a 140 %; borde suave de 10 puntos. Para letras sin tiempos
+  por palabra, el tiempo se reparte por caracteres entre el inicio de la línea y
+  la siguiente (con tope en silencios largos).
+- **Glow y palabras**: la palabra activa se eleva 0.045 em y el glow decae desde
+  el final de la palabra; todo respeta `animate` y reduced-motion.
+- **Líneas**: todas usan el mismo componente (`LiveLyricLine`) para que React
+  conserve el nodo y las transiciones CSS se animen: opacidad/blur de 200 ms al
+  entrar y 500 ms al salir, escala 0.95→1 en 166 ms; el scroll nativo arranca
+  500 ms antes de que la línea empiece a cantarse.
+- **Materiales**: la transparencia la da DWM; nunca se usa `backdrop-filter`
+  sobre paneles o shell (coste alto en WebView2).
 
 ## 6. Qué puede personalizar el usuario y qué no
 

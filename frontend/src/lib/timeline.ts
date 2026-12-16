@@ -62,6 +62,25 @@ export function applyOffset(timeMs: number, offsetMs: number): number {
   return Math.max(0, timeMs + offsetMs);
 }
 
+/**
+ * Lyrics lead copied from ytm-rs / Better Lyrics: the rendered lyric clock
+ * runs ahead of the audio by 150 ms for word-timed lyrics and 115 ms for
+ * line-timed ones. A positive manual offset means "adelantar la letra".
+ */
+export const WORD_SYNC_LEAD_MS = 150;
+export const LINE_SYNC_LEAD_MS = 115;
+export const SCROLL_LEAD_MS = 500;
+export const SWEEP_LEAD = 0.1;
+export const SWEEP_RATIO = 1.6;
+export const SWEEP_START = -20;
+export const SWEEP_END = 140;
+
+/** Playback position seen by the lyrics, after lead and manual offset. */
+export function lyricClockMs(rawTimeMs: number, hasWords: boolean, offsetMs: number): number {
+  const lead = hasWords ? WORD_SYNC_LEAD_MS : LINE_SYNC_LEAD_MS;
+  return Math.max(0, rawTimeMs + lead + offsetMs);
+}
+
 /** Reports whether a lyric document can drive word-level highlighting. */
 export function supportsKaraoke(lyrics: Lyrics | null): boolean {
   return Boolean(lyrics && lyrics.available && lyrics.hasWords);
@@ -90,26 +109,33 @@ export function displayWords(line: Line, lineEndMs?: number): WordTiming[] {
   const sung = Math.max(1200, tokens.join("").length * 95);
   const effectiveEnd = end - start > sung * 2 + 2500 ? start + sung + 1000 : end;
   const span = effectiveEnd - start;
-  const total = tokens.length;
+  // Time is shared by characters, not by word count, the way the providers
+  // pro-rate their parts: longer words hold the sweep longer.
+  const weights = tokens.map((text) => Math.max(1, text.length));
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  let cursor = 0;
   return tokens.map((text, index) => {
-    const wordStart = start + (span * index) / total;
-    const wordEnd = start + (span * (index + 1)) / total;
+    const from = cursor;
+    cursor += weights[index];
+    const wordStart = start + (span * from) / total;
+    const wordEnd = start + (span * cursor) / total;
     return { text, startMs: wordStart, endMs: Math.max(wordStart + 1, wordEnd) };
   });
 }
 
 /**
  * Where the karaoke sweep's lit edge is inside a word at `timeMs`, as a
- * percentage of the word's width. The edge sits on the playhead: 0 when the
- * word starts and 100 when it ends, pushed slightly past either edge so the
- * soft border never stalls. The view paints the dim colour 10 points after
- * this edge.
+ * percentage of the word's width. This is the Better Lyrics/ytm-rs sweep:
+ * 1.6x the word's duration starting 10 % ahead, moving from -20 % to 140 %;
+ * the view paints the dim colour 10 points after the edge (soft border).
  */
 export function wordSweep(word: WordTiming, timeMs: number): number {
   const span = word.endMs - word.startMs;
-  if (span <= 0) return timeMs >= word.startMs ? 100 : 0;
-  const edge = ((timeMs - word.startMs) / span) * 100;
-  return Math.max(-20, Math.min(140, edge));
+  if (span <= 0) return timeMs >= word.startMs ? SWEEP_END : SWEEP_START;
+  const elapsed = timeMs - word.startMs;
+  if (elapsed < 0) return SWEEP_START;
+  const p = Math.min(1, Math.max(0, (elapsed + span * SWEEP_LEAD) / (span * SWEEP_RATIO)));
+  return SWEEP_START + (SWEEP_END - SWEEP_START) * p;
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   activeWordIndex,
   applyOffset,
   displayWords,
+  lyricClockMs,
   supportsKaraoke,
   wordGlow,
   wordProgress,
@@ -96,7 +97,7 @@ describe("displayWords", () => {
     expect(displayWords(timed)).toEqual(timed.words);
   });
 
-  it("splits a line without word timings and spreads the span proportionally", () => {
+  it("splits a line without word timings and shares the span by characters", () => {
     const plain: Line = {
       id: "l0",
       index: 0,
@@ -109,11 +110,11 @@ describe("displayWords", () => {
     const words = displayWords(plain);
     expect(words.map((word) => word.text)).toEqual(["hola", "mundo"]);
     expect(words[0].startMs).toBe(1000);
-    expect(words[0].endMs).toBe(2000);
-    expect(words[1].startMs).toBe(2000);
+    expect(words[0].endMs).toBeCloseTo(1888.89, 1);
+    expect(words[1].startMs).toBeCloseTo(1888.89, 1);
     expect(words[1].endMs).toBe(3000);
     expect(wordProgress(words[0], 1000)).toBe(0);
-    expect(wordProgress(words[0], 1500)).toBeCloseTo(0.5);
+    expect(wordProgress(words[0], 1500)).toBeCloseTo(0.5625, 3);
     expect(wordProgress(words[0], 2000)).toBe(1);
   });
 
@@ -192,18 +193,30 @@ describe("applyOffset", () => {
 
 describe("wordSweep", () => {
   const word = { text: "calma", startMs: 1000, endMs: 2000 };
-  it("puts the sweep edge on the playhead", () => {
-    expect(wordSweep(word, 900)).toBe(-10);
-    expect(wordSweep(word, 1000)).toBe(0);
-    expect(wordSweep(word, 1500)).toBe(50);
-    expect(wordSweep(word, 2000)).toBe(100);
-    expect(wordSweep(word, 2500)).toBe(140); // clamped
+  it("follows the Better Lyrics sweep: 1.6x duration, 10% ahead, -20%..140%", () => {
+    expect(wordSweep(word, 900)).toBe(-20); // before the word starts
+    expect(wordSweep(word, 1000)).toBe(-10); // 0.1 duration ahead of a 1.6x sweep
+    expect(wordSweep(word, 1500)).toBe(40);
+    expect(wordSweep(word, 2000)).toBe(90);
+    expect(wordSweep(word, 2500)).toBe(140); // 1.5x duration
     expect(wordSweep(word, 9000)).toBe(140); // clamped
   });
   it("treats a zero-length word as lit or unlit, never NaN", () => {
     const empty = { ...word, startMs: 1000, endMs: 1000 };
-    expect(wordSweep(empty, 999)).toBe(0);
-    expect(wordSweep(empty, 1000)).toBe(100);
+    expect(wordSweep(empty, 999)).toBe(-20);
+    expect(wordSweep(empty, 1000)).toBe(140);
+  });
+});
+
+describe("lyricClockMs", () => {
+  it("leads word-synced lyrics by 150 ms and line-synced lyrics by 115 ms", () => {
+    expect(lyricClockMs(10_000, true, 0)).toBe(10_150);
+    expect(lyricClockMs(10_000, false, 0)).toBe(10_115);
+  });
+  it("adds a positive manual offset as an advance and clamps at zero", () => {
+    expect(lyricClockMs(10_000, false, 100)).toBe(10_215);
+    expect(lyricClockMs(50, false, 0)).toBe(165);
+    expect(lyricClockMs(0, false, -300)).toBe(0);
   });
 });
 

@@ -96,7 +96,8 @@ export const LyricLine = memo(function LyricLine({
   return (
     <li
       className={cn(
-        "group relative scroll-mt-24 py-2.5 transition-[opacity,transform] duration-[420ms] ease-out",
+        "group relative scroll-mt-24 py-2.5 transition-[opacity,filter,transform] ease-out",
+        active ? "duration-200" : "duration-500",
         active ? "translate-y-0 opacity-100" : past ? "-translate-y-[1px]" : "translate-y-[2px]",
         ladder || (past ? "opacity-55" : "opacity-80"),
       )}
@@ -115,7 +116,7 @@ export const LyricLine = memo(function LyricLine({
             "block origin-left",
             lyricAnimate
               ? cn(
-                  "transition-[color,transform] duration-[166ms]",
+                  "transition-transform duration-[166ms] ease-out",
                   active ? "scale-100" : "scale-95",
                 )
               : null,
@@ -137,9 +138,10 @@ export const LyricLine = memo(function LyricLine({
                 const base = immersive ? "var(--color-amber)" : "var(--color-ink)";
                 const rest = immersive ? "#8a8a8e" : "var(--color-muted)";
                 const glowRGB = immersive ? "255,192,0" : "255,255,255";
+                const edge = Math.round(low * 100) / 100;
                 const fillStyle = active && lyricAnimate
                   ? {
-                      backgroundImage: `linear-gradient(to right, ${base} ${low}%, ${rest} ${low + 10}%)`,
+                      backgroundImage: `linear-gradient(to right, ${base} ${edge}%, ${rest} ${edge + 10}%)`,
                       WebkitBackgroundClip: "text",
                       backgroundClip: "text",
                       WebkitTextFillColor: "transparent",
@@ -156,7 +158,8 @@ export const LyricLine = memo(function LyricLine({
                     data-active-word={isActiveWord ? "true" : undefined}
                     style={fillStyle}
                     className={cn(
-                      "relative inline-block transition-colors duration-150",
+                      "relative inline-block transition-[transform,color] duration-200 ease-out",
+                      active && isActiveWord && lyricAnimate ? "-translate-y-[0.045em]" : "translate-y-0",
                       active
                         ? immersive
                           ? "text-amber"

@@ -1,7 +1,7 @@
 import { ArrowDown, LoaderCircle, Music4 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { clock, useDuration, usePlaybackTime } from "../../player/clock";
-import { activeLineIndex } from "../../lib/timeline";
+import { clock, useDuration } from "../../player/clock";
+import { activeLineIndex, lyricClockMs, SCROLL_LEAD_MS } from "../../lib/timeline";
 import { useLyricPrefs } from "../../lib/lyricPrefs";
 import type { Line, Lyrics } from "../../lib/types";
 import { EmptyState } from "../ui/EmptyState";
@@ -25,21 +25,51 @@ interface LyricsViewProps {
  * The clock publishes at animation-frame rate; here only a change of index
  * re-renders the list, and the active line subscribes on its own.
  */
-function useActiveLineIndex(lines: Line[], offsetMs: number): number {
+function useActiveLineIndex(lines: Line[], offsetMs: number, hasWords: boolean): number {
   return useSyncExternalStore(
     clock.subscribe,
-    () => (lines.length === 0 ? -1 : activeLineIndex(lines, Math.max(0, clock.getSnapshot().timeMs - offsetMs))),
+    () =>
+      lines.length === 0
+        ? -1
+        : activeLineIndex(lines, lyricClockMs(clock.getSnapshot().timeMs, hasWords, offsetMs)),
     () => -1,
   );
 }
 
-/** The only line that follows the clock: the one being sung. */
-function ActiveLine(props: Omit<React.ComponentProps<typeof LyricLine>, "timeMs"> & { offsetMs: number }) {
-  const { offsetMs, ...rest } = props;
-  // Follow every animation frame: the sweep edge is computed from the exact
-  // position, so quantising here would delay the highlight behind the audio.
-  const raw = usePlaybackTime();
-  return <LyricLine {...rest} timeMs={Math.max(0, raw - offsetMs)} />;
+/** The lyric line the view scrolls to: half a second ahead of the sung one. */
+function useScrollLineIndex(lines: Line[], offsetMs: number, hasWords: boolean): number {
+  return useSyncExternalStore(
+    clock.subscribe,
+    () =>
+      lines.length === 0
+        ? -1
+        : activeLineIndex(
+            lines,
+            lyricClockMs(clock.getSnapshot().timeMs, hasWords, offsetMs) + SCROLL_LEAD_MS,
+          ),
+    () => -1,
+  );
+}
+
+/**
+ * One line in the list. Every line uses this same component so React keeps
+ * the DOM node when a line enters or leaves the active state and the CSS
+ * transitions (opacity, blur, scale) can animate instead of snapping.
+ * Only the active line subscribes to the clock at animation-frame rate.
+ */
+function LiveLyricLine(
+  props: Omit<React.ComponentProps<typeof LyricLine>, "timeMs"> & {
+    offsetMs: number;
+    hasWords: boolean;
+  },
+) {
+  const { active, offsetMs, hasWords, ...rest } = props;
+  const timeMs = useSyncExternalStore(
+    clock.subscribe,
+    () => (active ? lyricClockMs(clock.getSnapshot().timeMs, hasWords, offsetMs) : 0),
+    () => 0,
+  );
+  return <LyricLine {...rest} active={active} timeMs={timeMs} />;
 }
 
 /**
@@ -66,7 +96,9 @@ export function LyricsView({
   const programmatic = useRef(false);
 
   const lines = lyrics?.lines ?? [];
-  const activeIndex = useActiveLineIndex(lines, offsetMs);
+  const hasWords = Boolean(lyrics?.hasWords);
+  const activeIndex = useActiveLineIndex(lines, offsetMs, hasWords);
+  const scrollIndex = useScrollLineIndex(lines, offsetMs, hasWords);
   const durationMs = useDuration();
   const prefs = useLyricPrefs();
 
@@ -78,6 +110,7 @@ export function LyricsView({
   };
 
   const pauseAutoscroll = useCallback(() => {
+    programmatic.current = false;
     setManual(true);
     if (manualTimer.current) window.clearTimeout(manualTimer.current);
     manualTimer.current = window.setTimeout(() => setManual(false), 6000);
@@ -91,22 +124,33 @@ export function LyricsView({
   }, []);
 
   useEffect(() => {
-    if (manual || activeIndex < 0) return;
-    const line = lines[activeIndex];
+    if (manual || scrollIndex < 0) return;
+    const line = lines[scrollIndex];
     const node = line ? lineRefs.current.get(line.id) : null;
     const container = containerRef.current;
     if (!node || !container) return;
 
-    const target = Math.max(0, node.offsetTop - container.clientHeight * (immersive ? 0.42 : 0.32));
-    // The browser animates this on the compositor: writing scrollTop per frame
-    // forces a layout on the main thread and is what made the view feel stuck.
+    const anchor = immersive ? 0.42 : 0.35;
+    const maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
+    const target = Math.min(maxTop, Math.max(0, node.offsetTop - container.clientHeight * anchor));
+
+    // The browser animates the scroll on the compositor; the lead (500 ms)
+    // starts it before the line is sung, the way ytm-rs scrolls ahead.
+    const reduceMotion =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     programmatic.current = true;
-    container.scrollTo({ top: target, behavior: "smooth" });
+    if (!prefs.animate || reduceMotion) {
+      container.scrollTop = target;
+    } else {
+      container.scrollTo({ top: target, behavior: "smooth" });
+    }
     if (scrollTimer.current) window.clearTimeout(scrollTimer.current);
+    const distance = Math.min(12, Math.abs(scrollIndex - activeIndex));
     scrollTimer.current = window.setTimeout(() => {
       programmatic.current = false;
-    }, 900);
-  }, [activeIndex, manual, lines, immersive]);
+    }, 500 + distance * 50);
+  }, [scrollIndex, manual, lines, immersive, prefs.animate, activeIndex]);
 
   const handleScrollKey = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -181,45 +225,26 @@ export function LyricsView({
                   else lineRefs.current.delete(line.id);
                 }}
               >
-                {isActive ? (
-                  <ActiveLine
-                    line={line}
-                    active
-                    past={false}
-                    distance={0}
-                    offsetMs={offsetMs}
-                    lineEndMs={lineEndFor(index, line)}
-                    showIPA={showIPA}
-                    showTranslation={showTranslation}
-                    translation={translations?.[line.id]}
-                    lyricScale={prefs.scale}
-                    lyricWeight={prefs.weight}
-                    translationScale={prefs.translationScale}
-                    lyricGlow={prefs.glow}
-                    lyricAnimate={prefs.animate}
-                    immersive={immersive}
-                    onSeek={onSeek}
-                  />
-                ) : (
-                  <LyricLine
-                    line={line}
-                    active={false}
-                    past={past}
-                    distance={distance}
-                    near={distance === 1}
-                    lineEndMs={lineEndFor(index, line)}
-                    showIPA={showIPA}
-                    showTranslation={showTranslation}
-                    translation={translations?.[line.id]}
-                    lyricScale={prefs.scale}
-                    lyricWeight={prefs.weight}
-                    translationScale={prefs.translationScale}
-                    lyricGlow={prefs.glow}
-                    lyricAnimate={prefs.animate}
-                    immersive={immersive}
-                    onSeek={onSeek}
-                  />
-                )}
+                <LiveLyricLine
+                  line={line}
+                  active={isActive}
+                  past={past}
+                  near={distance === 1}
+                  distance={distance}
+                  offsetMs={offsetMs}
+                  hasWords={hasWords}
+                  lineEndMs={lineEndFor(index, line)}
+                  showIPA={showIPA}
+                  showTranslation={showTranslation}
+                  translation={translations?.[line.id]}
+                  lyricScale={prefs.scale}
+                  lyricWeight={prefs.weight}
+                  translationScale={prefs.translationScale}
+                  lyricGlow={prefs.glow}
+                  lyricAnimate={prefs.animate}
+                  immersive={immersive}
+                  onSeek={onSeek}
+                />
               </div>
             );
           })}

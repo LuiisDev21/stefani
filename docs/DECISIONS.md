@@ -487,3 +487,26 @@ píldoras y una sola nota «Se aplica al reiniciar.»; se retiran
 
 **Consecuencia**: la ventana se siente integrada sin un bloque rojo dominante y
 Ajustes queda más limpio; el efecto de ventana sigue disponible.
+
+## ADR-032: karaoke al estilo Better Lyrics / ytm-rs y materiales nativos
+
+**Contexto**: el usuario reportó que el karaoke seguía ligeramente atrasado y
+poco pulido frente a ytm-rs, y que Mica/Acrílico iban muy lentos. En ytm-rs el
+renderer de letras es el port de Better Lyrics: adelanta el reloj 150 ms
+(palabras) o 115 ms (líneas), barre a 1.6× con 10 % de lead y borde suave,
+escala la línea activa 0.95→1 en 166 ms, anima opacidad/blur de las líneas y
+hace scroll 500 ms por delante. Mica/Mica Alt/Acrílico los resuelve DWM con
+`DWMWA_SYSTEMBACKDROP_TYPE`, sin blur CSS.
+
+**Decisión**: se copian esas constantes y el pipeline al frontend
+(`timeline.ts`, `LyricsView`, `LyricLine`), se unifica el componente de línea
+para conservar el nodo entre estados, se corrige el signo del desfase manual
+positivo (adelanta) y se aplica también en el inmersivo. En CSS se elimina todo
+`backdrop-filter`: Mica y Acrílico confían en el material nativo de Wails/DWM y
+solo aplican tintes rgbs. El scroll usa `scrollTo` suave nativo con 500 ms de
+lead para no escribir `scrollTop` por frame.
+
+**Consecuencia**: letras percibidas al día y transiciones suaves; los efectos de
+ventana dejan de repintar blurs de WebView2 cada frame. No se añade todavía un
+proveedor richsync (las letras de LRCLIB son por línea y se sintetizan por
+carácter).

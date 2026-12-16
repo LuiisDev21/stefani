@@ -67,9 +67,8 @@ describe("LyricsView karaoke", () => {
 
     const activeAtStart = container.querySelector('li[data-line-id="l0"] [data-word="hola"]');
     expect(activeAtStart?.getAttribute("style")).toContain("linear-gradient");
-    expect(
-      container.querySelector('li[data-line-id="l1"] [data-word="adios"]')?.getAttribute("style"),
-    ).toBeNull();
+    const inactiveAtStart = container.querySelector('li[data-line-id="l1"] [data-word="adios"]');
+    expect(inactiveAtStart?.getAttribute("style") ?? "").not.toContain("linear-gradient");
 
     act(() => {
       clock.set({ timeMs: 2500 });
@@ -77,7 +76,7 @@ describe("LyricsView karaoke", () => {
 
     const oldLine = container.querySelector('li[data-line-id="l0"] [data-word="hola"]');
     const newLine = container.querySelector('li[data-line-id="l1"] [data-word="adios"]');
-    expect(oldLine?.getAttribute("style")).toBeNull();
+    expect(oldLine?.getAttribute("style") ?? "").not.toContain("linear-gradient");
     expect(newLine?.getAttribute("style")).toContain("linear-gradient");
   });
 

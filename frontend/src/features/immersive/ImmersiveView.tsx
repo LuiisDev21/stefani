@@ -13,6 +13,7 @@ import { LyricsView } from "../../components/lyrics/LyricsView";
 import { useLyricPrefs } from "../../lib/lyricPrefs";
 import { useMachineTranslations } from "../../lib/useMachineTranslations";
 import { hiResArtwork } from "../../lib/artwork";
+import { useTrackOffset } from "../../lib/useTrackOffset";
 
 /** Two initials for the artwork placeholder. */
 function initials(title: string): string {
@@ -44,6 +45,7 @@ export function ImmersiveView() {
   const next = usePlayer((state) => state.next);
   const previous = usePlayer((state) => state.previous);
   const seekMs = usePlayer((state) => state.seekMs);
+  const { offsetMs } = useTrackOffset(current?.id);
 
   const desktop = useApp((state) => state.info?.desktop ?? true);
   const prefs = useLyricPrefs();
@@ -116,7 +118,7 @@ export function ImmersiveView() {
           <LyricsView
             lyrics={lyrics}
             loading={loading}
-            offsetMs={0}
+            offsetMs={offsetMs}
             showIPA={prefs.pronunciation}
             showTranslation={prefs.translation}
             translations={translations}

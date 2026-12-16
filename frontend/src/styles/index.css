@@ -335,18 +335,16 @@ html[data-window-effect="mica"] .app-side-panel > aside {
   background-color: var(--color-window-panel);
 }
 
-/* Acrylic: same translucency plus blur and saturation of what is behind. */
+/* Acrylic: the DWM compositor already blurs what's behind the window (the
+   same native backdrop ytm-rs asks for), so the web view only tints. A CSS
+   backdrop-filter here repainted every lyrics frame and made the app crawl. */
 html[data-window-effect="acrylic"] .app-shell {
   background-color: var(--color-window-shell);
-  -webkit-backdrop-filter: blur(30px) saturate(140%);
-  backdrop-filter: blur(30px) saturate(140%);
 }
 
 html[data-window-effect="acrylic"] .app-titlebar {
   background-color: var(--color-window-titlebar);
   border-bottom-color: var(--color-window-border);
-  -webkit-backdrop-filter: blur(24px) saturate(130%);
-  backdrop-filter: blur(24px) saturate(130%);
 }
 
 html[data-window-effect="acrylic"] .app-sidebar,
@@ -354,8 +352,6 @@ html[data-window-effect="acrylic"] .app-playerbar,
 html[data-window-effect="acrylic"] .app-side-panel,
 html[data-window-effect="acrylic"] .app-side-panel > aside {
   background-color: var(--color-window-panel);
-  -webkit-backdrop-filter: blur(24px) saturate(130%);
-  backdrop-filter: blur(24px) saturate(130%);
 }
 
 /* Transparent: no blur, semi-opaque theme panels with a subtle edge. */

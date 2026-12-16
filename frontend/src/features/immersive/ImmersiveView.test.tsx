@@ -11,6 +11,8 @@ const useApp = vi.hoisted(() => vi.fn());
 const usePlayer = vi.hoisted(() => vi.fn());
 const translateLyrics = vi.hoisted(() => vi.fn());
 const windowSetFullscreen = vi.hoisted(() => vi.fn());
+const trackOffset = vi.hoisted(() => vi.fn().mockResolvedValue(0));
+const saveTrackOffset = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
 vi.mock("../../stores/appStore", () => ({ useApp }));
 vi.mock("../../stores/playerStore", () => ({ usePlayer }));
@@ -18,6 +20,8 @@ vi.mock("../../lib/api", () => ({
   api: {
     translateLyrics,
     windowSetFullscreen,
+    trackOffset,
+    saveTrackOffset,
   },
 }));
 
