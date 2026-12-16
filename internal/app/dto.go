@@ -191,6 +191,7 @@ type SettingsDTO struct {
 	LLM           LLMSettingsDTO `json:"llm"`
 	Features      FeaturesDTO    `json:"features"`
 	Accent        string         `json:"accent"`
+	WindowEffect  string         `json:"windowEffect"`
 	HasKey        bool           `json:"hasKey"`
 	KeyAvailable  bool           `json:"keyStoreAvailable"`
 	ConfigPath    string         `json:"configPath"`
@@ -310,10 +311,11 @@ type StudyInput struct {
 
 // SettingsInput is a settings update from the UI.
 type SettingsInput struct {
-	LLM      LLMSettingsDTO `json:"llm"`
-	Features FeaturesDTO    `json:"features"`
-	Accent   string         `json:"accent"`
-	APIKey   string         `json:"apiKey"`
+	LLM          LLMSettingsDTO `json:"llm"`
+	Features     FeaturesDTO    `json:"features"`
+	Accent       string         `json:"accent"`
+	WindowEffect string         `json:"windowEffect"`
+	APIKey       string         `json:"apiKey"`
 }
 
 // WindowStateInput is the geometry to persist.

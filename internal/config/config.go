@@ -61,6 +61,10 @@ type Config struct {
 	Features Features `json:"features"`
 	Window   Window   `json:"window"`
 	Accent   string   `json:"accent"`
+	// WindowEffect is the desktop window material: solid, mica, acrylic or
+	// transparent. It is read before the main window is created, so a change
+	// lands on the next launch.
+	WindowEffect string `json:"windowEffect,omitempty"`
 }
 
 // CurrentSchema is the settings layout version. Bump it when a default must be
@@ -84,6 +88,8 @@ func Default() Config {
 		// service reports the track as not streamable instead of failing.
 		Features: Features{YouTubeMusic: true},
 		Accent:   DefaultAccent,
+
+		WindowEffect: "solid",
 	}
 }
 
@@ -182,6 +188,12 @@ func (c *Config) normalize() {
 	}
 	if c.Accent == "" {
 		c.Accent = d.Accent
+	}
+	switch strings.ToLower(strings.TrimSpace(c.WindowEffect)) {
+	case "mica", "acrylic", "transparent":
+		c.WindowEffect = strings.ToLower(strings.TrimSpace(c.WindowEffect))
+	default:
+		c.WindowEffect = "solid"
 	}
 }
 

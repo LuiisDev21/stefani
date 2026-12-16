@@ -8,7 +8,22 @@ import (
 	"github.com/LuiisDev21/stefani/internal/domain"
 )
 
-const translationTarget = "es"
+const defaultTranslationTarget = "es"
+
+// translationTargets are the languages the lyrics settings offer. Anything
+// else falls back to Spanish, so the UI can never persist a typo as target.
+var translationTargets = map[string]bool{
+	"es": true, "en": true, "fr": true, "pt": true,
+	"it": true, "de": true, "zh": true, "ja": true,
+}
+
+func normalizeTranslationTarget(value string) string {
+	value = strings.ToLower(strings.TrimSpace(value))
+	if translationTargets[value] {
+		return value
+	}
+	return defaultTranslationTarget
+}
 
 // TranslationDTO is the machine translation of a track's lyric lines, keyed
 // by line id. It needs no AI provider.
@@ -21,13 +36,15 @@ type TranslationDTO struct {
 }
 
 // TranslateLyrics translates the stored lyric lines of a track with no AI
-// provider: the cached rows first, then Unison and Google's keyless endpoint
-// for whatever is missing. Only a complete answer is written to
-// line_translations, so a partial one is retried on the next open.
-func (a *App) TranslateLyrics(trackID string) TranslationDTO {
+// provider: the cached rows first, then the chosen providers (Unison, Google
+// Translate, Google Dictionary) in the order the listener set for whatever is
+// missing. Only a complete answer is written to line_translations, so a
+// partial one is retried on the next open.
+func (a *App) TranslateLyrics(trackID, target string, providers []string) TranslationDTO {
+	target = normalizeTranslationTarget(target)
 	out := TranslationDTO{
 		TrackID: trackID,
-		Target:  translationTarget,
+		Target:  target,
 		Lines:   map[string]string{},
 		Source:  "machine",
 	}
@@ -42,10 +59,10 @@ func (a *App) TranslateLyrics(trackID string) TranslationDTO {
 		out.Notice = "No hay letra que traducir."
 		return out
 	}
-	cached, _ := a.db.Translations(ctx, trackID, translationTarget)
+	cached, _ := a.db.Translations(ctx, trackID, target)
 	ids, texts := pendingLyricLines(lyrics.Lines, cached)
 	if len(ids) > 0 {
-		a.translatePending(ctx, &out, trackID, lyrics.Language, ids, texts, cached)
+		a.translatePending(ctx, &out, trackID, lyrics.Language, target, providers, ids, texts, cached)
 	}
 	for _, line := range lyrics.Lines {
 		if text := cached[line.ID]; text != "" {
@@ -57,8 +74,8 @@ func (a *App) TranslateLyrics(trackID string) TranslationDTO {
 
 // translatePending asks the translator for the missing lines and writes a
 // complete answer to the cache. A partial answer is still painted.
-func (a *App) translatePending(ctx context.Context, out *TranslationDTO, trackID, language string, ids, texts []string, cached map[string]string) {
-	translated, err := a.translations.Translate(ctx, texts, language, translationTarget)
+func (a *App) translatePending(ctx context.Context, out *TranslationDTO, trackID, language, target string, providers, ids, texts []string, cached map[string]string) {
+	translated, err := a.translations.Translate(ctx, texts, language, target, providers...)
 	if err != nil {
 		a.log.Warn("machine translation failed", "track", trackID, "error", err)
 		out.Notice = "No se pudo traducir la letra."
@@ -66,7 +83,7 @@ func (a *App) translatePending(ctx context.Context, out *TranslationDTO, trackID
 	}
 	fresh, complete := freshTranslations(ids, translated)
 	if complete {
-		if err := a.db.SaveTranslations(ctx, trackID, translationTarget, "machine", fresh, time.Now()); err != nil {
+		if err := a.db.SaveTranslations(ctx, trackID, target, "machine", fresh, time.Now()); err != nil {
 			a.log.Warn("could not save translations", "track", trackID, "error", err)
 		}
 	}

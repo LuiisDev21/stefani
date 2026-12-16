@@ -234,6 +234,7 @@ func (a *App) Settings() (SettingsDTO, error) {
 		},
 		Features:     FeaturesDTO{YouTubeMusic: cfg.Features.YouTubeMusic},
 		Accent:       cfg.Accent,
+		WindowEffect: windowEffectOr(cfg.WindowEffect),
 		ConfigPath:   a.configs.Path(),
 		KeyAvailable: a.secrets.Available(),
 	}
@@ -265,6 +266,9 @@ func (a *App) SaveSettings(in SettingsInput) (SettingsDTO, error) {
 	if accent := strings.TrimSpace(in.Accent); accent != "" {
 		cfg.Accent = accent
 	}
+	if effect := normalizeWindowEffect(in.WindowEffect); effect != "" {
+		cfg.WindowEffect = effect
+	}
 	if err := a.configs.Save(cfg); err != nil {
 		return SettingsDTO{}, err
 	}
@@ -285,6 +289,21 @@ func (a *App) SaveSettings(in SettingsInput) (SettingsDTO, error) {
 	}
 	a.emit("settings:changed")
 	return a.Settings()
+}
+
+func normalizeWindowEffect(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "solid", "mica", "acrylic", "transparent":
+		return strings.ToLower(strings.TrimSpace(value))
+	}
+	return ""
+}
+
+func windowEffectOr(value string) string {
+	if effect := normalizeWindowEffect(value); effect != "" {
+		return effect
+	}
+	return "solid"
 }
 
 func validateLLM(in LLMSettingsDTO) error {

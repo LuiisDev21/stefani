@@ -28,13 +28,13 @@ func (y *YTMusic) BrowsePlaylist(ctx context.Context, playlistID string, limit i
 	if playlistID == "" {
 		return nil, fmt.Errorf("empty playlist id")
 	}
-	if limit <= 0 || limit > 200 {
-		limit = 200
+	if limit <= 0 || limit > 1000 {
+		limit = 1000
 	}
-	tracks, err := y.browseOnce(ctx, playlistID)
+	tracks, err := y.browsePages(ctx, playlistID, limit)
 	if err != nil && err == errStaleCredentials {
 		y.invalidateCredentials()
-		tracks, err = y.browseOnce(ctx, playlistID)
+		tracks, err = y.browsePages(ctx, playlistID, limit)
 	}
 	if err != nil {
 		return nil, err
@@ -125,5 +125,5 @@ func (s *Service) ImportPlaylist(ctx context.Context, playlistID string) ([]doma
 	if s.yt == nil {
 		return nil, fmt.Errorf("el catalogo de YouTube Music no esta configurado")
 	}
-	return s.yt.BrowsePlaylist(ctx, playlistID, 200)
+	return s.yt.BrowsePlaylist(ctx, playlistID, 1000)
 }

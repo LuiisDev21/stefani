@@ -70,9 +70,11 @@ func (c *Client) WithEndpoints(unison, gtx, chrome string) *Client {
 }
 
 // Translate returns one translation per line, in order. Empty and repeated
-// lines are asked once. A line nobody could translate comes back empty; err
-// is set only when no line could be translated at all.
-func (c *Client) Translate(ctx context.Context, lines []string, from, to string) ([]string, error) {
+// lines are asked once. order chooses the providers ("unison", "google",
+// "chrome"); empty keeps the default Unison, then gtx, then the Chrome
+// dictionary. A line nobody could translate comes back empty; err is set only
+// when no line could be translated at all.
+func (c *Client) Translate(ctx context.Context, lines []string, from, to string, order ...string) ([]string, error) {
 	out := make([]string, len(lines))
 	to = strings.TrimSpace(to)
 	if to == "" {
@@ -95,28 +97,46 @@ func (c *Client) Translate(ctx context.Context, lines []string, from, to string)
 	}
 
 	translated := make([]string, len(unique))
-	if c.unison != "" {
-		if got, ok := c.askUnison(ctx, unique, from, to); ok {
-			translated = got
-		}
-	}
-	var missing []string
-	var missingAt []int
-	for i, text := range translated {
-		if text == "" {
-			missing = append(missing, unique[i])
-			missingAt = append(missingAt, i)
-		}
-	}
-	failed := 0
-	if len(missing) > 0 {
-		got, err := c.askGoogle(ctx, missing, to)
-		if err != nil {
-			failed = len(missing)
-		} else {
-			for i, idx := range missingAt {
-				translated[idx] = got[i]
+	for _, provider := range providerOrder(order) {
+		var missing []string
+		var missingAt []int
+		for i, text := range translated {
+			if text == "" {
+				missing = append(missing, unique[i])
+				missingAt = append(missingAt, i)
 			}
+		}
+		if len(missing) == 0 {
+			break
+		}
+		var got []string
+		switch provider {
+		case "unison":
+			if c.unison == "" {
+				continue
+			}
+			if values, ok := c.askUnison(ctx, missing, from, to); ok {
+				got = values
+			}
+		case "google", "chrome":
+			endpoint, ok := c.googleEndpoint(provider)
+			if !ok {
+				continue
+			}
+			if values, err := c.askGoogleAt(ctx, endpoint, missing, to); err == nil {
+				got = values
+			}
+		}
+		for i, value := range got {
+			if i < len(missingAt) && value != "" {
+				translated[missingAt[i]] = value
+			}
+		}
+	}
+	translatedCount := 0
+	for _, text := range translated {
+		if text != "" {
+			translatedCount++
 		}
 	}
 	for i, line := range lines {
@@ -124,10 +144,47 @@ func (c *Client) Translate(ctx context.Context, lines []string, from, to string)
 			out[i] = translated[idx]
 		}
 	}
-	if failed > 0 && failed == len(unique) {
+	if translatedCount == 0 {
 		return out, errors.New("translate: ningún servicio respondió")
 	}
 	return out, nil
+}
+
+// providerOrder keeps the listener's order, dropping unknown and repeated ids
+// and appending the providers they left out. Empty order is the historical
+// cascade: Unison, then gtx, then the Chrome dictionary.
+func providerOrder(order []string) []string {
+	out := make([]string, 0, 3)
+	seen := map[string]bool{}
+	add := func(id string) {
+		switch id {
+		case "unison", "google", "chrome":
+			if !seen[id] {
+				seen[id] = true
+				out = append(out, id)
+			}
+		}
+	}
+	for _, id := range order {
+		add(strings.ToLower(strings.TrimSpace(id)))
+	}
+	for _, id := range []string{"unison", "google", "chrome"} {
+		add(id)
+	}
+	return out
+}
+
+func (c *Client) googleEndpoint(provider string) (googleEndpoint, bool) {
+	want := clientGTX
+	if provider == "chrome" {
+		want = clientChrome
+	}
+	for _, endpoint := range c.googleURLs {
+		if endpoint.client == want {
+			return endpoint, true
+		}
+	}
+	return googleEndpoint{}, false
 }
 
 func (c *Client) askUnison(ctx context.Context, lines []string, from, to string) ([]string, bool) {
@@ -172,21 +229,6 @@ func (c *Client) askUnison(ctx context.Context, lines []string, from, to string)
 		any = true
 	}
 	return out, any
-}
-
-func (c *Client) askGoogle(ctx context.Context, lines []string, to string) ([]string, error) {
-	var last error
-	for _, endpoint := range c.googleURLs {
-		got, err := c.askGoogleAt(ctx, endpoint, lines, to)
-		if err == nil {
-			return got, nil
-		}
-		last = err
-	}
-	if last == nil {
-		last = errors.New("translate: sin endpoint de Google configurado")
-	}
-	return nil, last
 }
 
 func (c *Client) askGoogleAt(ctx context.Context, endpoint googleEndpoint, lines []string, to string) ([]string, error) {

@@ -334,7 +334,7 @@ func run() error {
 		},
 	})
 
-	window := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
+	windowOptions := application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            brand.Name,
 		Width:            geometry.Width,
@@ -349,7 +349,21 @@ func run() error {
 			Backdrop:                application.MacBackdropTranslucent,
 			TitleBar:                application.MacTitleBarHiddenInset,
 		},
-	})
+	}
+	switch cfg.WindowEffect {
+	case "mica":
+		windowOptions.BackgroundColour = application.NewRGBA(0, 0, 0, 0)
+		windowOptions.BackgroundType = application.BackgroundTypeTranslucent
+		windowOptions.Windows.BackdropType = application.Mica
+	case "acrylic":
+		windowOptions.BackgroundColour = application.NewRGBA(0, 0, 0, 0)
+		windowOptions.BackgroundType = application.BackgroundTypeTranslucent
+		windowOptions.Windows.BackdropType = application.Acrylic
+	case "transparent":
+		windowOptions.BackgroundColour = application.NewRGBA(0, 0, 0, 0)
+		windowOptions.BackgroundType = application.BackgroundTypeTransparent
+	}
+	window := wailsApp.Window.NewWithOptions(windowOptions)
 	if geometry.X != 0 || geometry.Y != 0 {
 		window.SetPosition(geometry.X, geometry.Y)
 	}

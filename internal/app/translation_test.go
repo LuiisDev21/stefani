@@ -78,7 +78,7 @@ func TestTranslateLyricsCachesACompleteAnswer(t *testing.T) {
 	env, hits := newTranslationEnv(t, "")
 	id := seedLyricsForTranslation(t, env, "tr-1", "Hello there", "Hello there", "Bye")
 
-	first := env.app.TranslateLyrics(id)
+	first := env.app.TranslateLyrics(id, "", nil)
 	if first.Notice != "" {
 		t.Fatalf("notice = %q", first.Notice)
 	}
@@ -95,7 +95,7 @@ func TestTranslateLyricsCachesACompleteAnswer(t *testing.T) {
 		t.Fatal("the translator was never called")
 	}
 
-	second := env.app.TranslateLyrics(id)
+	second := env.app.TranslateLyrics(id, "", nil)
 	if len(second.Lines) != len(first.Lines) {
 		t.Fatalf("second call = %v", second.Lines)
 	}
@@ -111,7 +111,7 @@ func TestTranslateLyricsSaysWhenThereIsNoLyrics(t *testing.T) {
 	if err != nil {
 		t.Fatalf("save track: %v", err)
 	}
-	got := env.app.TranslateLyrics(id)
+	got := env.app.TranslateLyrics(id, "", nil)
 	if got.Notice != "No hay letra que traducir." {
 		t.Fatalf("notice = %q", got.Notice)
 	}
@@ -124,13 +124,13 @@ func TestTranslateLyricsRetriesAPartialAnswer(t *testing.T) {
 	env, hits := newTranslationEnv(t, "Bye")
 	id := seedLyricsForTranslation(t, env, "tr-3", "Hello there", "Bye")
 
-	first := env.app.TranslateLyrics(id)
+	first := env.app.TranslateLyrics(id, "", nil)
 	if len(first.Lines) != 1 {
 		t.Fatalf("lines = %v, want only the translated one", first.Lines)
 	}
 	afterFirst := atomic.LoadInt32(hits)
 
-	second := env.app.TranslateLyrics(id)
+	second := env.app.TranslateLyrics(id, "", nil)
 	if len(second.Lines) != 1 {
 		t.Fatalf("second lines = %v", second.Lines)
 	}
@@ -142,7 +142,7 @@ func TestTranslateLyricsRetriesAPartialAnswer(t *testing.T) {
 func TestTranslateLyricsWithoutTranslatorReportsIt(t *testing.T) {
 	env := newTestEnv(t)
 	env.app.translations = nil
-	got := env.app.TranslateLyrics("any")
+	got := env.app.TranslateLyrics("any", "", nil)
 	if got.Notice != "La traducción automática no está disponible." {
 		t.Fatalf("notice = %q", got.Notice)
 	}
