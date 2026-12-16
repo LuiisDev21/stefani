@@ -348,3 +348,30 @@ clave guardada.
 **Consecuencia**: cambiar de tema o de acento no requiere tocar componentes y
 la configuración portátil no filtra secretos ni estado de la máquina. La tienda
 de temas instalables y la paleta de comandos quedan fuera de este alcance.
+
+## ADR-026: panel de letras sobrio, controles en Ajustes y paneles redimensionables
+
+**Contexto**: el panel de letras acumulaba botones de estudio (recargar, importar
+.lrc, Generar con IA, Pronunciación, Traducción, Acerca de y Desfase) en una
+columna fija de 400 px. La traducción ya no depende de la IA, pronunciación y
+traducción son preferencias de vista y el desfase pertenece a cada canción; el
+modo inmersivo además no recibía la traducción automática. El ancho fijo
+desaprovechaba ventanas anchas.
+
+**Decisión**: el panel de letras solo muestra el título, el aviso de traducción
+automática y la letra; su ancho se arrastra entre 320 y 1100 px (divisor con
+teclado y doble clic para volver a 400), se recuerda en localStorage y la
+columna se centra en 860 px cuando sobra espacio. La importación de .lrc y la
+generación de anotaciones con IA salen de la interfaz. Pronunciación, traducción,
+tamaño, brillo, animación y desfase por canción pasan a Ajustes > Letras
+(`LyricPrefs` en `stefani.lyrics`); "Acerca de esta canción" se abre desde un
+botón de información en la barra del reproductor (`sidePanel: "about"`). El
+sidebar se pliega a una barra de 64 px solo con iconos y su ancho se ajusta
+entre 180 y 320 px. `useMachineTranslations` comparte la traducción automática
+entre el panel y el inmersivo, con una caché de sesión que evita pedirla dos
+veces. La barra de progreso toma `--color-ink` y `--color-line-strong` en tema
+claro.
+
+**Consecuencia**: la letra queda como lectura y el resto se configura una vez;
+el bug de traducción en inmersivo desaparece; el tema papel muestra una barra de
+progreso legible. El binding `ImportLyrics` del backend queda sin uso en la UI.

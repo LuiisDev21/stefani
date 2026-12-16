@@ -7,7 +7,7 @@
 | Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **240 pruebas pasan, 12 paquetes** (233 de nivel superior + 7 subtests; 3 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (raiz) | `go test . -count=1` | **1 prueba, main package** (flags del login) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **133 pruebas, 14 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **142 pruebas, 16 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
 | E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
@@ -131,11 +131,18 @@
   tema o de portada y descarta respuestas viejas de `dominantAccent`.
 - **lyricPrefs**: rango 90-130 % en pasos de 5, defaults con
   `prefers-reduced-motion`, parseo tolerante de JSON invalido o parcial,
-  persistencia y actualizacion compartida entre consumidores.
+  persistencia y actualizacion compartida entre consumidores; los interruptores
+  de pronunciacion y traduccion viajan en el mismo documento.
+- **panelWidth**: redondeo y limites del ancho, lectura tolerante y escritura
+  con storage ausente o que lanza.
+- **useMachineTranslations**: una sola peticion compartida entre el panel de
+  letras y el inmersivo, nada mientras la traduccion esta oculta o hay
+  anotaciones de IA, y aviso del servicio cuando no traduce.
 - **SettingsView**: arranca en Cuenta y marca `aria-current`; el buscador filtra
   secciones por titulo o sinonimo; cambiar de pestana muestra la seccion;
   `playable` se refleja en la seccion de musica; la seccion Letras persiste sus
-  controles; Apariencia cambia tokens y modo de acento; exportar descarga
+  controles, los interruptores de pronunciacion y traduccion, y ajusta el
+  desfase del tema en curso; Apariencia cambia tokens y modo de acento; exportar descarga
   `stefani-ajustes.json`; importar recarga ajustes y reporta exito o error,
   deshabilitando los botones mientras trabaja.
 - **catalog**: `filterSections` devuelve todo con consulta vacia, encuentra por
@@ -157,7 +164,9 @@ Contra `go run -tags server,production .`, con `STEFANI_HOME` y
 4. mantiene el ecualizador y su preset tras un `reload` (navegando por secciones
    de Ajustes);
 5. crea una playlist que sobrevive a un `reload`;
-6. sin clave de IA pide configuracion y lleva a Ajustes en vez de fallar;
+6. el panel de letras no muestra los controles de estudio (Generar, Importar
+   .lrc, Pronunciacion, Traduccion) y la barra del reproductor ofrece "Acerca de
+   esta cancion";
 7. rechaza un endpoint `http` remoto antes de guardar;
 8. busca desde la barra y abre los resultados debajo.
 

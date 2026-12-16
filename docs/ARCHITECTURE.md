@@ -203,6 +203,21 @@ campos desconocidos y la clave guardada en el almacén del sistema queda intacta
 En la sección Acerca de, exportar descarga `stefani-ajustes.json` e importar lee un
 archivo JSON.
 
+## Panel de letras, barra del reproductor y paneles
+
+El panel de letras solo muestra el título, el aviso de traducción automática y la
+letra: los botones de recargar, importar `.lrc`, "Generar" con IA, Pronunciación,
+Traducción, Acerca de y Desfase salieron de ahí. Su ancho se arrastra entre 320 y
+1100 px y se guarda en `stefani.lyrics.width`; el sidebar se pliega a 64 px con
+solo iconos y su ancho (180 a 320 px) vive en `stefani.sidebar.width`. Pronunciación,
+traducción, tamaño, brillo, animación y el desfase por canción están en Ajustes >
+Letras (`LyricPrefs`, localStorage `stefani.lyrics`). "Acerca de esta canción" se
+abre desde el botón de información de la barra del reproductor, que usa el panel
+lateral `about`. `useMachineTranslations` es la única fuente de traducción
+automática y la comparte el panel de letras con el modo inmersivo. La barra de
+progreso del tema de la app usa `--color-ink` y `--color-line-strong`, de modo que
+el tema claro (papel) también la muestra.
+
 ## Contratos del servicio
 
 `internal/app` expone DTOs planos (nunca tipos de dominio) y sigue una regla:
