@@ -1,0 +1,90 @@
+import { create } from "zustand";
+import {
+  applyTheme,
+  dominantAccent,
+  isAccentMode,
+  isThemeId,
+  loadStoredAccentMode,
+  loadStoredTheme,
+  persistAccentMode,
+  persistThemeId,
+  type AccentMode,
+  type ThemeId,
+} from "../lib/theme";
+
+/**
+ * Appearance state: the selected theme tokens plus how --color-accent is
+ * chosen. The theme is applied straight to the document root on every change.
+ */
+
+let coverRequest = 0;
+
+interface ThemeState {
+  themeId: ThemeId;
+  accentMode: AccentMode;
+  coverAccent: string | null;
+  initTheme: () => void;
+  setTheme: (id: string) => void;
+  setAccentMode: (mode: string) => void;
+  refreshCoverAccent: (url: string) => Promise<void>;
+}
+
+function documentRoot(): HTMLElement | null {
+  return typeof document === "undefined" ? null : document.documentElement;
+}
+
+function paint(themeId: ThemeId, accentMode: AccentMode, coverAccent: string | null): void {
+  const root = documentRoot();
+  if (!root) return;
+  const accent = accentMode === "cover" && coverAccent ? coverAccent : undefined;
+  applyTheme(root, themeId, accent);
+}
+
+export const useThemeStore = create<ThemeState>((set, get) => ({
+  themeId: "stefani",
+  accentMode: "theme",
+  coverAccent: null,
+
+  initTheme: () => {
+    const themeId = loadStoredTheme();
+    const accentMode = loadStoredAccentMode();
+    set({ themeId, accentMode, coverAccent: null });
+    paint(themeId, accentMode, null);
+  },
+
+  setTheme: (id) => {
+    if (!isThemeId(id)) return;
+    persistThemeId(id);
+    const { accentMode, coverAccent } = get();
+    set({ themeId: id });
+    paint(id, accentMode, coverAccent);
+  },
+
+  setAccentMode: (mode) => {
+    if (!isAccentMode(mode)) return;
+    persistAccentMode(mode);
+    const { themeId, coverAccent } = get();
+    set({ accentMode: mode });
+    if (mode === "theme") {
+      coverRequest += 1;
+      paint(themeId, mode, null);
+      return;
+    }
+    paint(themeId, mode, coverAccent);
+  },
+
+  refreshCoverAccent: async (url) => {
+    const token = ++coverRequest;
+    if (get().accentMode !== "cover" || !url) {
+      set({ coverAccent: null });
+      paint(get().themeId, get().accentMode, null);
+      return;
+    }
+    const color = await dominantAccent(url);
+    // A newer track or a mode change already answered: drop this result.
+    if (token !== coverRequest) return;
+    if (get().accentMode !== "cover") return;
+    set({ coverAccent: color });
+    paint(get().themeId, get().accentMode, color);
+  },
+}));

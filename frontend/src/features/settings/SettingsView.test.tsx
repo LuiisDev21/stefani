@@ -2,6 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, AppUpdate, Info, Settings } from "../../lib/types";
+import { ACCENT_STORAGE_KEY, THEME_STORAGE_KEY, THEME_TOKENS } from "../../lib/theme";
+import { useThemeStore } from "../../stores/themeStore";
+import { installMemoryStorage } from "../../test/memoryStorage";
 
 const useApp = vi.hoisted(() => vi.fn());
 
@@ -89,6 +92,9 @@ function renderSettings(overrides?: { account?: Account; info?: Info }) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  installMemoryStorage();
+  document.documentElement.removeAttribute("style");
+  useThemeStore.setState({ themeId: "stefani", accentMode: "theme", coverAccent: null });
   user = userEvent.setup();
 });
 
@@ -143,5 +149,25 @@ describe("SettingsView", () => {
     expect(screen.getByText("InnerTube listo")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Actualizar" })).toBeInTheDocument();
     expect(screen.queryByText("yt-dlp no está disponible")).not.toBeInTheDocument();
+  });
+
+  it("switches theme tokens and accent mode from Apariencia", async () => {
+    renderSettings();
+
+    await user.click(screen.getByRole("button", { name: "Apariencia" }));
+    expect(screen.getByRole("heading", { name: "Apariencia" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "STEFANI" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Papel" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Del tema" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "De la portada" })).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(screen.getByRole("button", { name: "Papel" }));
+    expect(screen.getByRole("button", { name: "Papel" })).toHaveAttribute("aria-pressed", "true");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("papel");
+    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe(THEME_TOKENS.papel["--color-bg"]);
+
+    await user.click(screen.getByRole("button", { name: "De la portada" }));
+    expect(screen.getByRole("button", { name: "De la portada" })).toHaveAttribute("aria-pressed", "true");
+    expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBe("cover");
   });
 });

@@ -17,6 +17,8 @@ import { PlaylistsView } from "./features/playlists/PlaylistsView";
 import { SettingsView } from "./features/settings/SettingsView";
 import { ImmersiveView } from "./features/immersive/ImmersiveView";
 import { useApp } from "./stores/appStore";
+import { usePlayer } from "./stores/playerStore";
+import { useThemeStore } from "./stores/themeStore";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
 import { api } from "./lib/api";
 
@@ -31,7 +33,17 @@ export default function App() {
   const closePicker = useApp((state) => state.closePicker);
   const sidePanel = useApp((state) => state.sidePanel);
   const init = useApp((state) => state.init);
+  const currentArtwork = usePlayer((state) => state.current?.artworkUrl ?? "");
+  const accentMode = useThemeStore((state) => state.accentMode);
+  const refreshCoverAccent = useThemeStore((state) => state.refreshCoverAccent);
   const [navOpen, setNavOpen] = useState(false);
+
+  // When the accent follows the cover, every track change asks for the new
+  // artwork's colour; a track without artwork restores the theme's accent.
+  useEffect(() => {
+    if (accentMode !== "cover") return;
+    void refreshCoverAccent(currentArtwork);
+  }, [accentMode, currentArtwork, refreshCoverAccent]);
 
   // The host reloads the window when this stops arriving or reports an empty
   // tree, so a dead renderer cannot leave a black window behind.
