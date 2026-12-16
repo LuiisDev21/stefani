@@ -142,6 +142,51 @@ describe("LyricLine", () => {
     expect(text?.className).toContain("scale-95");
   });
 
+  it("renders static text without the karaoke gradient or scale when animation is off", () => {
+    const { container } = renderLine({
+      timeMs: 10300,
+      lyricAnimate: false,
+      showIPA: false,
+      showTranslation: false,
+    });
+    const active = container.querySelector('[data-word="Take"]');
+    const style = active?.getAttribute("style") ?? "";
+    expect(style).not.toContain("linear-gradient");
+    expect(style).not.toContain("text-shadow");
+    const text = container.querySelector("[data-line-scale]");
+    expect(text?.getAttribute("data-line-scale")).toBe("1");
+    expect(text?.className).not.toContain("scale-95");
+    expect(text?.className).not.toContain("scale-100");
+    expect(text?.className).not.toContain("transition-[color,transform]");
+  });
+
+  it("keeps the gradient but drops the glow when lyricGlow is off", () => {
+    const { container } = renderLine({
+      timeMs: 10300,
+      lyricGlow: false,
+      showIPA: false,
+      showTranslation: false,
+    });
+    const active = container.querySelector('[data-word="Take"]');
+    const style = active?.getAttribute("style") ?? "";
+    expect(style).toContain("linear-gradient");
+    expect(style).not.toContain("text-shadow");
+  });
+
+  it("scales the text span with calc when lyricScale is not 100", () => {
+    const { container } = renderLine({
+      timeMs: 10300,
+      lyricScale: 110,
+      showIPA: false,
+      showTranslation: false,
+    });
+    const text = container.querySelector("[data-line-scale]");
+    const style = text?.getAttribute("style") ?? "";
+    expect(style).toContain("calc(");
+    // jsdom folds calc(21px * 1.1) into calc(23.1px); the scaling still shows.
+    expect(style).toContain("23.1px");
+  });
+
   it("softens lines further from the active one", () => {
     const line: Line = { id: "l1", index: 0, startMs: 0, endMs: 1000, text: "lejos", words: [], annotation: null };
     const { container, rerender } = renderLine({

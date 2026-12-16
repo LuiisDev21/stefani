@@ -1,4 +1,5 @@
 import { AudioPanel } from "./AudioPanel";
+import { LyricSettingsSection } from "./LyricSettingsSection";
 import { filterSections } from "./catalog";
 import { CheckCircle2, KeyRound, PlugZap, Search, Trash2, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -261,7 +262,7 @@ export function SettingsView() {
               />
             ) : null}
 
-            {current === "letras" ? <ComingSoonSection title="Letras" /> : null}
+            {current === "letras" ? <LyricSettingsSection /> : null}
             {current === "apariencia" ? <AppearanceSection /> : null}
 
             {current === "acerca" ? (
@@ -695,17 +696,6 @@ function AppearanceSection() {
           })}
         </div>
       </div>
-    </section>
-  );
-}
-
-function ComingSoonSection({ title }: { title: string }) {
-  return (
-    <section>
-      <SectionTitle title={title} />
-      <p className="rounded-[10px] border border-line bg-elevated px-4 py-3 text-[12.5px] text-muted">
-        Próximamente.
-      </p>
     </section>
   );
 }

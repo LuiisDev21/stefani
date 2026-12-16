@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Account, AppUpdate, Info, Settings } from "../../lib/types";
 import { ACCENT_STORAGE_KEY, THEME_STORAGE_KEY, THEME_TOKENS } from "../../lib/theme";
+import { LYRIC_PREFS_STORAGE_KEY, resetLyricPrefsForTests } from "../../lib/lyricPrefs";
 import { useThemeStore } from "../../stores/themeStore";
 import { installMemoryStorage } from "../../test/memoryStorage";
 
@@ -93,6 +94,7 @@ function renderSettings(overrides?: { account?: Account; info?: Info }) {
 beforeEach(() => {
   vi.clearAllMocks();
   installMemoryStorage();
+  resetLyricPrefsForTests();
   document.documentElement.removeAttribute("style");
   useThemeStore.setState({ themeId: "stefani", accentMode: "theme", coverAccent: null });
   user = userEvent.setup();
@@ -149,6 +151,38 @@ describe("SettingsView", () => {
     expect(screen.getByText("InnerTube listo")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Actualizar" })).toBeInTheDocument();
     expect(screen.queryByText("yt-dlp no está disponible")).not.toBeInTheDocument();
+  });
+
+  it("shows the lyric section and persists its controls", async () => {
+    renderSettings();
+
+    await user.click(screen.getByRole("button", { name: "Letras" }));
+    expect(screen.getByRole("heading", { name: "Letras" })).toBeInTheDocument();
+
+    const slider = screen.getByRole("slider", { name: "Tamaño de la letra" });
+    expect(slider).toHaveValue("100");
+    expect(screen.getByTestId("lyric-scale-value")).toHaveTextContent("100%");
+
+    fireEvent.change(slider, { target: { value: "115" } });
+    expect(screen.getByTestId("lyric-scale-value")).toHaveTextContent("115%");
+    expect(JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string).scale).toBe(115);
+
+    const glow = screen.getByRole("switch", { name: "Brillo de la letra" });
+    const animate = screen.getByRole("switch", { name: "Animación de karaoke" });
+    expect(glow).toHaveAttribute("aria-checked", "true");
+    expect(animate).toHaveAttribute("aria-checked", "true");
+
+    await user.click(glow);
+    expect(glow).toHaveAttribute("aria-checked", "false");
+    expect(JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string)).toMatchObject({
+      scale: 115,
+      glow: false,
+      animate: true,
+    });
+
+    await user.click(animate);
+    expect(animate).toHaveAttribute("aria-checked", "false");
+    expect(JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string).animate).toBe(false);
   });
 
   it("switches theme tokens and accent mode from Apariencia", async () => {
