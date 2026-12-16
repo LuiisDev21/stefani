@@ -63,6 +63,12 @@
 
 ### Frontend
 
+- **useTrackOffset**: carga el desfase guardado al cambiar de pista, guarda cada
+  correccion, clampa a +/-3 s, `reset` escribe cero y una lectura fallida no
+  rompe el panel.
+- **AboutView**: muestra resumen, bloques con su fuente, chips y bloque de
+  artista; pide actualizar con `refresh`, cae al texto original sin IA, ofrece
+  buscar en Wikipedia si no hay fuentes y reintentar si falla.
 - **timeline**: linea activa (incluido el caso "antes del primer verso"), progreso
   por palabra, palabra activa, offset, soporte de karaoke.
 - **format**: tiempos, duracion de estudio, fechas relativas, clamp.

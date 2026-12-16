@@ -48,6 +48,9 @@ reutilizar contenido sin licencia queda descartada por diseno.
 - Fallback de busqueda de letras por titulo y metadatos de YouTube saneados.
 - Desfase manual de la letra por cancion: se guarda en `track_offsets` y
   sobrevive a cerrar la app.
+- "Acerca de esta cancion": Wikipedia (es/en) y Wikidata como fuentes, un
+  resumen de la IA validado contra ellas, cache de 30 dias y, sin clave, el texto
+  original de la fuente con su enlace.
 - Cuenta de Google en una ventana del propio proceso: la sesion vive en el
   perfil del WebView y se lee de una copia del almacen de cookies.
 - Releases para Windows, Linux y macOS con instalador NSIS, portable y

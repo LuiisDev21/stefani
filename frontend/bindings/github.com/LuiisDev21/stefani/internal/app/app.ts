@@ -19,6 +19,16 @@ import * as media$0 from "../media/models.js";
 import * as $models from "./models.js";
 
 /**
+ * AboutTrack builds the panel for a track: real sources first (Wikipedia,
+ * Wikidata), then a summary written by the configured provider from them.
+ * refresh=true ignores both caches. Predictable states (no sources, no
+ * provider, the source is down) come back as fields, never as an error.
+ */
+export function AboutTrack(trackID: string, refresh: boolean): $CancellablePromise<$models.AboutDTO> {
+    return $Call.ByID(1558919174, trackID, refresh);
+}
+
+/**
  * AccountPlaylists lists the playlists saved in the signed-in library.
  */
 export function AccountPlaylists(): $CancellablePromise<$models.AccountPlaylistDTO[] | null> {

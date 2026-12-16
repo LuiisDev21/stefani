@@ -244,3 +244,46 @@ export interface AccountPlaylist {
   subtitle: string;
   cover: string;
 }
+
+export interface AboutSource {
+  id: string;
+  title: string;
+  url: string;
+  license: string;
+}
+
+export interface AboutSection {
+  kind: string;
+  title: string;
+  text: string;
+  sources: string[];
+}
+
+export interface AboutFact {
+  label: string;
+  value: string;
+}
+
+export interface AboutArtist {
+  name: string;
+  extract: string;
+  url: string;
+}
+
+/** "Acerca de esta canción": what the sources say plus the summary written from them. */
+export interface TrackAbout {
+  trackId: string;
+  available: boolean;
+  summary: string;
+  sections: AboutSection[];
+  facts: AboutFact[];
+  sources: AboutSource[];
+  excerpt: string;
+  excerptUrl: string;
+  generated: boolean;
+  needsSetup: boolean;
+  notice: string;
+  updatedAt: number;
+  searchUrl: string;
+  artist?: AboutArtist | null;
+}

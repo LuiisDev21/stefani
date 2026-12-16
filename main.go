@@ -17,6 +17,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/events"
 
+	"github.com/LuiisDev21/stefani/internal/about"
 	"github.com/LuiisDev21/stefani/internal/ai"
 	"github.com/LuiisDev21/stefani/internal/app"
 	"github.com/LuiisDev21/stefani/internal/brand"
@@ -198,6 +199,7 @@ func run() error {
 	lyricSvc := lyrics.NewService(db, lyrics.NewLRCLIB(10*time.Second), logger)
 	aiClient := ai.New(45 * time.Second)
 	phonSvc := phonetics.NewService(db, aiClient, state.llm, logger)
+	aboutSvc := about.NewService(db, aiClient, state.llm, logger)
 
 	// The session lives in the profile the app itself opens. A second process
 	// used to own the login because WebView2 keeps the cookie database open
@@ -262,6 +264,7 @@ func run() error {
 		Music:             musicSvc,
 		Lyrics:            lyricSvc,
 		Phonetics:         phonSvc,
+		About:             aboutSvc,
 		AI:                aiClient,
 		Streamer:          streamer,
 		LocalPhon:         localPhon,

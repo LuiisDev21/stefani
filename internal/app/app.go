@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LuiisDev21/stefani/internal/about"
 	"github.com/LuiisDev21/stefani/internal/ai"
 	"github.com/LuiisDev21/stefani/internal/brand"
 	"github.com/LuiisDev21/stefani/internal/config"
@@ -55,6 +56,7 @@ type Deps struct {
 	Music     *music.Service
 	Lyrics    *lyrics.Service
 	Phonetics *phonetics.Service
+	About     *about.Service
 	AI        *ai.Client
 	Streamer  *music.YtDlp
 	LocalPhon *phonetics.LocalEngine
@@ -85,6 +87,7 @@ type App struct {
 	music      *music.Service
 	lyrics     *lyrics.Service
 	phon       *phonetics.Service
+	about      *about.Service
 	ai         *ai.Client
 	streamer   *music.YtDlp
 	localPhon  *phonetics.LocalEngine
@@ -118,6 +121,7 @@ func New(d Deps) *App {
 		music:      d.Music,
 		lyrics:     d.Lyrics,
 		phon:       d.Phonetics,
+		about:      d.About,
 		ai:         d.AI,
 		streamer:   d.Streamer,
 		localPhon:  d.LocalPhon,

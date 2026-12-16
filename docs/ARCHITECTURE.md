@@ -10,9 +10,9 @@ internal/app  ── servicio Wails (DTOs, validacion de entrada, eventos)
    ├── internal/music      proveedores de catalogo e importacion
    ├── internal/lyrics     parseo LRC, LRCLIB, cache
    ├── internal/phonetics  prompts, validacion estricta, cache
+   ├── internal/about      Wikipedia y Wikidata para "Acerca de esta cancion"
    ├── internal/ai         cliente OpenAI-compatible (timeout, retry, JSON)
    ├── internal/demo       fixture de tests: catalogo generado
-   ├── internal/learning   progreso (via storage)
    ├── internal/storage    SQLite, migraciones, repositorios
    ├── internal/config     ajustes tipados en JSON
    ├── internal/secret     almacen de credenciales del SO
@@ -60,6 +60,36 @@ ultimo paso completo.
 - `playback_history`, `settings` y `track_offsets` completan el estado local; el
   ultimo guarda el desfase manual de la letra por cancion, que se aplica encima
   del que declare el `.lrc`.
+- `track_about_sources` cachea el material que dieron las fuentes (y tambien el
+  "no hay nada", para no repetir la busqueda en cada apertura); `track_about`
+  guarda el resumen de la IA con sus bloques. Los dos duran 30 dias y `refresh`
+  los ignora.
+
+## Acerca de esta cancion
+
+`internal/about` resuelve primero las fuentes y despues, si hay proveedor de IA,
+redacta. La busqueda intenta el articulo de la cancion en espanol y en ingles,
+cae al del album y al del artista si no existe. Un candidato solo cuenta si el
+titulo normalizado coincide y la descripcion o el arranque mencionan al artista,
+asi que una cancion homonima de otro no se acepta. Del articulo aceptado se
+guardan la entradilla y los apartados utiles (composicion, letra, historia,
+recepcion, legado...), que es donde suele estar la historia.
+
+El `wikibase_item` de la entradilla abre los hechos de Wikidata (ano, genero,
+sello, compositor, letrista, productor, album) y se muestran como chips. Todo
+eso es el `Material`: se cachea y es tambien lo que se muestra sin clave de IA
+(la entradilla real con su enlace).
+
+Con proveedor, el prompt recibe solo ese material en JSON y devuelve un resumen,
+bloques `origin`, `meaning`, `trivia` o `legacy`, y hasta cuatro hechos.
+`parseGeneration` valida largos y tipos, descarta cualquier `source` que no este
+en la lista y exige al menos una fuente real por bloque; si el resumen falta, no
+se muestra nada generado. Las secciones se titulan desde el codigo, no desde el
+modelo.
+
+Las peticiones a las wikis llevan un `User-Agent` con el nombre y el repo, y
+pasan por un gate de una peticion por segundo. Las licencias van junto a cada
+fuente: Wikipedia CC BY-SA 4.0, Wikidata CC0.
 
 ## Contratos del servicio
 

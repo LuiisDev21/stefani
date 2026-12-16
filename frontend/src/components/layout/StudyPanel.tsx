@@ -1,7 +1,8 @@
-import { FileText, Languages, RefreshCw, Speech } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { ArrowLeft, FileText, Info, Languages, RefreshCw, Speech } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { clamp } from "../../lib/format";
 import { useTrackOffset } from "../../lib/useTrackOffset";
+import { AboutView } from "../about/AboutView";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { Button } from "../ui/Button";
@@ -50,6 +51,7 @@ export function StudyPanel() {
   const [showIPA, toggleIPA] = useLocalFlag("showIPA", true);
   const [showTranslation, toggleTranslation] = useLocalFlag("showTranslation", true);
   const { offsetMs, change: changeOffset, reset: resetOffset } = useTrackOffset(current?.id);
+  const [panel, setPanel] = useState<"lyrics" | "about">("lyrics");
 
   const syncLabel = lyrics?.available
     ? lyrics.hasWords
@@ -58,6 +60,29 @@ export function StudyPanel() {
         ? "sin sincronizar"
         : "por verso"
     : "";
+
+  // "Acerca de" is its own panel and its own state, not a mode of the lyric
+  // column: keeping it out of the main return keeps that tree readable.
+  if (panel === "about") {
+    return (
+      <aside className="flex h-full w-[400px] shrink-0 flex-col bg-bg">
+        <div className="px-6 pt-5">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Acerca de esta canción</p>
+            <Chip
+              active={false}
+              onClick={() => setPanel("lyrics")}
+              label="Volver a la letra"
+              icon={<ArrowLeft className="h-[13px] w-[13px]" />}
+            />
+          </div>
+        </div>
+        <div className="mt-4 min-h-0 flex-1 px-6">
+          <AboutView track={current} />
+        </div>
+      </aside>
+    );
+  }
 
   return (
     <aside
@@ -117,6 +142,12 @@ export function StudyPanel() {
             onClick={toggleTranslation}
             label="Traducción"
             icon={<Languages className="h-[13px] w-[13px]" />}
+          />
+          <Chip
+            active={false}
+            onClick={() => setPanel("about")}
+            label="Acerca de"
+            icon={<Info className="h-[13px] w-[13px]" />}
           />
         </div>
 

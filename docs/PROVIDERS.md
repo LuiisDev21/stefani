@@ -12,6 +12,8 @@ motor educativo no depende de ninguno en particular.
 | LRCLIB | — | — | — | — | si, por verso o por palabra | verificado contra la API real |
 | YouTube Music (experimental) | si | si | si | **no** | no | busqueda verificada en vivo |
 | IA (OpenAI-compatible) | — | — | — | — | IPA, aproximacion, traduccion, diccionario | verificado con un stub local |
+| Wikipedia (REST + Action API) | — | — | — | — | — | **Acerca de esta cancion**: entradilla y apartados que la IA resume | verificado contra la API real |
+| Wikidata (`wbgetentities`) | — | año, genero, sello, creditos | — | — | — | chips de "Acerca de" | verificado contra la API real |
 
 ## Demo
 
@@ -186,3 +188,20 @@ pulsar **Probar y buscar modelos**, nunca de una tabla fija.
 devuelve los ids ordenados y sin duplicados. Si el proveedor responde 404/405
 no se considera un fallo: `TestLLM` devuelve `modelsNotice` y la UI mantiene el
 campo editable. Un 401 si es un error de credenciales.
+
+## Wikipedia y Wikidata (Acerca de esta cancion)
+
+- **Wikipedia** (`internal/about/wiki.go`): busqueda con `action=query&list=search`,
+  entradilla con `/api/rest_v1/page/summary/{titulo}` y apartados con
+  `prop=extracts&explaintext`. Espanol primero, ingles de respaldo. El texto es
+  CC BY-SA 4.0: el panel enlaza cada articulo citado junto a su licencia.
+- **Wikidata** (`wikidata.go`): `wbgetentities` sobre el `wikibase_item` del
+  articulo; se leen P577, P136, P264, P86, P676, P162 y P361, con etiquetas en
+  espanol (ingles de respaldo). CC0.
+- Ambas peticiones llevan un `User-Agent` que identifica a STEFANI con su repo y
+  pasan por un gate de una peticion por segundo. Si una wiki no responde, el
+  panel muestra la cache o un aviso; nunca un error de la UI.
+- **MusicBrainz** estaba en el plan como fuente opcional de creditos, pero el
+  servicio respondio "web server is currently busy" durante la implementacion,
+  asi que no se integro codigo sin poder probarlo contra la API real. El lugar
+  para volver a intentarlo es `internal/about/resolve.go`.

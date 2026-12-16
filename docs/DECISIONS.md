@@ -253,3 +253,24 @@ aprendizaje; `internal/demo` queda solo como fixture (`STEFANI_SEED_DEMO=1`).
 panel pasa a "Generar" para no confundirse con el chip "Traduccion", y el chip de
 pronunciacion se llama "Pronunciacion". Los tests usan `STEFANI_DISABLE_AI=1`
 para no llamar a un proveedor real.
+
+## ADR-022: "Acerca de esta cancion" con fuentes reales y la IA solo como redaccion
+
+**Contexto**: el panel que se queria imitar muestra una o dos ideas por bloque
+(que se sabe de la cancion, su historia, un dato curioso) con una fuente citada,
+no una ficha de metadatos. La app ya tiene un proveedor de IA configurable para
+traduccion y fonetica, pero no tenia fuentes de tercera parte.
+
+**Decision**: se agrega `internal/about` con Wikipedia (es/en) y Wikidata como
+fuentes sin clave ni cuota, y la IA solo redacta a partir del material. El modelo
+recibe unicamente el material en JSON; cada bloque tiene que citar al menos un
+id real (validado, como los `lineId` de fonetica); sin fuentes no se genera
+resumen; sin clave se muestra la entradilla real con su enlace. El material (con
+su "no hay nada") y el resumen se cachean por separado 30 dias. Se descartan
+Last.fm (solo no comercial, con registro), Genius (token y texto de usuarios),
+TheAudioDB (licencia opaca) y MusicBrainz (estaba caido; queda como opcional).
+
+**Consecuencia**: el panel tiene siempre algo que mostrar y la IA nunca es la
+fuente de un dato. Las noticias recientes no entran, porque las wikis son
+enciclopedicas; para eso haria falta una fuente nueva. Atribucion visible:
+Wikipedia CC BY-SA 4.0 y Wikidata CC0 junto a cada fuente.

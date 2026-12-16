@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LuiisDev21/stefani/internal/about"
 	"github.com/LuiisDev21/stefani/internal/ai"
 	"github.com/LuiisDev21/stefani/internal/config"
 	"github.com/LuiisDev21/stefani/internal/demo"
@@ -79,6 +80,7 @@ func newTestEnvFull(t *testing.T, cfg config.Config, streamer *music.YtDlp, cata
 		Music:     music.NewService(db, catalog, logger, func() bool { return cfg.Features.YouTubeMusic }),
 		Lyrics:    lyrics.NewService(db, nil, logger),
 		Phonetics: phonetics.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
+		About:     about.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
 		AI:        ai.New(time.Second),
 		Streamer:  streamer,
 		LocalPhon: phonetics.NewLocal(),

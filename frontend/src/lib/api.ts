@@ -26,6 +26,7 @@ import type {
   SettingsInput,
   TestOutcome,
   Track,
+  TrackAbout,
 } from "./types";
 
 const as = <T,>(value: unknown): Promise<T> => value as Promise<T>;
@@ -102,6 +103,7 @@ export const api = {
   trackOffset: (trackId: string) => as<number>(App.TrackOffset(trackId)),
   saveTrackOffset: (trackId: string, offsetMs: number) =>
     as<void>(App.SaveTrackOffset(trackId, offsetMs)),
+  aboutTrack: (trackId: string, refresh = false) => as<TrackAbout>(App.AboutTrack(trackId, refresh)),
   reportPlayback: (trackId: string, listenedMs: number) =>
     as<void>(App.ReportPlayback(trackId, listenedMs)),
   openExternal: (url: string) => as<void>(App.OpenExternal(url)),

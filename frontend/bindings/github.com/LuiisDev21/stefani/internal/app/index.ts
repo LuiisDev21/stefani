@@ -7,6 +7,11 @@ export {
 };
 
 export type {
+    AboutArtistDTO,
+    AboutDTO,
+    AboutFactDTO,
+    AboutSectionDTO,
+    AboutSourceDTO,
     AccountDTO,
     AccountPlaylistDTO,
     AnnotateOutcome,
