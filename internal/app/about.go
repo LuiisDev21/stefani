@@ -1,6 +1,11 @@
 package app
 
-import "github.com/LuiisDev21/stefani/internal/about"
+import (
+	"context"
+
+	"github.com/LuiisDev21/stefani/internal/about"
+	"github.com/LuiisDev21/stefani/internal/domain"
+)
 
 const aboutMissing = "Esta versión no incluye la función Acerca de."
 
@@ -57,6 +62,23 @@ type AboutDTO struct {
 // refresh=true ignores both caches. Predictable states (no sources, no
 // provider, the source is down) come back as fields, never as an error.
 func (a *App) AboutTrack(trackID string, refresh bool) AboutDTO {
+	return a.aboutPanel(trackID, func(ctx context.Context, track domain.Track) about.Result {
+		return a.about.Track(ctx, track, refresh)
+	})
+}
+
+// AboutSource returns the panel without calling the model: the sources'
+// material, the excerpt and a cached summary when there is one. The panel
+// paints this at once so the reader is not waiting in front of a spinner while
+// the AI writes, and then asks AboutTrack for the blocks.
+func (a *App) AboutSource(trackID string, refresh bool) AboutDTO {
+	return a.aboutPanel(trackID, func(ctx context.Context, track domain.Track) about.Result {
+		return a.about.Source(ctx, track, refresh)
+	})
+}
+
+// aboutPanel loads the track and maps whichever about read was asked for.
+func (a *App) aboutPanel(trackID string, read func(ctx context.Context, track domain.Track) about.Result) AboutDTO {
 	if a.about == nil {
 		return AboutDTO{TrackID: trackID, Notice: aboutMissing}
 	}
@@ -66,7 +88,7 @@ func (a *App) AboutTrack(trackID string, refresh bool) AboutDTO {
 	if err != nil {
 		return AboutDTO{TrackID: trackID, Notice: "No se encontró la canción."}
 	}
-	return aboutDTO(trackID, a.about.Track(ctx, track, refresh))
+	return aboutDTO(trackID, read(ctx, track))
 }
 
 func aboutDTO(trackID string, res about.Result) AboutDTO {

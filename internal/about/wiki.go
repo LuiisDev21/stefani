@@ -62,7 +62,7 @@ func NewWikipedia(client *http.Client, agent string) *Wikipedia {
 		http:  client,
 		agent: agent,
 		base:  func(lang string) string { return "https://" + lang + ".wikipedia.org" },
-		gate:  &gate{gap: time.Second},
+		gate:  &gate{gap: 500 * time.Millisecond},
 	}
 }
 

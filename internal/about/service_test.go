@@ -473,3 +473,70 @@ func TestTrackBringsTheEnglishArticleWhenTheSpanishOneIsThin(t *testing.T) {
 		t.Fatalf("sources = %+v, want the English article credited", res.Sources)
 	}
 }
+
+// Source is what the panel paints first: the material, with no model call. A
+// result with Generated false and no notice is the "summary still pending" signal.
+func TestSourcePaintsTheMaterialWithoutAskingTheModel(t *testing.T) {
+	env := newAboutEnv(t, validAboutReply, true)
+	track := env.seed(t, "Angels", "Robbie Williams", "Life thru a Lens")
+	res := env.svc.Source(context.Background(), track, false)
+
+	if res.Primary.Kind != "song" || res.Primary.Extract == "" {
+		t.Fatalf("primary = %+v, want the source text", res.Primary)
+	}
+	if res.Generated || res.Summary != "" {
+		t.Fatalf("Source generated a summary: generated=%v summary=%q", res.Generated, res.Summary)
+	}
+	if res.NeedsSetup || res.Notice != "" {
+		t.Fatalf("needsSetup=%v notice=%q; the panel reads no notice as 'still pending'", res.NeedsSetup, res.Notice)
+	}
+	if env.chat.Calls() != 0 {
+		t.Fatalf("Source called the model %d times", env.chat.Calls())
+	}
+	if len(res.Sources) == 0 || len(res.Facts) == 0 {
+		t.Fatalf("sources = %d, facts = %d; the source side must be complete", len(res.Sources), len(res.Facts))
+	}
+
+	// Track then fills the blocks reading the fresh material again: no lookups.
+	before := env.site.counts()
+	full := env.svc.Track(context.Background(), track, false)
+	if !full.Generated || !strings.HasPrefix(full.Summary, "Angels convirtió") {
+		t.Fatalf("Track after Source: generated=%v summary=%q", full.Generated, full.Summary)
+	}
+	if env.site.counts() != before {
+		t.Fatalf("Track re-fetched the sources after Source: %+v -> %+v", before, env.site.counts())
+	}
+}
+
+func TestSourceReturnsTheCachedSummaryWithoutCallingTheModel(t *testing.T) {
+	env := newAboutEnv(t, validAboutReply, true)
+	track := env.seed(t, "Angels", "Robbie Williams", "Life thru a Lens")
+	env.svc.Track(context.Background(), track, false) // generates and caches
+
+	res := env.svc.Source(context.Background(), track, false)
+	if !res.Generated || res.Summary == "" || len(res.Sections) != 2 {
+		t.Fatalf("a cached summary should come back from Source: %+v", res)
+	}
+	if env.chat.Calls() != 1 {
+		t.Fatalf("chat calls = %d, want 1 (Source never generates)", env.chat.Calls())
+	}
+}
+
+func TestSourceReportsTheMissingProviderAndTheMissingSources(t *testing.T) {
+	noAI := newAboutEnv(t, validAboutReply, false)
+	track := noAI.seed(t, "Angels", "Robbie Williams", "Life thru a Lens")
+	res := noAI.svc.Source(context.Background(), track, false)
+	if !res.NeedsSetup || res.Notice != msgNoAI || res.Generated {
+		t.Fatalf("without provider: needsSetup=%v notice=%q generated=%v", res.NeedsSetup, res.Notice, res.Generated)
+	}
+
+	bare := newAboutEnv(t, validAboutReply, true)
+	unknown := bare.seed(t, "Pista inexistente", "Nadie", "")
+	res = bare.svc.Source(context.Background(), unknown, false)
+	if res.Notice != msgNoSources || res.Primary.Kind != "" {
+		t.Fatalf("without sources: notice=%q primary=%+v", res.Notice, res.Primary)
+	}
+	if bare.chat.Calls() != 0 {
+		t.Fatalf("chat calls = %d, want 0", bare.chat.Calls())
+	}
+}

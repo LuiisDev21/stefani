@@ -25,7 +25,7 @@ func NewWikidata(client *http.Client, agent string) *Wikidata {
 		http:  client,
 		agent: agent,
 		base:  "https://www.wikidata.org",
-		gate:  &gate{gap: time.Second},
+		gate:  &gate{gap: 500 * time.Millisecond},
 	}
 }
 

@@ -19,6 +19,16 @@ import * as media$0 from "../media/models.js";
 import * as $models from "./models.js";
 
 /**
+ * AboutSource returns the panel without calling the model: the sources'
+ * material, the excerpt and a cached summary when there is one. The panel
+ * paints this at once so the reader is not waiting in front of a spinner while
+ * the AI writes, and then asks AboutTrack for the blocks.
+ */
+export function AboutSource(trackID: string, refresh: boolean): $CancellablePromise<$models.AboutDTO> {
+    return $Call.ByID(3890945442, trackID, refresh);
+}
+
+/**
  * AboutTrack builds the panel for a track: real sources first (Wikipedia,
  * Wikidata), then a summary written by the configured provider from them.
  * refresh=true ignores both caches. Predictable states (no sources, no

@@ -92,8 +92,14 @@ se muestra nada generado. Las secciones se titulan desde el codigo, no desde el
 modelo.
 
 Las peticiones a las wikis llevan un `User-Agent` con el nombre y el repo, y
-pasan por un gate de una peticion por segundo. Las licencias van junto a cada
-fuente: Wikipedia CC BY-SA 4.0, Wikidata CC0.
+pasan por un gate con medio segundo entre peticiones, en serie. Las licencias
+van junto a cada fuente: Wikipedia CC BY-SA 4.0, Wikidata CC0.
+
+El panel lee en dos pasos. `Source` devuelve el material y, si existe, el
+resumen en cache sin llamar al modelo: la UI pinta la entradilla, los chips y
+las fuentes de una. Si hay proveedor y el resumen no esta en cache, `AboutTrack`
+lo genera y completa los bloques; un resultado disponible, sin resumen, sin
+aviso y sin `needsSetup` es la senal de "pendiente" que usa la UI.
 
 ## Contratos del servicio
 

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../lib/api";
@@ -7,11 +7,13 @@ import { AboutView } from "./AboutView";
 
 vi.mock("../../lib/api", () => ({
   api: {
+    aboutSource: vi.fn(),
     aboutTrack: vi.fn(),
     openExternal: vi.fn(),
   },
 }));
 
+const aboutSource = vi.mocked(api.aboutSource);
 const aboutTrack = vi.mocked(api.aboutTrack);
 const openExternal = vi.mocked(api.openExternal);
 
@@ -33,6 +35,8 @@ const track: Track = {
   note: "",
 };
 
+const excerpt = "«Angels» es una power ballad.";
+
 const generated: TrackAbout = {
   trackId: "t1",
   available: true,
@@ -45,7 +49,7 @@ const generated: TrackAbout = {
   sources: [
     { id: "wiki-es", title: "Wikipedia (es)", url: "https://es.wikipedia.org/wiki/Angels", license: "CC BY-SA 4.0" },
   ],
-  excerpt: "«Angels» es una power ballad.",
+  excerpt,
   excerptUrl: "https://es.wikipedia.org/wiki/Angels",
   generated: true,
   needsSetup: false,
@@ -54,6 +58,26 @@ const generated: TrackAbout = {
   searchUrl: "https://es.wikipedia.org/w/index.php?search=Angels",
   artist: { name: "Robbie Williams", extract: "Cantante británico.", url: "https://es.wikipedia.org/wiki/Robbie_Williams" },
 };
+
+// What AboutSource answers when the material is in and the model has not
+// written yet: nothing generated and no notice, which is the pending signal.
+const sourceOnly: TrackAbout = {
+  ...generated,
+  generated: false,
+  summary: "",
+  sections: [],
+  facts: [],
+  notice: "",
+  updatedAt: 0,
+};
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
 
 let user: ReturnType<typeof userEvent.setup>;
 
@@ -65,7 +89,7 @@ beforeEach(() => {
 
 describe("AboutView", () => {
   it("shows the blocks, the facts and the citation of each block", async () => {
-    aboutTrack.mockResolvedValue(generated);
+    aboutSource.mockResolvedValue(generated);
     render(<AboutView track={track} />);
 
     expect(await screen.findByText("Angels convirtió a Robbie Williams en estrella.")).toBeInTheDocument();
@@ -74,11 +98,12 @@ describe("AboutView", () => {
     expect(screen.getByText(/n.º 4/)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Wikipedia (es)" }).length).toBeGreaterThan(0);
     expect(screen.getByText("Robbie Williams")).toBeInTheDocument();
-    expect(aboutTrack).toHaveBeenCalledWith("t1", false);
+    expect(aboutSource).toHaveBeenCalledWith("t1", false);
+    expect(aboutTrack).not.toHaveBeenCalled();
   });
 
   it("opens a cited source in the system browser", async () => {
-    aboutTrack.mockResolvedValue(generated);
+    aboutSource.mockResolvedValue(generated);
     render(<AboutView track={track} />);
     const [firstSource] = await screen.findAllByRole("button", { name: "Wikipedia (es)" });
 
@@ -87,6 +112,7 @@ describe("AboutView", () => {
   });
 
   it("asks for a refresh when Actualizar is pressed", async () => {
+    aboutSource.mockResolvedValue(generated);
     aboutTrack.mockResolvedValue(generated);
     render(<AboutView track={track} />);
     await screen.findByText("Angels convirtió a Robbie Williams en estrella.");
@@ -95,24 +121,49 @@ describe("AboutView", () => {
     await waitFor(() => expect(aboutTrack).toHaveBeenLastCalledWith("t1", true));
   });
 
-  it("falls back to the source text when there is no summary", async () => {
-    aboutTrack.mockResolvedValue({
-      ...generated,
-      generated: false,
-      summary: "",
-      sections: [],
-      facts: [],
+  it("paints the source first and swaps in the summary when the model answers", async () => {
+    aboutSource.mockResolvedValue(sourceOnly);
+    const waiting = deferred<TrackAbout>();
+    aboutTrack.mockReturnValue(waiting.promise);
+    render(<AboutView track={track} />);
+
+    expect(await screen.findByText(excerpt)).toBeInTheDocument();
+    expect(screen.getByText("Redactando el resumen con IA…")).toBeInTheDocument();
+    expect(aboutTrack).toHaveBeenCalledWith("t1", false);
+
+    await act(async () => {
+      waiting.resolve(generated);
+      await waiting.promise;
+    });
+    expect(await screen.findByText("Angels convirtió a Robbie Williams en estrella.")).toBeInTheDocument();
+    expect(screen.queryByText("Redactando el resumen con IA…")).not.toBeInTheDocument();
+  });
+
+  it("keeps the source text when the model call fails", async () => {
+    aboutSource.mockResolvedValue(sourceOnly);
+    aboutTrack.mockRejectedValueOnce(new Error("model down"));
+    render(<AboutView track={track} />);
+
+    expect(await screen.findByText(excerpt)).toBeInTheDocument();
+    expect(await screen.findByText(/No se pudo generar el resumen con IA/)).toBeInTheDocument();
+    expect(screen.queryByText("Redactando el resumen con IA…")).not.toBeInTheDocument();
+  });
+
+  it("falls back to the source text when there is no provider", async () => {
+    aboutSource.mockResolvedValue({
+      ...sourceOnly,
       notice: "Configura un proveedor de IA en Ajustes para leer un resumen en español.",
     });
     render(<AboutView track={track} />);
 
-    expect(await screen.findByText("«Angels» es una power ballad.")).toBeInTheDocument();
+    expect(await screen.findByText(excerpt)).toBeInTheDocument();
     expect(screen.getByText(/Configura un proveedor de IA/)).toBeInTheDocument();
+    expect(aboutTrack).not.toHaveBeenCalled();
     expect(screen.queryByText("Cómo nació")).not.toBeInTheDocument();
   });
 
   it("says so when there are no sources and offers a manual search", async () => {
-    aboutTrack.mockResolvedValue({
+    aboutSource.mockResolvedValue({
       ...generated,
       available: false,
       generated: false,
@@ -129,21 +180,23 @@ describe("AboutView", () => {
     expect(await screen.findByText("Sin fuentes verificadas")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Buscar en Wikipedia" }));
     expect(openExternal).toHaveBeenCalledWith("https://es.wikipedia.org/w/index.php?search=Angels");
+    expect(aboutTrack).not.toHaveBeenCalled();
   });
 
   it("offers a retry when the lookup fails", async () => {
-    aboutTrack.mockRejectedValueOnce(new Error("offline"));
+    aboutSource.mockRejectedValueOnce(new Error("offline"));
     render(<AboutView track={track} />);
 
     expect(await screen.findByText(/No se pudo consultar la fuente/)).toBeInTheDocument();
     aboutTrack.mockResolvedValue(generated);
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText("Angels convirtió a Robbie Williams en estrella.")).toBeInTheDocument();
+    expect(aboutTrack).toHaveBeenLastCalledWith("t1", true);
   });
 
   it("asks for a song when there is nothing playing", () => {
     render(<AboutView track={null} />);
     expect(screen.getByText(/Reproduce una canción/)).toBeInTheDocument();
-    expect(aboutTrack).not.toHaveBeenCalled();
+    expect(aboutSource).not.toHaveBeenCalled();
   });
 });

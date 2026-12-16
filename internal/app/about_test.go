@@ -21,6 +21,14 @@ func TestAboutTrackOnAMissingTrackReportsItWithoutAnyLookup(t *testing.T) {
 	}
 }
 
+func TestAboutSourceOnAMissingTrackReportsItToo(t *testing.T) {
+	env := newTestEnv(t)
+	dto := env.app.AboutSource("no-existe", false)
+	if dto.Notice == "" || dto.Available || dto.Generated {
+		t.Fatalf("dto = %+v, want the same not-found notice as AboutTrack", dto)
+	}
+}
+
 func TestAboutDTOMapsAResolvedResultIntoFlatFields(t *testing.T) {
 	res := about.Result{
 		Primary: about.Article{

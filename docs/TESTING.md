@@ -60,6 +60,16 @@
   validacion de URL de IA, clave solo en el almacen seguro, `needsSetup` sin
   clave, biblioteca, busqueda, importacion, parseo de URL de playlist, geometria
   de ventana y rechazo de esquemas peligrosos en `OpenExternal`.
+- **about**: clientes de Wikipedia y Wikidata con servidores `httptest` (busqueda,
+  entradilla, apartados, 404 como `ErrNotFound`, 500 como error, etiquetas en
+  español e ingles, anios y claims sin valor), reglas de emparejamiento (titulo
+  normalizado + artista, mismo titulo de otro artista rechazado, desambiguaciones
+  fuera), validacion del prompt (tipos desconocidos, fuentes inventadas, hechos
+  de mas), cache y refresco (`Source` no llama al modelo, `Track` no repite
+  busquedas tras `Source`, refresh ignora la cache), caidas (fuente sin red,
+  respuesta del modelo que rompe el contrato, `STEFANI_DISABLE_AI`), articulo en
+  ingles como contexto cuando el español es flaco, y el DTO plano con listas
+  vacias serializadas como `[]`.
 
 ### Frontend
 
@@ -67,8 +77,11 @@
   correccion, clampa a +/-3 s, `reset` escribe cero y una lectura fallida no
   rompe el panel.
 - **AboutView**: muestra resumen, bloques con su fuente, chips y bloque de
-  artista; pide actualizar con `refresh`, cae al texto original sin IA, ofrece
-  buscar en Wikipedia si no hay fuentes y reintentar si falla.
+  artista; pide primero `aboutSource`, pinta la fuente y reemplaza por el resumen
+  cuando llega de `aboutTrack` ("Redactando el resumen con IA…" mientras tanto,
+  sin perder el texto si el modelo falla); pide actualizar con `refresh`, cae al
+  texto original sin clave, ofrece buscar en Wikipedia si no hay fuentes y
+  reintentar si la busqueda falla.
 - **timeline**: linea activa (incluido el caso "antes del primer verso"), progreso
   por palabra, palabra activa, offset, soporte de karaoke.
 - **format**: tiempos, duracion de estudio, fechas relativas, clamp.

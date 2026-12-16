@@ -26,10 +26,12 @@ export function LoadError({ onRetry }: { onRetry: () => void }) {
 export function AboutContent({
   about,
   loading,
+  pending,
   onRefresh,
 }: {
   about: TrackAbout;
   loading: boolean;
+  pending: boolean;
   onRefresh: () => void;
 }) {
   if (!about.available) {
@@ -53,24 +55,30 @@ export function AboutContent({
     );
   }
 
+  const busy = loading || pending;
+
   return (
     <div className="flex h-full min-h-0 flex-col" data-about-state={about.generated ? "generated" : "source"}>
       <div className="flex items-center justify-end">
         <button
           type="button"
           onClick={onRefresh}
-          disabled={loading}
+          disabled={busy}
           aria-label="Actualizar"
           title="Buscar de nuevo las fuentes y regenerar el resumen"
           className="inline-flex items-center gap-1 rounded-full px-1.5 py-[2px] text-[10.5px] text-faint hover:text-ink disabled:opacity-60"
         >
-          <RefreshCw className={loading ? "h-3 w-3 animate-spin" : "h-3 w-3"} />
-          {loading ? "Actualizando…" : "Actualizar"}
+          <RefreshCw className={busy ? "h-3 w-3 animate-spin" : "h-3 w-3"} />
+          {loading ? "Actualizando…" : pending ? "Redactando…" : "Actualizar"}
         </button>
       </div>
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1">
-        {about.generated && about.summary ? <SummaryBlocks about={about} /> : <ExcerptBlock about={about} />}
+        {about.generated && about.summary ? (
+          <SummaryBlocks about={about} />
+        ) : (
+          <ExcerptBlock about={about} pending={pending} />
+        )}
         <FactsRow facts={about.facts} />
         <SourcesCredit sources={about.sources} generated={about.generated} />
         <ArtistRow artist={about.artist} />
@@ -96,12 +104,18 @@ function SummaryBlocks({ about }: { about: TrackAbout }) {
   );
 }
 
-function ExcerptBlock({ about }: { about: TrackAbout }) {
+function ExcerptBlock({ about, pending }: { about: TrackAbout; pending?: boolean }) {
   return (
     <>
       <p className="text-[10.5px] text-faint">Texto original de la fuente</p>
       <p className="mt-1 text-[13px] leading-[1.55] text-body">{about.excerpt}</p>
-      {about.notice ? <p className="mt-2 text-[11px] leading-[1.5] text-faint">{about.notice}</p> : null}
+      {pending ? (
+        <p className="mt-2 text-[11px] leading-[1.5] text-faint" role="status">
+          Redactando el resumen con IA…
+        </p>
+      ) : about.notice ? (
+        <p className="mt-2 text-[11px] leading-[1.5] text-faint">{about.notice}</p>
+      ) : null}
       {about.excerptUrl ? (
         <button
           type="button"

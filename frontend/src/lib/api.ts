@@ -103,6 +103,7 @@ export const api = {
   trackOffset: (trackId: string) => as<number>(App.TrackOffset(trackId)),
   saveTrackOffset: (trackId: string, offsetMs: number) =>
     as<void>(App.SaveTrackOffset(trackId, offsetMs)),
+  aboutSource: (trackId: string, refresh = false) => as<TrackAbout>(App.AboutSource(trackId, refresh)),
   aboutTrack: (trackId: string, refresh = false) => as<TrackAbout>(App.AboutTrack(trackId, refresh)),
   reportPlayback: (trackId: string, listenedMs: number) =>
     as<void>(App.ReportPlayback(trackId, listenedMs)),

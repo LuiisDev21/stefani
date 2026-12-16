@@ -88,10 +88,7 @@ func (s *Service) Track(ctx context.Context, track domain.Track, refresh bool) R
 		res.Notice = notice
 		return res
 	}
-	res.Primary = material.Primary
-	res.Artist = material.Artist
-	res.Sources = material.Sources
-	res.Facts = limitFacts(material.Facts, 5)
+	applyMaterial(&res, material)
 	if material.Primary.Kind == "" {
 		res.Notice = msgNoSources
 		return res
@@ -120,6 +117,39 @@ func (s *Service) Track(ctx context.Context, track domain.Track, refresh bool) R
 	}
 	s.saveGeneration(ctx, track.ID, gen, llm.Model, now)
 	applyGeneration(&res, gen, now.UnixMilli())
+	return res
+}
+
+// Source returns the same panel without calling the model: the sources'
+// material and, if there is one fresh, the cached summary. The panel paints
+// this as soon as it arrives so the reader is not left in front of a spinner
+// while the AI writes, and only then asks Track for the blocks. A result with
+// Available true, Generated false, no notice and no NeedsSetup is the signal
+// that a summary is still pending.
+func (s *Service) Source(ctx context.Context, track domain.Track, refresh bool) Result {
+	now := s.clock()
+	res := Result{SearchURL: searchURL(track)}
+	material, notice := s.materialFor(ctx, track, refresh, now)
+	if notice != "" {
+		res.Notice = notice
+		return res
+	}
+	applyMaterial(&res, material)
+	if material.Primary.Kind == "" {
+		res.Notice = msgNoSources
+		return res
+	}
+	llm, _, ok := s.provider()
+	if !ok {
+		res.NeedsSetup = true
+		res.Notice = msgNoAI
+		return res
+	}
+	if !refresh {
+		if gen, at, ok := s.cachedGeneration(ctx, track.ID, llm.Model, now); ok {
+			applyGeneration(&res, gen, at)
+		}
+	}
 	return res
 }
 
@@ -200,6 +230,15 @@ func (s *Service) generate(ctx context.Context, track domain.Track, material Mat
 		return Generation{}, err
 	}
 	return parseGeneration(raw, knownSourceIDs(material))
+}
+
+// applyMaterial copies the source side of a Result: what the panel can show
+// without the model.
+func applyMaterial(res *Result, material Material) {
+	res.Primary = material.Primary
+	res.Artist = material.Artist
+	res.Sources = material.Sources
+	res.Facts = limitFacts(material.Facts, 5)
 }
 
 func applyGeneration(res *Result, gen Generation, at int64) {
