@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { useThemeStore } from "./stores/themeStore";
 import "./styles/index.css";
 
 declare global {
@@ -50,6 +51,9 @@ class Boundary extends React.Component<{ children: React.ReactNode }, { error: s
     return this.props.children;
   }
 }
+
+// Apply the saved theme before the first paint so no frame flashes the default.
+useThemeStore.getState().initTheme();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

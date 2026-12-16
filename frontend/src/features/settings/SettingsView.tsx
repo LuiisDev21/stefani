@@ -4,6 +4,8 @@ import { CheckCircle2, KeyRound, PlugZap, Search, Trash2, UserRound } from "luci
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { useApp } from "../../stores/appStore";
+import { useThemeStore } from "../../stores/themeStore";
+import { ACCENT_LABELS, ACCENT_MODES, THEME_IDS, THEME_LABELS } from "../../lib/theme";
 import { plural } from "../../lib/format";
 import type { Account, AppUpdate, Info, Settings } from "../../lib/types";
 import { Button } from "../../components/ui/Button";
@@ -260,7 +262,7 @@ export function SettingsView() {
             ) : null}
 
             {current === "letras" ? <ComingSoonSection title="Letras" /> : null}
-            {current === "apariencia" ? <ComingSoonSection title="Apariencia" /> : null}
+            {current === "apariencia" ? <AppearanceSection /> : null}
 
             {current === "acerca" ? (
               <AboutSection
@@ -630,6 +632,69 @@ function MusicSection({
       <div className="hairline my-8" />
 
       <AudioPanel />
+    </section>
+  );
+}
+
+function AppearanceSection() {
+  const themeId = useThemeStore((state) => state.themeId);
+  const accentMode = useThemeStore((state) => state.accentMode);
+  const setTheme = useThemeStore((state) => state.setTheme);
+  const setAccentMode = useThemeStore((state) => state.setAccentMode);
+  const pillClass = (active: boolean) =>
+    active
+      ? "rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
+      : "rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink";
+
+  return (
+    <section>
+      <SectionTitle title="Apariencia" />
+
+      <div>
+        <p className="text-[12px] font-semibold text-ink">Tema</p>
+        <p className="mt-1 text-[11.5px] text-muted">
+          STEFANI usa la superficie oscura original; Papel, un fondo claro cálido con tinta oscura.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Tema">
+          {THEME_IDS.map((id) => {
+            const active = themeId === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setTheme(id)}
+                className={pillClass(active)}
+              >
+                {THEME_LABELS[id]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mt-5">
+        <p className="text-[12px] font-semibold text-ink">Acento</p>
+        <p className="mt-1 text-[11.5px] text-muted">
+          Del tema usa el acento del tema; De la portada toma un color dominante de la carátula actual.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Acento">
+          {ACCENT_MODES.map((mode) => {
+            const active = accentMode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setAccentMode(mode)}
+                className={pillClass(active)}
+              >
+                {ACCENT_LABELS[mode]}
+              </button>
+            );
+          })}
+        </div>
+      </div>
     </section>
   );
 }
