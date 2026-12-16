@@ -58,9 +58,11 @@ powershell -NoProfile -File scripts\build-msix-store.ps1
 ```
 
 El script lee `store.json`, escribe `build\windows\msix\AppxManifest.xml`,
-compila con `VERSION=v1.0.0`, empaqueta con `wails3 tool msix`, firma y abre el
-paquete para comprobar que lleva `stefani.exe` y la identidad correcta.
-Sale `bin\STEFANI-1.0.0.0-amd64.msix` (unos 8 MB).
+compila con la versión de ese archivo, empaqueta con `wails3 tool msix`, añade
+`yt-dlp.exe` al paquete, lo vuelve a cerrar, firma y abre el resultado para
+comprobar que lleva `stefani.exe`, `yt-dlp.exe` y la identidad correcta.
+Sale `bin\STEFANI-<versión>-amd64.msix` (unos 30 MB: 20.5 del ejecutable y 22.5
+de `yt-dlp.exe`, comprimidos).
 
 **Firma.** Para la Store basta un certificado autofirmado cuyo *subject* sea
 exactamente el `Publisher` del panel: Microsoft re-firma el paquete antes de
@@ -86,7 +88,7 @@ la máquina, y eso pide una consola elevada (una sola vez):
 ```powershell
 # como administrador
 Import-Certificate -FilePath build\windows\store-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
-Add-AppxPackage -Path bin\STEFANI-1.0.0.0-amd64.msix
+Add-AppxPackage -Path bin\STEFANI-1.0.2.0-amd64.msix
 ```
 
 Después, abrir STEFANI desde el menú Inicio y comprobar:
@@ -170,9 +172,11 @@ la publicada.
   panel de Ajustes lo dice y oculta el botón.
 - **Actualizaciones por la Store**, que tarda de horas a días en publicar cada
   versión. Para algo urgente hace falta el canal directo, que sigue disponible.
-- **yt-dlp** viaja dentro del propio ejecutable y se extrae a la carpeta de datos
-  en el primer arranque, así que funciona en un equipo limpio sin Python, sin
-  `PATH` y sin red. Por eso el paquete pasa de 8 a unos 31 MB.
+- **yt-dlp** viaja dentro del propio paquete, en la raíz junto al ejecutable: la
+  app lo encuentra al lado y no necesita bajarlo en un equipo limpio sin Python,
+  sin `PATH` y sin red. Por eso el paquete pasa de unos 8 a unos 30 MB. En la
+  instalación con NSIS se descarga en el primer uso, verificando la suma que
+  publica la versión.
 
 ## 9. Publicar una actualización
 
@@ -201,8 +205,14 @@ Reglas que no se pueden saltar:
   versión nueva.
 - Los dos canales son independientes. Quien instaló desde la Store se actualiza
   por la Store; quien instaló el `.exe` de GitHub no recibe la versión de la
-  Store ni al revés. Si quieres que ambos canales vayan a la vez, publica el tag
-  `v1.0.1` en GitHub además del envío.
+  Store ni al revés. El release de GitHub publica el `.msix` junto a los
+  binarios, así que un mismo envío cubre los dos canales cuando coincide la
+  versión.
+
+El job `msix` de `.github/workflows/release.yml` construye y firma el mismo
+paquete en cada release y lo publica como `STEFANI-*.msix`, junto a
+`SHA256SUMS.txt` y los binarios de Windows, Linux y macOS. El instalador NSIS y
+el portable se firman con ese mismo certificado.
 
 ## 10. Orden recomendado
 

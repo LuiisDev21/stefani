@@ -1,15 +1,15 @@
 name: release
 
 on:
-  push:
-    branches: [main]
+  # Manual on purpose: a release is a decision, not a side effect of a push.
+  # From the Actions tab, or `gh workflow run release.yml`.
   workflow_dispatch:
 
 permissions:
   contents: write
 
-# One release per branch at a time. A newer push cancels the older build, so a
-# stale run can never finish later and publish over the newest version.
+# One release at a time. A newer run cancels the older build, so a stale run can
+# never finish later and publish over the newest version.
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true

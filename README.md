@@ -161,7 +161,9 @@ touches the real profile. Coverage and details live in
   never invents word timings.
 - **Speed and seeking** depend on the HTML5 audio engine; sources that do not
   support them (the YouTube catalogue) disable those controls.
-- **Unsigned builds.** The installers are not code-signed or notarized.
+- **Unsigned builds.** The Windows installer and the portable executable carry a
+  self-signed certificate, so SmartScreen still warns about an unknown publisher.
+  The macOS build is neither signed nor notarized.
 
 ## Documentation
 
