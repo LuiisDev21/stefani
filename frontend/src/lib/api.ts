@@ -16,6 +16,7 @@ import type {
   HistoryEntry,
   ImportResult,
   Info,
+  LineTranslation,
   Lyrics,
   OnlineStatus,
   Playlist,
@@ -90,6 +91,7 @@ export const api = {
   lyrics: (trackId: string, refresh = false) => as<Lyrics>(App.Lyrics(trackId, refresh)),
   importLyricsFile: (trackId: string) => as<Lyrics>(App.ImportLyricsFile(trackId)),
   annotateTrack: (trackId: string) => as<AnnotateOutcome>(App.AnnotateTrack(trackId)),
+  translateLyrics: (trackId: string) => as<LineTranslation>(App.TranslateLyrics(trackId)),
 
   history: (limit = 30) => as<HistoryEntry[]>(App.History(limit)),
 

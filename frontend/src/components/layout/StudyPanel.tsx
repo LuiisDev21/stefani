@@ -1,6 +1,7 @@
 import { ArrowLeft, FileText, Info, Languages, RefreshCw, Speech } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clamp } from "../../lib/format";
+import { api } from "../../lib/api";
 import { useTrackOffset } from "../../lib/useTrackOffset";
 import { AboutView } from "../about/AboutView";
 import { useApp } from "../../stores/appStore";
@@ -52,6 +53,28 @@ export function StudyPanel() {
   const [showTranslation, toggleTranslation] = useLocalFlag("showTranslation", true);
   const { offsetMs, change: changeOffset, reset: resetOffset } = useTrackOffset(current?.id);
   const [panel, setPanel] = useState<"lyrics" | "about">("lyrics");
+  const [machineTranslations, setMachineTranslations] = useState<Record<string, string>>({});
+  const [machineNotice, setMachineNotice] = useState("");
+
+  // Machine translation is the fallback when no AI provider generated
+  // annotations; it is fetched only while the translation is shown.
+  useEffect(() => {
+    setMachineTranslations({});
+    setMachineNotice("");
+    if (!current?.id || !showTranslation || hasGeneratedAnnotations) return;
+    let cancelled = false;
+    void api
+      .translateLyrics(current.id)
+      .then((result) => {
+        if (cancelled) return;
+        setMachineTranslations(result.lines ?? {});
+        setMachineNotice(result.notice ?? "");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [current?.id, showTranslation, hasGeneratedAnnotations]);
 
   const syncLabel = lyrics?.available
     ? lyrics.hasWords
@@ -151,6 +174,13 @@ export function StudyPanel() {
           />
         </div>
 
+        {!hasGeneratedAnnotations && showTranslation && Object.keys(machineTranslations).length > 0 ? (
+          <p className="mt-2 text-[10.5px] text-faint">Traducción automática</p>
+        ) : null}
+        {!hasGeneratedAnnotations && machineNotice ? (
+          <p className="mt-2 text-[10.5px] text-faint">{machineNotice}</p>
+        ) : null}
+
         {annotating && progress && progress.total > 0 ? (
           <div className="mt-2" aria-live="polite">
             <div className="h-[2px] w-full overflow-hidden rounded bg-line">
@@ -173,6 +203,7 @@ export function StudyPanel() {
           offsetMs={offsetMs}
           showIPA={showIPA}
           showTranslation={showTranslation}
+          translations={machineTranslations}
           onSeek={seekMs}
           onImport={() => void importLyrics()}
         />

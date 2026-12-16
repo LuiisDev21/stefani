@@ -114,6 +114,14 @@ export interface Annotation {
   source: "ai" | "local";
 }
 
+export interface LineTranslation {
+  trackId: string;
+  target: string;
+  lines: Record<string, string>;
+  source: string;
+  notice: string;
+}
+
 export interface Line {
   id: string;
   index: number;

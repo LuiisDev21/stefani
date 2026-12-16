@@ -69,6 +69,24 @@ describe("LyricLine", () => {
     expect(screen.queryByText("Tómatelo con calma")).not.toBeInTheDocument();
   });
 
+  it("renders the machine translation when the AI annotation has none", () => {
+    const line: Line = { ...wordLine, annotation: null };
+    renderLine({ line, translation: "Tómalo con calma" });
+    expect(screen.getByText("Tómalo con calma")).toBeInTheDocument();
+  });
+
+  it("hides the machine translation when showTranslation is off", () => {
+    const line: Line = { ...wordLine, annotation: null };
+    renderLine({ line, translation: "Tómalo con calma", showTranslation: false });
+    expect(screen.queryByText("Tómalo con calma")).not.toBeInTheDocument();
+  });
+
+  it("prefers the AI translation over the machine one when both exist", () => {
+    renderLine({ translation: "Otra traducción" });
+    expect(screen.getByText("Tómatelo con calma")).toBeInTheDocument();
+    expect(screen.queryByText("Otra traducción")).not.toBeInTheDocument();
+  });
+
 
 
   it("seeks to the line start when the line body is clicked", async () => {
