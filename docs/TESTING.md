@@ -4,10 +4,10 @@
 
 | Capa | Comando | Resultado |
 |---|---|---|
-| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **240 pruebas pasan, 12 paquetes** (233 de nivel superior + 7 subtests; 3 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **248 pruebas pasan, 12 paquetes** (241 de nivel superior + 7 subtests; 3 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (raiz) | `go test . -count=1` | **1 prueba, main package** (flags del login) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **143 pruebas, 16 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **184 pruebas, 22 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
 | E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
