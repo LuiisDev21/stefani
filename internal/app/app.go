@@ -26,6 +26,7 @@ import (
 	"github.com/LuiisDev21/stefani/internal/phonetics"
 	"github.com/LuiisDev21/stefani/internal/secret"
 	"github.com/LuiisDev21/stefani/internal/storage"
+	"github.com/LuiisDev21/stefani/internal/translator"
 	"github.com/LuiisDev21/stefani/internal/ytaccount"
 )
 
@@ -49,22 +50,23 @@ type Opener interface {
 // Deps are the collaborators the service needs. Everything is injected so the
 // service stays testable.
 type Deps struct {
-	DB        *storage.DB
-	Configs   *config.Store
-	Config    config.Config
-	Secrets   secret.Store
-	Music     *music.Service
-	Lyrics    *lyrics.Service
-	Phonetics *phonetics.Service
-	About     *about.Service
-	AI        *ai.Client
-	Streamer  *music.YtDlp
-	LocalPhon *phonetics.LocalEngine
-	Log       *slog.Logger
-	Picker    FilePicker
-	Emitter   Emitter
-	Opener    Opener
-	Account   *ytaccount.Client
+	DB           *storage.DB
+	Configs      *config.Store
+	Config       config.Config
+	Secrets      secret.Store
+	Music        *music.Service
+	Lyrics       *lyrics.Service
+	Phonetics    *phonetics.Service
+	About        *about.Service
+	Translations *translator.Client
+	AI           *ai.Client
+	Streamer     *music.YtDlp
+	LocalPhon    *phonetics.LocalEngine
+	Log          *slog.Logger
+	Picker       FilePicker
+	Emitter      Emitter
+	Opener       Opener
+	Account      *ytaccount.Client
 	// OpenAccountLogin shows the WebView login window; CloseAccountLogin closes
 	// it. The session stays in the app's own profile and is read from a copy of
 	// the cookie store, so nothing has to release a lock first.
@@ -81,25 +83,26 @@ type Deps struct {
 
 // App is the bound service.
 type App struct {
-	db         *storage.DB
-	configs    *config.Store
-	secrets    secret.Store
-	music      *music.Service
-	lyrics     *lyrics.Service
-	phon       *phonetics.Service
-	about      *about.Service
-	ai         *ai.Client
-	streamer   *music.YtDlp
-	localPhon  *phonetics.LocalEngine
-	log        *slog.Logger
-	picker     FilePicker
-	emitter    Emitter
-	opener     Opener
-	account    *ytaccount.Client
-	health     healthState
-	openLogin  func(url string) error
-	closeLogin func() error
-	loginOpen  func() bool
+	db           *storage.DB
+	configs      *config.Store
+	secrets      secret.Store
+	music        *music.Service
+	lyrics       *lyrics.Service
+	phon         *phonetics.Service
+	about        *about.Service
+	translations *translator.Client
+	ai           *ai.Client
+	streamer     *music.YtDlp
+	localPhon    *phonetics.LocalEngine
+	log          *slog.Logger
+	picker       FilePicker
+	emitter      Emitter
+	opener       Opener
+	account      *ytaccount.Client
+	health       healthState
+	openLogin    func(url string) error
+	closeLogin   func() error
+	loginOpen    func() bool
 
 	onConfigChange func(config.Config)
 
@@ -115,25 +118,26 @@ func New(d Deps) *App {
 	}
 	registerShellIdentity()
 	return &App{
-		db:         d.DB,
-		configs:    d.Configs,
-		secrets:    d.Secrets,
-		music:      d.Music,
-		lyrics:     d.Lyrics,
-		phon:       d.Phonetics,
-		about:      d.About,
-		ai:         d.AI,
-		streamer:   d.Streamer,
-		localPhon:  d.LocalPhon,
-		log:        log,
-		picker:     d.Picker,
-		emitter:    d.Emitter,
-		opener:     d.Opener,
-		account:    d.Account,
-		openLogin:  d.OpenAccountLogin,
-		closeLogin: d.CloseAccountLogin,
-		loginOpen:  d.LoginOpen,
-		cfg:        d.Config,
+		db:           d.DB,
+		configs:      d.Configs,
+		secrets:      d.Secrets,
+		music:        d.Music,
+		lyrics:       d.Lyrics,
+		phon:         d.Phonetics,
+		about:        d.About,
+		translations: d.Translations,
+		ai:           d.AI,
+		streamer:     d.Streamer,
+		localPhon:    d.LocalPhon,
+		log:          log,
+		picker:       d.Picker,
+		emitter:      d.Emitter,
+		opener:       d.Opener,
+		account:      d.Account,
+		openLogin:    d.OpenAccountLogin,
+		closeLogin:   d.CloseAccountLogin,
+		loginOpen:    d.LoginOpen,
+		cfg:          d.Config,
 
 		onConfigChange: d.OnConfigChange,
 	}

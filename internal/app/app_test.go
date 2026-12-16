@@ -22,6 +22,7 @@ import (
 	"github.com/LuiisDev21/stefani/internal/phonetics"
 	"github.com/LuiisDev21/stefani/internal/secret"
 	"github.com/LuiisDev21/stefani/internal/storage"
+	"github.com/LuiisDev21/stefani/internal/translator"
 )
 
 type testEnv struct {
@@ -73,18 +74,19 @@ func newTestEnvFull(t *testing.T, cfg config.Config, streamer *music.YtDlp, cata
 	}
 
 	svc := New(Deps{
-		DB:        db,
-		Configs:   cfgStore,
-		Config:    cfg,
-		Secrets:   secrets,
-		Music:     music.NewService(db, catalog, logger, func() bool { return cfg.Features.YouTubeMusic }),
-		Lyrics:    lyrics.NewService(db, nil, logger),
-		Phonetics: phonetics.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
-		About:     about.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
-		AI:        ai.New(time.Second),
-		Streamer:  streamer,
-		LocalPhon: phonetics.NewLocal(),
-		Log:       logger,
+		DB:           db,
+		Configs:      cfgStore,
+		Config:       cfg,
+		Secrets:      secrets,
+		Music:        music.NewService(db, catalog, logger, func() bool { return cfg.Features.YouTubeMusic }),
+		Lyrics:       lyrics.NewService(db, nil, logger),
+		Phonetics:    phonetics.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
+		About:        about.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
+		Translations: translator.New(nil),
+		AI:           ai.New(time.Second),
+		Streamer:     streamer,
+		LocalPhon:    phonetics.NewLocal(),
+		Log:          logger,
 	})
 	return testEnv{app: svc, db: db, secrets: secrets, configs: cfgStore}
 }

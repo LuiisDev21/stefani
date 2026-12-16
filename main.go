@@ -29,6 +29,7 @@ import (
 	"github.com/LuiisDev21/stefani/internal/phonetics"
 	"github.com/LuiisDev21/stefani/internal/secret"
 	"github.com/LuiisDev21/stefani/internal/storage"
+	"github.com/LuiisDev21/stefani/internal/translator"
 	"github.com/LuiisDev21/stefani/internal/ytaccount"
 )
 
@@ -200,6 +201,7 @@ func run() error {
 	aiClient := ai.New(45 * time.Second)
 	phonSvc := phonetics.NewService(db, aiClient, state.llm, logger)
 	aboutSvc := about.NewService(db, aiClient, state.llm, logger)
+	translations := translator.New(nil)
 
 	// The session lives in the profile the app itself opens. A second process
 	// used to own the login because WebView2 keeps the cookie database open
@@ -265,6 +267,7 @@ func run() error {
 		Lyrics:            lyricSvc,
 		Phonetics:         phonSvc,
 		About:             aboutSvc,
+		Translations:      translations,
 		AI:                aiClient,
 		Streamer:          streamer,
 		LocalPhon:         localPhon,
