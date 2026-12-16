@@ -69,6 +69,7 @@ export interface AccountDTO {
     "avatar": string;
     "playlists": number;
     "locked": boolean;
+    "expired": boolean;
 }
 
 /**
@@ -277,6 +278,7 @@ export interface NoteDTO {
 export interface OnlineDTO {
     "enabled": boolean;
     "available": boolean;
+    "playable": boolean;
     "version": string;
     "detail": string;
 }
