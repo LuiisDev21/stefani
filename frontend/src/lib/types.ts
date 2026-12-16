@@ -122,6 +122,15 @@ export interface LineTranslation {
   notice: string;
 }
 
+/** Machine translation of a track's lyric lines, keyed by line id. */
+export interface TranslationDTO {
+  trackId: string;
+  target: string;
+  lines: Record<string, string> | null;
+  source: string;
+  notice: string;
+}
+
 export interface Line {
   id: string;
   index: number;

@@ -56,6 +56,8 @@ export function StudyPanel() {
     current?.id,
     prefs.translation && lyricsReady,
     hasGeneratedAnnotations,
+    prefs.target,
+    prefs.providers,
   );
 
   const [width, setWidth] = useState(() =>

@@ -198,6 +198,65 @@ describe("SettingsView", () => {
     expect(JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string).animate).toBe(false);
   });
 
+  it("persists the translation language, weight and translation size from Letras", async () => {
+    renderSettings();
+    await user.click(screen.getByRole("button", { name: "Letras" }));
+
+    const target = screen.getByRole("combobox", { name: "Idioma de la traducción" });
+    expect(target).toHaveValue("es");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+      "Español",
+      "Inglés",
+      "Francés",
+      "Portugués",
+      "Italiano",
+      "Alemán",
+      "Chino",
+      "Japonés",
+    ]);
+    await user.selectOptions(target, "fr");
+    expect(target).toHaveValue("fr");
+
+    const weight = screen.getByRole("slider", { name: "Grosor de la letra" });
+    expect(weight).toHaveValue("500");
+    fireEvent.change(weight, { target: { value: "700" } });
+    expect(screen.getByTestId("lyric-weight-value")).toHaveTextContent("700");
+
+    const translationScale = screen.getByRole("slider", { name: "Tamaño de la traducción" });
+    expect(translationScale).toHaveValue("100");
+    fireEvent.change(translationScale, { target: { value: "120" } });
+    expect(screen.getByTestId("lyric-translation-scale-value")).toHaveTextContent("120%");
+
+    expect(JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string)).toMatchObject({
+      target: "fr",
+      weight: 700,
+      translationScale: 120,
+    });
+  });
+
+  it("reorders the translation providers and persists the order", async () => {
+    renderSettings();
+    await user.click(screen.getByRole("button", { name: "Letras" }));
+
+    const providers = () =>
+      screen.getAllByTestId("lyric-provider").map((item) => item.textContent?.trim());
+    expect(providers()).toEqual(["Unison", "Google Translate", "Google Dictionary"]);
+    expect(screen.getByRole("button", { name: "Subir Unison" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Bajar Google Dictionary" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Bajar Unison" }));
+    expect(providers()).toEqual(["Google Translate", "Unison", "Google Dictionary"]);
+    expect(
+      JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string).providers,
+    ).toEqual(["google", "unison", "chrome"]);
+
+    await user.click(screen.getByRole("button", { name: "Subir Google Dictionary" }));
+    expect(providers()).toEqual(["Google Translate", "Google Dictionary", "Unison"]);
+    expect(
+      JSON.parse(window.localStorage.getItem(LYRIC_PREFS_STORAGE_KEY) as string).providers,
+    ).toEqual(["google", "chrome", "unison"]);
+  });
+
   it("moves pronunciation and translation into Letras and leaves the offset for the playing track", async () => {
     renderSettings();
     await user.click(screen.getByRole("button", { name: "Letras" }));
