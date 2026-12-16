@@ -91,7 +91,8 @@ export const api = {
   lyrics: (trackId: string, refresh = false) => as<Lyrics>(App.Lyrics(trackId, refresh)),
   importLyricsFile: (trackId: string) => as<Lyrics>(App.ImportLyricsFile(trackId)),
   annotateTrack: (trackId: string) => as<AnnotateOutcome>(App.AnnotateTrack(trackId)),
-  translateLyrics: (trackId: string) => as<LineTranslation>(App.TranslateLyrics(trackId)),
+  translateLyrics: (trackId: string, target = "es", providers: string[] | null = null) =>
+    as<LineTranslation>(App.TranslateLyrics(trackId, target, providers)),
 
   history: (limit = 30) => as<HistoryEntry[]>(App.History(limit)),
 
