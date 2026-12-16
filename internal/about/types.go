@@ -45,12 +45,15 @@ type Section struct {
 // what gets cached: an empty Material (no Primary.Kind) means the lookup ran and
 // found nothing.
 type Material struct {
-	TrackID   string   `json:"trackId"`
-	FetchedAt int64    `json:"fetchedAt"`
-	Primary   Article  `json:"primary"`
-	Artist    *Article `json:"artist,omitempty"`
-	Facts     []Fact   `json:"facts"`
-	Sources   []Source `json:"sources"`
+	TrackID   string  `json:"trackId"`
+	FetchedAt int64   `json:"fetchedAt"`
+	Primary   Article `json:"primary"`
+	// Extra is another language's article for the same song, added when the
+	// primary is thin: it only travels to the prompt, never to the panel.
+	Extra   []Article `json:"extra,omitempty"`
+	Artist  *Article  `json:"artist,omitempty"`
+	Facts   []Fact    `json:"facts"`
+	Sources []Source  `json:"sources"`
 }
 
 // Generation is what the AI wrote from the material.

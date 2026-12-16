@@ -73,7 +73,11 @@ cae al del album y al del artista si no existe. Un candidato solo cuenta si el
 titulo normalizado coincide y la descripcion o el arranque mencionan al artista,
 asi que una cancion homonima de otro no se acepta. Del articulo aceptado se
 guardan la entradilla y los apartados utiles (composicion, letra, historia,
-recepcion, legado...), que es donde suele estar la historia.
+recepcion, legado...), que es donde suele estar la historia. Si el articulo
+aceptado es flaco (sin apartados utiles y con una entradilla de menos de 600
+caracteres), se busca el tema en ingles y se le pasa solo al modelo como
+contexto: la entradilla que ve el usuario sigue siendo la del idioma elegido y
+las dos se acreditan como fuente.
 
 El `wikibase_item` de la entradilla abre los hechos de Wikidata (ano, genero,
 sello, compositor, letrista, productor, album) y se muestran como chips. Todo

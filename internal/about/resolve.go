@@ -52,6 +52,9 @@ func (s *Service) resolve(ctx context.Context, track domain.Track) (Material, er
 		return material, nil
 	}
 	material.Primary = primary
+	if extra := s.richerArticle(ctx, primary, title, artist, album); extra != nil {
+		material.Extra = []Article{*extra}
+	}
 
 	if artist != "" && primary.Kind != "artist" {
 		if article, ok := s.findArtistPage(ctx, artist, primary.Lang); ok {
@@ -62,6 +65,11 @@ func (s *Service) resolve(ctx context.Context, track domain.Track) (Material, er
 	sources := []Source{sourceOf(material.Primary)}
 	if material.Artist != nil {
 		if other := sourceOf(*material.Artist); other.ID != sources[0].ID {
+			sources = append(sources, other)
+		}
+	}
+	for _, extra := range material.Extra {
+		if other := sourceOf(extra); !hasSource(sources, other.ID) {
 			sources = append(sources, other)
 		}
 	}
@@ -267,6 +275,43 @@ func (s *Service) findArtistPage(ctx context.Context, artist, preferLang string)
 		}
 	}
 	return Article{}, false
+}
+
+// richerArticle looks for the same song in English when the accepted article is
+// thin: a lead with no useful sections cannot feed the blocks, and the English
+// article usually carries the authorship and the meaning. The primary stays as
+// it is (it is what the panel shows without a key); the English one only
+// travels to the prompt.
+func (s *Service) richerArticle(ctx context.Context, primary Article, title, artist, album string) *Article {
+	if primary.Lang == "en" || !thin(primary) {
+		return nil
+	}
+	var candidate Article
+	var found bool
+	if primary.Kind == "album" && album != "" {
+		candidate, found, _ = s.findAlbum(ctx, "en", album, artist)
+	} else {
+		candidate, found, _ = s.findSong(ctx, "en", title, artist)
+	}
+	if !found || candidate.Kind != primary.Kind || thin(candidate) {
+		return nil
+	}
+	return &candidate
+}
+
+// thin reports whether an article carries too little to write from: no picked
+// body and a lead shorter than a paragraph.
+func thin(a Article) bool {
+	return len(a.Body) == 0 && utf8.RuneCountInString(a.Extract) < 600
+}
+
+func hasSource(sources []Source, id string) bool {
+	for _, source := range sources {
+		if source.ID == id {
+			return true
+		}
+	}
+	return false
 }
 
 // articleFrom builds the Article and, for the artist or album fallbacks, still

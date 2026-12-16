@@ -129,9 +129,15 @@ func (s *site) handler() http.HandlerFunc {
 	}
 }
 
-// extractFor is the plain-text article body the Sections endpoint returns.
+// extractFor is the plain-text article body the Sections endpoint returns. The
+// thin Spanish fixture has no useful section, which is what sends the service
+// looking for the English article.
 func extractFor(title string) string {
-	body := "Lead de la pagina.\n\n== Historia ==\n" +
+	heading := "Historia"
+	if title == "Thin Song (canción)" {
+		heading = "Referencias"
+	}
+	body := "Lead de la pagina.\n\n== " + heading + " ==\n" +
 		strings.Repeat("Texto de historia sobre la cancion. ", 20) +
 		"\n\n== Referencias ==\nUna lista.\n"
 	encoded, _ := json.Marshal(map[string]any{
@@ -434,5 +440,36 @@ func TestTrackSkipsTheModelWhenTheSuiteDisablesIt(t *testing.T) {
 	}
 	if !res.NeedsSetup || res.Generated {
 		t.Fatalf("needsSetup = %v, generated = %v", res.NeedsSetup, res.Generated)
+	}
+}
+
+// A short Spanish article (the common case on es.wikipedia) leaves the model
+// nothing to write from, so the service also fetches the English article for
+// the prompt. The panel keeps showing the Spanish lead.
+func TestTrackBringsTheEnglishArticleWhenTheSpanishOneIsThin(t *testing.T) {
+	env := newAboutEnv(t, validAboutReply, true)
+	track := env.seed(t, "Thin Song", "The Band", "")
+	res := env.svc.Track(context.Background(), track, false)
+
+	if res.Primary.Lang != "es" {
+		t.Fatalf("primary lang = %q, want es: the panel speaks Spanish", res.Primary.Lang)
+	}
+	if len(res.Primary.Body) != 0 {
+		t.Fatalf("the thin fixture should carry no body: %+v", res.Primary.Body)
+	}
+	if !strings.Contains(env.chat.lastUser, "single by The Band") {
+		t.Fatal("the English context did not reach the prompt")
+	}
+	if !strings.Contains(env.chat.lastUser, `"id":"wiki-en"`) {
+		t.Fatalf("the English article is missing from the prompt: %s", env.chat.lastUser)
+	}
+	var credited bool
+	for _, source := range res.Sources {
+		if source.ID == "wiki-en" {
+			credited = true
+		}
+	}
+	if !credited {
+		t.Fatalf("sources = %+v, want the English article credited", res.Sources)
 	}
 }

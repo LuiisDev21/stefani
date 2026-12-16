@@ -87,8 +87,19 @@ func promptArticleFrom(a Article) promptArticle {
 // knowledge, no artist trivia from the model's own memory.
 func userPrompt(track domain.Track, material Material) string {
 	articles := []promptArticle{promptArticleFrom(material.Primary)}
-	if material.Artist != nil && material.Artist.SourceID != material.Primary.SourceID {
-		articles = append(articles, promptArticleFrom(*material.Artist))
+	seen := map[string]bool{material.Primary.SourceID: true}
+	add := func(article Article) {
+		if article.SourceID == "" || seen[article.SourceID] {
+			return
+		}
+		seen[article.SourceID] = true
+		articles = append(articles, promptArticleFrom(article))
+	}
+	for _, extra := range material.Extra {
+		add(extra)
+	}
+	if material.Artist != nil {
+		add(*material.Artist)
 	}
 	payload := promptInput{
 		Track:    promptTrack{Title: track.Title, Artist: track.Artist, Album: track.Album},
