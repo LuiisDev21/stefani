@@ -4,11 +4,12 @@
 
 | Capa | Comando | Resultado |
 |---|---|---|
-| Go (dominio, storage, proveedores, letras, IA, demo, medios, app) | `go test ./internal/... -count=1` | **115 pruebas, 8 paquetes, todas pasan** |
+| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **240 pruebas pasan, 12 paquetes** (233 de nivel superior + 7 subtests; 3 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (raiz) | `go test . -count=1` | **1 prueba, main package** (flags del login) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **32 pruebas, 3 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **133 pruebas, 14 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
-| E2E | `pnpm exec playwright test` | **7 pruebas, todas pasan** contra el build `server` real |
+| E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
 | Humo nativo (Windows) | script `stefani-native-smoke.ps1` | ventana "STEFANI" abierta, DB y WAV creados, cierre limpio (exit 0) y geometria persistida en `config.json` |
 
@@ -16,10 +17,13 @@
 
 ### Go
 
-- **storage**: migraciones aplicadas una sola vez, claves foraneas activas, upsert
+- **storage**: migraciones aplicadas una sola vez, claves foraneas activas, esquema
+  `user_version` = 5, upsert
   de pistas, orden y reubicacion de playlists, borrado en cascada, acumulacion de
   progreso, vocabulario unico por palabra, `SaveLyrics` conserva anotaciones de
   versos sin cambios y descarta las de versos modificados.
+- **storage (traducciones)**: `SaveTranslations` hace round-trip, upsert por
+  `(line_id, target)` y borra en cascada al eliminar la pista.
 - **demo**: tiempos monotonos por palabra, WAV valido (RIFF, mono, 44100),
   `Ensure` idempotente y **regresion**: una anotacion generada por el usuario
   sobrevive a un segundo arranque. Ademas, un invariante: unir los tiempos de
@@ -33,6 +37,18 @@
 - **music (yt-dlp)**: deteccion ausente, URL valida y cache (una sola invocacion),
   identificadores invalidos sin ejecutar el binario, host no permitido, rechazo
   de `http`, error con detalle saneado (sin URLs) y expiracion de la cache.
+- **music (InnerTube visionOS)**: `Player` elige Opus 251 sobre AAC 140/139,
+  cae a AAC si falta Opus, rechaza hosts ajenos a `googlevideo.com`, reporta
+  video no reproducible, cachea `visitorData` 24 h y rechaza un videoID
+  invalido. En `YtDlp.Resolve` la ruta InnerTube va antes de `yt-dlp`, cae a
+  `yt-dlp` si el player falla, funciona sin binario cuando el player responde,
+  reporta la falta de ambos, pasa el archivo de cookies `0600` solo a la ruta
+  `yt-dlp`, lo borra aunque falle y lo omite si no hay sesion. `Playable()`
+  exige binario o ruta InnerTube.
+- **translator**: Unison traduce el lote y Google cubre lo que falta; `gtx` cae
+  a `dict-chrome-ex` cuando responde con limite; error si Google no puede
+  dividir el lote en el numero de lineas pedido; entrada vacia no llama a la
+  red.
 - **music (metadatos)**: la segunda columna de YouTube ("Song", "Episode",
   "267K plays") no se toma como artista; los bullets separan artista y album.
 - **lyrics**: una busqueda sin candidatos devuelve "sin letra" y nunca un
@@ -44,6 +60,21 @@
   sin tilde y contracciones con apostrofo.
 - **app**: una letra sin anotaciones recibe IPA local sin clave, una linea
   desconocida no se inventa y una anotacion de IA siempre tiene prioridad.
+- **app (traduccion)**: `TranslateLyrics` cachea una respuesta completa,
+  responde "No hay letra que traducir." sin tocar la red, no guarda una respuesta
+  parcial (se reintenta en la siguiente apertura) y avisa si no hay traductor.
+- **app (ajustes portatiles)**: exportar omite la clave de API, el ClientID y la
+  ventana; importar aplica preferencias portatiles y conserva la clave guardada;
+  un documento con `app` o `version` incorrectos se rechaza sin cambiar ajustes.
+- **app (cuenta)**: `AccountDTO.Expired` refleja `ytaccount.ErrRevoked` y el
+  estado bloqueado se distingue del conectado.
+- **ytaccount**: `authHeader` manda todos los hashes SAPISID disponibles y
+  funciona con solo la variante de primera parte; `NetscapeCookies` serializa el
+  jar y devuelve vacio sin cookies; un HTTP 401 de InnerTube se reporta como
+  `ErrRevoked`.
+- **raiz (main)**: `loginBrowserArgs` incluye `DeviceBoundSessions` y
+  `EnableBoundSessionCredentials` para la ventana de login, mientras
+  `webviewArgs` de la ventana principal no cambia.
 - **music**: parseo de metadatos de InnerTube, refresco de credenciales una sola
   vez, `parseClock`, importacion de archivos no soportados, catalogo sin
   `Playable`.
@@ -87,7 +118,31 @@
 - **format**: tiempos, duracion de estudio, fechas relativas, clamp.
 - **LyricLine**: cada palabra se renderiza una sola vez (sin duplicar el texto del
   karaoke), IPA/aproximacion/traduccion solo en el verso activo, toggles, click y
-  teclado sobre palabras, seek al pulsar el verso.
+  teclado sobre palabras, seek al pulsar el verso. Cubre ademas el respaldo de
+  `translation` cuando la anotacion de IA no trae traduccion, el gradiente suave
+  con `wordSweep`, el glow con `wordGlow`, la escala 0,95 -> 1 de la linea
+  activa y la escalera de blur/opacidad por distancia.
+- **timeline**: `wordSweep` (bordes -20 y 140, palabra de duracion cero sin NaN) y
+  `wordGlow` (lleno mientras se canta y decaimiento en `max(1.2x, 1200 ms)`).
+- **theme**: normalizacion de ids y acentos hex, `applyTheme` sobre las
+  propiedades CSS, contraste de `inkOn`, extraccion de acento desde pixeles,
+  rechazo de pixeles neutros y persistencia/lectura tolerante a fallos.
+- **themeStore**: aplica el tema almacenado, cambia de preset, alterna acento del
+  tema o de portada y descarta respuestas viejas de `dominantAccent`.
+- **lyricPrefs**: rango 90-130 % en pasos de 5, defaults con
+  `prefers-reduced-motion`, parseo tolerante de JSON invalido o parcial,
+  persistencia y actualizacion compartida entre consumidores.
+- **SettingsView**: arranca en Cuenta y marca `aria-current`; el buscador filtra
+  secciones por titulo o sinonimo; cambiar de pestana muestra la seccion;
+  `playable` se refleja en la seccion de musica; la seccion Letras persiste sus
+  controles; Apariencia cambia tokens y modo de acento; exportar descarga
+  `stefani-ajustes.json`; importar recarga ajustes y reporta exito o error,
+  deshabilitando los botones mientras trabaja.
+- **catalog**: `filterSections` devuelve todo con consulta vacia, encuentra por
+  titulo o termino ignorando mayusculas, conserva el orden y devuelve vacio si
+  no hay coincidencia.
+- **AboutView y demas**: sin cambios de contrato; siguen pasando junto al resto
+  de la suite.
 
 ### E2E (Playwright)
 
@@ -97,12 +152,14 @@ Contra `go run -tags server,production .`, con `STEFANI_HOME` y
 1. carga la biblioteca de demostracion desde el servicio Go y no registra errores
    de consola (la suite corre con `STEFANI_DISABLE_ONLINE=1`: determinista y sin
    red);
-2. navega las siete secciones y mantiene `aria-current`;
+2. navega todas las secciones y mantiene `aria-current` en la activa;
 3. muestra letra con tiempos por palabra, IPA, aproximacion y traduccion;
-4. crea una playlist que sobrevive a un `reload`;
-5. sin clave de IA pide configuracion y lleva a Ajustes en vez de fallar;
-6. rechaza un endpoint `http` remoto antes de guardar;
-7. filtra la biblioteca desde la busqueda.
+4. mantiene el ecualizador y su preset tras un `reload` (navegando por secciones
+   de Ajustes);
+5. crea una playlist que sobrevive a un `reload`;
+6. sin clave de IA pide configuracion y lleva a Ajustes en vez de fallar;
+7. rechaza un endpoint `http` remoto antes de guardar;
+8. busca desde la barra y abre los resultados debajo.
 
 ## Verificaciones manuales con servicios reales
 

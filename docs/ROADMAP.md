@@ -18,13 +18,17 @@
 
 ## Siguiente
 
-- [ ] Revisar la ventana nativa en Linux y macOS con runners reales
-- [ ] Notarizar la app de macOS (requiere cuenta de Apple; el instalador de
-      Windows y el MSIX ya van firmados)
-- [ ] Soporte TTML para letras que ya lo incluyen
-- [ ] Alineacion forzada de audio para letras sin tiempos por palabra (Whisper
-      local u otro metodo autorizado), marcada como estimada en la UI
-- [ ] Perfil ligero/movil con el mismo `main.go` (Wails 3 lo permite)
+- [ ] Segunda fuente de letras (Unison) como proveedor con orden, on/off y pin
+      por canción.
+- [ ] Llavero de sesión propio en el Credential Manager/Keychain con rotación
+      de cookies y login en macOS/Linux.
+- [ ] Auto-cierre de la ventana de login al aterrizar en `music.youtube.com`
+      (requiere hook de navegación de Wails).
+- [ ] HLS para redes donde `VISIONOS` queda limitado a 1 MiB.
+- [ ] Solver de `n`/`sig` embebido con QuickJS/goja y EJS.
+- [ ] Tienda de temas instalables desde archivo o URL.
+- [ ] Paleta de comandos (Ctrl+K).
+- [ ] Letter wave y scroll con easing escalonado.
 
 ## Ideas registradas, fuera de alcance
 
@@ -53,6 +57,21 @@ reutilizar contenido sin licencia queda descartada por diseno.
   original de la fuente con su enlace.
 - Cuenta de Google en una ventana del propio proceso: la sesion vive en el
   perfil del WebView y se lee de una copia del almacen de cookies.
+- Pipeline de audio con InnerTube `VISIONOS` como ruta rápida (URLs de
+  `googlevideo.com` sin cifra ni PO token) y `yt-dlp` como respaldo con la
+  sesión pasada en archivo temporal `0600`.
+- Sesión de YouTube endurecida: flags `DeviceBoundSessions` y
+  `EnableBoundSessionCredentials` en el WebView2, hashes SAPISID/1P/3P completos
+  y sesión revocada reportada como `Expired` con aviso en Ajustes.
+- Traducción automática de letras sin proveedor de IA: cascada Unison, Google
+  `gtx` y `dict-chrome-ex`, caché por `line_id` en `line_translations` (esquema
+  5) y fallback de la traducción de IA.
+- Karaoke con barrido suave, glow con decaimiento, escala de la línea activa y
+  escalera de blur/opacidad, más preferencias de tamaño, brillo y animación
+  respetando `prefers-reduced-motion`.
+- Ajustes con navegación por secciones y buscador, sección Letras, temas por
+  tokens (`stefani` y `papel`) con acento derivado de la portada y
+  exportación/importación portátil de ajustes sin secretos.
 - Releases para Windows, Linux y macOS con instalador NSIS, portable y
   actualizador que verifica el hash publicado antes de instalar.
 - Paquete MSIX para la Microsoft Store construido y firmado en CI, con la misma

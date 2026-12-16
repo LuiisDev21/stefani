@@ -274,3 +274,77 @@ TheAudioDB (licencia opaca) y MusicBrainz (estaba caido; queda como opcional).
 fuente de un dato. Las noticias recientes no entran, porque las wikis son
 enciclopedicas; para eso haria falta una fuente nueva. Atribucion visible:
 Wikipedia CC BY-SA 4.0 y Wikidata CC0 junto a cada fuente.
+
+## ADR-023: audio por InnerTube visionOS antes de yt-dlp
+
+**Contexto**: resolver cada canción arrancando `yt-dlp` cuesta entre uno y dos
+segundos en frío y obliga a depender del binario. El cliente InnerTube `VISIONOS`
+sirve URLs progresivas de audio sin cifra `n`/`sig` ni PO token, así que una
+petición HTTP puede resolver lo mismo. La idea y el protocolo público se
+estudiaron en `ytm-rs` (Rust, GPL-3.0) sin copiar código.
+
+**Decisión**: añadir `music.Player` como ruta rápida dentro de `YtDlp.Resolve`:
+`POST youtubei/v1/player` con los headers 101 / 1.02, `visitorData` cacheado 24
+horas y selección de `itag` 251, 140 o 139. La URL se valida contra
+`googlevideo.com` y se cachea con la expiración existente. Si el cliente falla,
+el video no es reproducible o no hay formato, `Resolve` cae a `yt-dlp`. El
+fallback recibe la sesión iniciada mediante `SetCookieSource` /
+`NetscapeCookies` en un archivo temporal `0600` que solo se pasa con `--cookies`
+a `yt-dlp` y se borra siempre al terminar. `YtDlp.Playable()` y
+`OnlineDTO.Playable` reflejan que la ruta rápida puede reproducir aunque falte
+el binario.
+
+**Consecuencia**: la reproducción en línea arranca en una sola petición y
+funciona sin `yt-dlp` mientras el cliente `VISIONOS` siga respondiendo; el
+binario y la sesión quedan como red de seguridad. Es un protocolo no oficial que
+puede cambiar o exigir PO token, y los tests con `httptest` fijan el contrato
+para detectarlo. No se reutilizó código GPL de `ytm-rs`.
+
+## ADR-024: traducción de letras sin proveedor de IA con Unison y Google
+
+**Contexto**: el chip de traducción del panel dependía de configurar una clave
+de IA y gastaba cuota; sin proveedor la letra se quedaba sin traducir. Unison
+ofrece una traducción por lotes sin clave y Google Translate tiene su endpoint
+`translate_a/single` sin clave (no oficial). La caché debía sobrevivir a la
+reapertura sin mezclar versos editados con traducciones viejas.
+
+**Decisión**: crear `internal/translator` con cascada Unison
+(`/translate`), Google `client=gtx` y respaldo `dict-chrome-ex`. El cliente
+deduplica líneas, trocea la respuesta de Google por el separador del lote y
+falla si no puede dividirla en el número exacto de líneas pedido. La migración
+`0005_line_translations.sql` crea `line_translations` con PK `(line_id, target)`
+y FK en cascada a `tracks`; `DB.SaveTranslations` guarda solo respuestas
+completas y `App.TranslateLyrics(trackID)` reintenta las pendientes. En la UI,
+`translation` es respaldo de `annotation.translation`, `StudyPanel` consulta
+solo con la traducción visible y sin anotaciones de IA, y se muestra
+«Traducción automática» o el aviso del DTO.
+
+**Consecuencia**: hay traducción sin clave ni tokens, y nunca pisa la de un
+modelo. Como los `line_id` derivan del contenido, editar un verso deja la
+traducción vieja huérfana hasta que se borre la pista. Los endpoints sin clave
+pueden limitar o cambiar y la traducción es más plana; la privacidad queda
+explícita: mostrar esa traducción envía las líneas a Unison y Google.
+
+## ADR-025: ajustes con temas por tokens, acento de portada y exportación portátil
+
+**Contexto**: el tema oscuro estaba fijado en CSS y ajustar preferencias
+obligaba a recorrer una pantalla larga sin búsqueda. Tampoco había forma de
+llevar preferencias a otro equipo sin copiar configuraciones a mano, ni de
+hacerlo sin arrastrar la clave de API y la geometría de ventana.
+
+**Decisión**: convertir los temas en presets de tokens CSS (`stefani` y `papel`)
+aplicados por `applyTheme` desde `themeStore`, con acento del tema o calculado
+de la portada con `dominantAccent` sobre un canvas de 16 x 16. Ajustes pasa a
+un catálogo (`SETTINGS_SECTIONS`, `filterSections`) con búsqueda, secciones
+Cuenta, Proveedor de IA, Música en línea, Letras, Apariencia y Acerca de y
+`aria-current` en la activa. Las preferencias de letra (tamaño 90 % a 130 %,
+brillo y animación, con `prefers-reduced-motion` por defecto) viven en
+localStorage `stefani.lyrics` porque son de cada equipo. `ExportSettings` e
+`ImportSettings` mueven `{app:"stefani-settings", version:1, llm, features,
+accent}` en `stefani-ajustes.json`; el documento excluye la clave de API, el
+ClientID y la ventana, la importación ignora campos desconocidos y no toca la
+clave guardada.
+
+**Consecuencia**: cambiar de tema o de acento no requiere tocar componentes y
+la configuración portátil no filtra secretos ni estado de la máquina. La tienda
+de temas instalables y la paleta de comandos quedan fuera de este alcance.

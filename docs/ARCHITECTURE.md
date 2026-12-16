@@ -7,16 +7,18 @@ React 19 (frontend/src)
    │  bindings generados (frontend/bindings)
    ▼
 internal/app  ── servicio Wails (DTOs, validacion de entrada, eventos)
-   ├── internal/music      proveedores de catalogo e importacion
+   ├── internal/music      proveedores de catálogo, InnerTube visionOS y yt-dlp
    ├── internal/lyrics     parseo LRC, LRCLIB, cache
-   ├── internal/phonetics  prompts, validacion estricta, cache
-   ├── internal/about      Wikipedia y Wikidata para "Acerca de esta cancion"
+   ├── internal/phonetics  prompts, validación estricta, cache
+   ├── internal/translator traducción automática de letras sin proveedor de IA
+   ├── internal/about      Wikipedia y Wikidata para "Acerca de esta canción"
    ├── internal/ai         cliente OpenAI-compatible (timeout, retry, JSON)
-   ├── internal/demo       fixture de tests: catalogo generado
+   ├── internal/demo       fixture de tests: catálogo generado
    ├── internal/storage    SQLite, migraciones, repositorios
    ├── internal/config     ajustes tipados en JSON
-   ├── internal/secret     almacen de credenciales del SO
-   ├── internal/media      sintesis WAV y servidor loopback con Range
+   ├── internal/secret     almacén de credenciales del SO
+   ├── internal/media      síntesis WAV y servidor loopback con Range
+   ├── internal/ytaccount  sesión de Google en el perfil WebView2
    └── internal/domain     tipos compartidos, sin dependencias
 ```
 
@@ -47,7 +49,7 @@ derivan todo del mismo valor, lo que elimina la deriva entre paneles.
 
 SQLite con migraciones embebidas y versionadas (`PRAGMA user_version`). Cada
 migracion corre en su propia transaccion; una migracion fallida deja la base en el
-ultimo paso completo.
+ultimo paso completo. El esquema actual es `user_version` = 5.
 
 - `tracks` guarda la ruta del audio local (`audio_path`) para los proveedores que
   lo tienen; el resto son entradas de catalogo.
@@ -57,6 +59,10 @@ ultimo paso completo.
   cambiaron.
 - `phonetic_annotations` tiene un indice unico por `(line_id, accent)`; la clave
   de cache incluye version de motor, modelo, prompt y formato de salida.
+- `line_translations` guarda la traducción automática de cada verso con clave
+  primaria `(line_id, target)` y `ON DELETE CASCADE` hacia `tracks`. Como el
+  `line_id` deriva del contenido, un verso editado recibe otro id y no hereda la
+  traducción vieja. La migración `0005_line_translations.sql` la incorpora.
 - `playback_history`, `settings` y `track_offsets` completan el estado local; el
   ultimo guarda el desfase manual de la letra por cancion, que se aplica encima
   del que declare el `.lrc`.
@@ -100,6 +106,102 @@ resumen en cache sin llamar al modelo: la UI pinta la entradilla, los chips y
 las fuentes de una. Si hay proveedor y el resumen no esta en cache, `AboutTrack`
 lo genera y completa los bloques; un resultado disponible, sin resumen, sin
 aviso y sin `needsSetup` es la senal de "pendiente" que usa la UI.
+
+## Pipeline de audio
+
+`music.YtDlp.Resolve` intenta primero la ruta rápida de `music.Player`: un
+cliente InnerTube `VISIONOS` que hace `POST youtubei/v1/player` con los headers
+`X-YouTube-Client-Name: 101` y `X-YouTube-Client-Version: 1.02`, y `visitorData`
+obtenido de la portada de YouTube y cacheado 24 horas. De `adaptiveFormats` elige
+el primer `itag` en orden 251 (Opus), 140 (AAC-LC) y 139 (HE-AAC) que traiga una
+URL `https` de `googlevideo.com`; esa URL llega sin cifra `n`/`sig` y sin PO
+token. Si `playabilityStatus` no es `OK`, no hay formato o la URL no valida,
+`Resolve` cae a `yt-dlp` como hasta ahora y conserva la caché y la expiración por
+`videoID` (hasta `expire - 90 s`, o 4 h si la URL no lo declara).
+
+El fallback usa la sesión iniciada en el perfil WebView2: `SetCookieSource` entrega
+`NetscapeCookies()` y `YtDlp.Resolve` la escribe en un archivo temporal `0600`
+que pasa con `--cookies` solo a la ruta de `yt-dlp` y borra al terminar, tanto si
+la herramienta responde como si falla. `YtDlp.Playable()` es verdadero si existe
+el binario o la ruta InnerTube está configurada, y `OnlineDTO.Playable` lleva ese
+estado a la UI de Ajustes (`playable`).
+
+## Sesión de YouTube
+
+`main.go` aplica `loginDisabledFeatures()` (`DeviceBoundSessions` y
+`EnableBoundSessionCredentials`) en `application.Options.WindowsOptions.DisabledFeatures`.
+Wails 3.1 comparte un solo entorno WebView2 y no tiene argumentos por ventana, así
+que los flags son globales al entorno; sin ellos Google ata el inicio de sesión a
+una clave del navegador (`__Secure-1PSIDRTS`) y la sesión copiada muere en horas.
+
+`ytaccount.authHeader()` construye el header `Authorization` como el cliente web:
+`SAPISIDHASH` con `SAPISID`, `SAPISID1PHASH` con `__Secure-1PAPISID` y
+`SAPISID3PHASH` con `__Secure-3PAPISID`, según las cookies presentes; basta una
+sola variante de primera parte para autenticar. Un HTTP 401 de InnerTube se
+traduce a `ytaccount.ErrRevoked`, que `internal/app` convierte en
+`AccountDTO.Expired` y Ajustes muestra con el aviso «La sesión caducó».
+
+## Traducción de letras sin IA
+
+`internal/translator.Client` traduce lotes de líneas sin clave ni proveedor de IA:
+primero `POST https://unison.betterlyrics.org/translate`, y para lo que falte o
+falle el endpoint sin clave de Google `translate_a/single` con `client=gtx` y,
+como respaldo ante límites, el endpoint `translate_a/single` de
+`clients5.google.com` con `client=dict-chrome-ex`. Antes
+de enviar deduplica líneas vacías o repetidas; al recibir la respuesta de Google
+la trocea por el separador del lote (o por `;` o saltos de línea) y falla si no
+puede dividirla en el número exacto de líneas pedido, para no mostrar una línea
+equivocada.
+
+`App.TranslateLyrics(trackID)` lee primero `line_translations`, pide solo los ids
+sin traducir y guarda con `DB.SaveTranslations` únicamente las respuestas
+completas; si falta alguna línea no la cachea y la próxima apertura vuelve a
+reintentar las pendientes, aunque pinta lo que sí llegó. `DB.Translations`
+devuelve el mapa por `line_id` y `target`.
+
+En el frontend `api.translateLyrics(trackID)` llama al binding. `LyricLine` recibe
+`translation` como respaldo cuando `annotation.translation` no existe (la IA
+siempre tiene prioridad), `LyricsView` pasa el mapa `translations` y `StudyPanel`
+consulta solo si `showTranslation` está activo y no hay anotaciones generadas por
+IA. La UI muestra «Traducción automática» o el aviso que traiga el DTO. Privacidad:
+cuando esa traducción se muestra, las líneas de la letra viajan a Unison y a
+Google; no se envía nada si la traducción está oculta o si ya hay anotación de IA.
+
+## Karaoke y preferencias de letra
+
+`frontend/src/lib/timeline.ts` expone dos helpers puros: `wordSweep` (progreso del
+barrido de color por palabra, acotado a -20..140) y `wordGlow` (brillo que empieza
+lleno mientras se canta la palabra y decae a cero durante `max(1.2 x duración,
+1200 ms)`). `LyricLine` pinta el gradiente con un borde suave de 10 puntos, aplica
+el glow y escala la línea activa de 0,95 a 1 en 166 ms; por distancia a la línea
+activa usa una escalera de blur y opacidad: distancia 1 lleva blur 0.7 px y 70 % de
+opacidad, distancia 2 lleva 1.5 px y 45 %, y más de 2 queda al 35 % sin blur.
+
+Las preferencias viven en `frontend/src/lib/lyricPrefs.ts` con localStorage
+`stefani.lyrics`: tamaño de letra de 90 % a 130 % en pasos de 5, brillo y
+animación. Por defecto brillo y animación respetan `prefers-reduced-motion` del
+sistema y se editan en la sección Letras de Ajustes.
+
+## Ajustes, temas y exportación portátil
+
+Ajustes usa `frontend/src/features/settings/catalog.ts` (`SETTINGS_SECTIONS` y
+`filterSections`) para navegar con buscador por Cuenta, Proveedor de IA, Música en
+línea (con `AudioPanel`), Letras, Apariencia y Acerca de, marcando la sección
+activa con `aria-current="page"`.
+
+Los temas son conjuntos completos de tokens CSS en `frontend/src/lib/theme.ts`:
+presets `stefani` y `papel`; `applyTheme` escribe las propiedades en la raíz del
+documento y `dominantAccent` toma un acento dominante de la portada dibujándola en
+un canvas de 16 x 16, con `themeStore` como estado. El modo de acento puede ser
+del tema o de la portada.
+
+El backend expone `ExportSettings` e `ImportSettings` en
+`internal/app/settings_export.go`. El documento es
+`{app:"stefani-settings", version:1, llm, features, accent}`; nunca incluye la
+clave de API, el ClientID ni la geometría de ventana. Al importar se ignoran los
+campos desconocidos y la clave guardada en el almacén del sistema queda intacta.
+En la sección Acerca de, exportar descarga `stefani-ajustes.json` e importar lee un
+archivo JSON.
 
 ## Contratos del servicio
 

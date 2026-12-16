@@ -55,11 +55,12 @@ sobrescribe en el siguiente arranque (hay una prueba de regresion para eso).
 - Cliente InnerTube publico (`WEB_REMIX`), la misma superficie que usa el sitio
   web. La clave de API se descubre en el HTML de `music.youtube.com` y se
   refresca una vez si el servicio la rechaza.
-- Operaciones: busqueda (`/youtubei/v1/search`) y lectura de playlists publicas
+- Operaciones: búsqueda (`/youtubei/v1/search`) y lectura de playlists públicas
   (`/youtubei/v1/browse` con `browseId=VL...`).
 - **No** extrae audio, **no** usa cookies ni cuenta, **no** evade restricciones y
-  **no** promete reproduccion: los resultados se marcan `Playable=false` y se
-  abren en la pagina oficial.
+  **no** promete reproducción: los resultados se marcan `Playable=false` y se
+  abren en la página oficial. La reproducción en línea se resuelve aparte, en la
+  sección siguiente.
 - Detras de un flag (`features.youtubeMusic`). Si falla, la busqueda local sigue
   funcionando y se registra un aviso.
 
@@ -88,27 +89,101 @@ sobrescribe en el siguiente arranque (hay una prueba de regresion para eso).
 | Playlist privada o regional | cero resultados + aviso |
 | Cambio de contrato de YouTube | el proveedor queda no disponible y se registra; no bloquea la app |
 
-## Reproduccion en linea (YouTube Music)
+## Reproducción en línea (YouTube Music)
 
-`music.YtDlp` resuelve una URL de audio con la herramienta local `yt-dlp` y
-`media` la reenvia al reproductor con soporte de `Range`.
+`music.YtDlp` resuelve una URL de audio y `media` la reenvia al reproductor con
+soporte de `Range`. La ruta rápida es el cliente InnerTube `VISIONOS`
+(`music.Player`), que obtiene una URL `googlevideo.com` directa sin cifra `n`/`sig`
+ni PO token; `yt-dlp` queda como respaldo y recibe la sesión iniciada en un
+archivo temporal.
 
 | Aspecto | Comportamiento |
 |---|---|
-| Deteccion | `exec.LookPath("yt-dlp")` al arrancar; la version se muestra en Ajustes |
-| Resolucion | `yt-dlp -f bestaudio -g --no-playlist <music.youtube.com/watch?v=ID>`, timeout 25 s |
-| Validacion | solo `https`, host `*.googlevideo.com`, `videoID` con forma de 11 caracteres |
+| Ruta rápida | `music.Player`: `POST youtubei/v1/player`, cliente `VISIONOS`, headers 101 / 1.02 y `visitorData` cacheado 24 h |
+| Formatos | primer `itag` disponible en orden 251 (Opus), 140 (AAC-LC), 139 (HE-AAC) con URL `https` de `googlevideo.com` |
+| Detección | `exec.LookPath("yt-dlp")` y copia gestionada al arrancar; la versión se muestra en Ajustes |
+| Resolución de respaldo | `yt-dlp -f bestaudio -g --no-playlist <music.youtube.com/watch?v=ID>`, timeout 25 s |
+| Sesión en el respaldo | `SetCookieSource` entrega `NetscapeCookies()`; archivo temporal `0600` pasado con `--cookies` solo en la ruta `yt-dlp` y borrado garantizado al terminar |
+| Validación | solo `https`, host `*.googlevideo.com`, `videoID` con forma de 11 caracteres |
 | Cache | por `videoID` hasta `expire - 90 s` (o 4 h si la URL no lo declara) |
 | Entrega | proxy en Go con `Range`/`If-Range`; el frontend solo ve `/media/<id>` |
-| Caducidad | la URL caduca y esta atada a la IP; si falla, se vuelve a resolver |
-| Sin yt-dlp | la pista queda `playable: false` con explicacion; no hay error fatal |
+| Caducidad | la URL caduca y está atada a la IP; si falla, se vuelve a resolver |
+| Disponibilidad | `YtDlp.Playable()` es cierto si hay binario o ruta InnerTube; `OnlineDTO.Playable` alimenta la UI de Ajustes (`playable`) |
 | Flag | `features.youtubeMusic`, activo por defecto; `STEFANI_DISABLE_ONLINE=1` lo fuerza apagado (CI) |
 
 Capacidades reales con esta fuente: `play`, `seek`, `rate`, `abLoop` = true,
 porque el reloj es el propio `<audio>` y no un iframe.
 
 Riesgos asumidos: va contra los terminos de YouTube, puede romperse cuando
-cambie el servicio y el binario no se distribuye con la aplicacion.
+cambie el servicio y el binario no se distribuye con la aplicacion. Si el
+cliente `VISIONOS` deja de servir URLs sin cifra o sin PO token, el fallback a
+`yt-dlp` es automático.
+
+## Sesión de YouTube
+
+La sesión de Google vive en el perfil WebView2 de la app y `internal/ytaccount`
+la lee en copia para firmar las peticiones de cuenta y playlists. Para que la
+sesión sobreviva, `main.go` desactiva `DeviceBoundSessions` y
+`EnableBoundSessionCredentials` en `application.Options.WindowsOptions.DisabledFeatures`
+(Wails 3.1 comparte un solo entorno WebView2 y no tiene argumentos por ventana, así
+que los flags son globales al entorno).
+
+`authHeader()` envía `SAPISIDHASH` con `SAPISID`, `SAPISID1PHASH` con
+`__Secure-1PAPISID` y `SAPISID3PHASH` con `__Secure-3PAPISID`, según las cookies
+presentes; funciona también si solo está la variante de primera parte. Un HTTP 401
+de InnerTube se reporta como `ErrRevoked`, que se convierte en `AccountDTO.Expired`
+y en el aviso «La sesión caducó» de Ajustes.
+
+## Traducción automática de letras (sin IA)
+
+`internal/translator.Client` traduce las líneas de una letra sin clave ni
+proveedor de IA, en cascada:
+
+1. Unison (`POST https://unison.betterlyrics.org/translate`) traduce el lote
+   completo en una petición.
+2. Google `translate_a/single` sin clave con `client=gtx` cubre lo que Unison no
+   resolvió o dejó vacío.
+3. `dict-chrome-ex` sobre `translate_a/single` de `clients5.google.com` actúa
+   como respaldo si `gtx` responde con error o límite.
+
+Antes de enviar se deduplican líneas vacías y repetidas. La respuesta de Google
+llega en un lote que el cliente trocea por el separador original, por `;` o por
+saltos de línea; si no puede dividirlo en el número exacto de líneas pedido, es
+un error y no se inventa el emparejamiento.
+
+| Aspecto | Comportamiento |
+|---|---|
+| Clave | no requiere clave de API ni proveedor de IA configurado |
+| Caché | tabla `line_translations` con PK `(line_id, target)` y FK en cascada a `tracks` |
+| Escritura | `App.TranslateLyrics(trackID)` guarda solo respuestas completas; una parcial se pinta pero se reintenta en la próxima apertura |
+| Prioridad | nunca pisa la traducción generada por IA; se usa como fallback cuando falta `annotation.translation` |
+| UI | `StudyPanel` consulta solo con la traducción visible y sin anotaciones de IA; muestra «Traducción automática» o el aviso del DTO |
+| Privacidad | cuando esa traducción se muestra, las líneas de la letra viajan a Unison y a Google; si está oculta o hay anotación de IA, no se envía nada |
+
+Los endpoints de Google sin clave no son una API oficial: pueden limitar o cambiar
+y la traducción automática es más plana que la de un modelo. Por eso hay dos
+clientes de respaldo y la caché local.
+
+## Temas y ajustes
+
+- **Temas por tokens**: `frontend/src/lib/theme.ts` define los presets `stefani`
+  y `papel` como conjuntos completos de propiedades CSS; `applyTheme` las escribe
+  en la raíz del documento y `themeStore` conserva la selección (`stefani.theme`).
+- **Acento de portada**: `dominantAccent` dibuja la carátula en un canvas de
+  16 x 16, promedia los píxeles utilizables y deriva un color legible; el acento
+  puede ser el del tema o el de la portada (`stefani.accent`).
+- **Preferencias de letra**: `frontend/src/lib/lyricPrefs.ts` guarda en
+  `stefani.lyrics` tamaño (90 % a 130 %, pasos de 5), brillo y animación; los
+  valores por defecto de brillo y animación respetan `prefers-reduced-motion`.
+- **Ajustes con búsqueda**: `SETTINGS_SECTIONS` y `filterSections` en
+  `frontend/src/features/settings/catalog.ts` filtran Cuenta, Proveedor de IA,
+  Música en línea, Letras, Apariencia y Acerca de; la sección activa usa
+  `aria-current`.
+- **Exportar e importar**: `ExportSettings`/`ImportSettings` mueven
+  `{app:"stefani-settings", version:1, llm, features, accent}` en
+  `stefani-ajustes.json`. El documento no contiene la clave de API, el ClientID ni
+  la ventana; al importar se ignoran campos desconocidos y la clave guardada en el
+  almacén del sistema no se toca.
 
 ## Pronunciacion local (CMUdict)
 

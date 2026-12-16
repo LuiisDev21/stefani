@@ -33,16 +33,23 @@ macOS (Apple silicon) artifacts.
 - **Phonetic reading with no setup.** US IPA and a Spanish approximation for any
   lyric, generated locally from the CMU dictionary. No API key required.
 - **AI translation.** With a provider configured, the Generate button adds a
-  contextual translation and short notes on difficult sounds.
+  contextual translation and short notes on difficult sounds. Without one, a
+  keyless machine translation (Unison, then Google Translate) is shown as a
+  fallback and cached per lyric line.
 - **Playback speed.** 0.75x, 1x and 1.25x.
-- **YouTube Music.** Search and play the catalogue through `yt-dlp` with the same
-  lyrics panel. Unofficial integration, enabled by default, disabled by itself
-  when the tool is missing.
+- **YouTube Music.** Search and play the catalogue resolving audio through
+  InnerTube's visionOS client first and `yt-dlp` as fallback, with the same
+  lyrics panel. Unofficial integration, enabled by default.
 - **Library, favorites and playlists.** Local lists plus import of YouTube Music
   playlists from a connected Google account.
 - **Immersive mode.** Full-screen lyrics with the current line highlighted.
+  Word karaoke uses a soft sweep, glow, line scale and a blur ladder.
 - **AI settings.** Any OpenAI-compatible Chat Completions endpoint. The key lives
   in the OS credential store, never in the database or the logs.
+- **Themes and portable settings.** Token themes (`stefani` and light `papel`)
+  with an optional cover-derived accent; Settings has section search, lyric
+  size/glow/motion preferences and export/import of `stefani-ajustes.json`
+  without the API key.
 - **Updates.** Settings checks the latest public release, shows the version it is
   running and can download and launch the installer.
 
@@ -107,7 +114,8 @@ trusted network.
 ## How it works
 
 - **Go** owns playback state, the library, SQLite storage, the lyrics pipeline
-  (LRC parsing, LRCLIB, CMUdict phonetics) and the `yt-dlp` integration.
+  (LRC parsing, LRCLIB, CMUdict phonetics) and the InnerTube + `yt-dlp`
+  integration.
 - **React 19 + Vite** render the UI. The player clock is the single source of
   truth: the lyric view derives the active line, the active word and the fill
   progress from a timestamp and never keeps its own timer.
@@ -146,6 +154,9 @@ touches the real profile. Coverage and details live in
 - The Google session used to read playlists lives in the app's WebView2 profile;
   it is never copied to the database, the config file or the logs.
 - Lyrics fetched from LRCLIB are cached locally for private use.
+- When the machine translation is displayed, lyric lines are sent to Unison and
+  Google Translate; no lines are sent while it is hidden or when an AI annotation
+  already exists.
 - No telemetry and no accounts of our own.
 
 ## Limitations
