@@ -95,6 +95,8 @@ export const api = {
 
   settings: () => as<Settings>(App.Settings()),
   saveSettings: (input: SettingsInput) => as<Settings>(App.SaveSettings(input)),
+  exportSettings: () => as<string>(App.ExportSettings()),
+  importSettings: (raw: string) => as<Settings>(App.ImportSettings(raw)),
   testLLM: () => as<TestOutcome>(App.TestLLM()),
   clearLLMKey: () => as<Settings>(App.ClearLLMKey()),
 

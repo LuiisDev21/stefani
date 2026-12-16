@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../../lib/api";
 import type { Account, AppUpdate, Info, Settings } from "../../lib/types";
 import { ACCENT_STORAGE_KEY, THEME_STORAGE_KEY, THEME_TOKENS } from "../../lib/theme";
 import { useThemeStore } from "../../stores/themeStore";
@@ -9,6 +10,14 @@ import { installMemoryStorage } from "../../test/memoryStorage";
 const useApp = vi.hoisted(() => vi.fn());
 
 vi.mock("../../stores/appStore", () => ({ useApp }));
+vi.mock("../../lib/api", () => ({
+  api: {
+    exportSettings: vi.fn(),
+    importSettings: vi.fn(),
+    settings: vi.fn(),
+  },
+  errorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
+}));
 vi.mock("./AudioPanel", () => ({ AudioPanel: () => <div data-testid="audio-panel" /> }));
 
 import { SettingsView } from "./SettingsView";
@@ -169,5 +178,110 @@ describe("SettingsView", () => {
     await user.click(screen.getByRole("button", { name: "De la portada" }));
     expect(screen.getByRole("button", { name: "De la portada" })).toHaveAttribute("aria-pressed", "true");
     expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBe("cover");
+  });
+
+  it("exports settings as a JSON download", async () => {
+    const raw = '{"app":"stefani-settings","version":1}';
+    vi.mocked(api.exportSettings).mockResolvedValue(raw);
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    let blob: Blob | undefined;
+    const createObjectURL = vi.fn((value: Blob) => {
+      blob = value;
+      return "blob:stefani-ajustes";
+    });
+    const revokeObjectURL = vi.fn();
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: createObjectURL });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: revokeObjectURL });
+    let downloaded = "";
+    const clickSpy = vi
+      .spyOn(HTMLAnchorElement.prototype, "click")
+      .mockImplementation(function (this: HTMLAnchorElement) {
+        downloaded = this.download;
+      });
+    try {
+      renderSettings();
+      await user.click(screen.getByRole("button", { name: "Acerca de" }));
+      await user.click(screen.getByRole("button", { name: "Exportar ajustes" }));
+
+      await waitFor(() => expect(api.exportSettings).toHaveBeenCalledTimes(1));
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(downloaded).toBe("stefani-ajustes.json");
+      expect(blob?.type).toBe("application/json");
+      const exported = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        if (blob) reader.readAsText(blob);
+        else reject(new Error("no blob"));
+      });
+      expect(exported).toBe(raw);
+      expect(revokeObjectURL).toHaveBeenCalledWith("blob:stefani-ajustes");
+      expect(screen.getByRole("status")).toHaveTextContent("Ajustes exportados.");
+    } finally {
+      clickSpy.mockRestore();
+      Object.defineProperty(URL, "createObjectURL", { configurable: true, value: originalCreate });
+      Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: originalRevoke });
+    }
+  });
+
+  it("imports settings from a file, reloads them and reports success", async () => {
+    const contents = '{"app":"stefani-settings","version":1}';
+    const imported: Settings = {
+      ...settings,
+      llm: { ...settings.llm, model: "deepseek-chat" },
+      accent: "en-GB",
+    };
+    vi.mocked(api.importSettings).mockResolvedValue(imported);
+    vi.mocked(api.settings).mockResolvedValue(imported);
+
+    const { container } = renderSettings();
+    await user.click(screen.getByRole("button", { name: "Acerca de" }));
+    const file = new File([contents], "stefani-ajustes.json", { type: "application/json" });
+    if (typeof file.text !== "function") {
+      Object.defineProperty(file, "text", { value: () => Promise.resolve(contents) });
+    }
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(input).not.toBeNull();
+
+    await user.upload(input, file);
+
+    await waitFor(() => expect(api.importSettings).toHaveBeenCalledWith(contents));
+    expect(api.settings).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole("status")).toHaveTextContent("Ajustes importados.");
+  });
+
+  it("shows the error when importing settings fails and disables the buttons while busy", async () => {
+    let reject!: (error: Error) => void;
+    vi.mocked(api.importSettings).mockReturnValue(
+      new Promise<Settings>((_, fail) => {
+        reject = fail;
+      }),
+    );
+    vi.mocked(api.settings).mockResolvedValue(settings);
+
+    const { container } = renderSettings();
+    await user.click(screen.getByRole("button", { name: "Acerca de" }));
+    const file = new File(["{}"], "roto.json", { type: "application/json" });
+    if (typeof file.text !== "function") {
+      Object.defineProperty(file, "text", { value: () => Promise.resolve("{}") });
+    }
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+
+    await user.upload(input, file);
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Exportar ajustes" })).toBeDisabled(),
+    );
+    expect(screen.getByRole("button", { name: "Importar ajustes" })).toBeDisabled();
+
+    reject(new Error("el archivo no es un JSON válido"));
+
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent("el archivo no es un JSON válido"),
+    );
+    expect(api.settings).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Exportar ajustes" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Importar ajustes" })).toBeEnabled();
   });
 });
