@@ -63,6 +63,23 @@ func TestSignedInReadsTheAccountName(t *testing.T) {
 	}
 }
 
+func TestHasSessionCookieNeedsSapisidOnYouTube(t *testing.T) {
+	client := testClient(t, http.NotFoundHandler())
+	if !client.HasSessionCookie() {
+		t.Fatal("HasSessionCookie = false with a .youtube.com SAPISID")
+	}
+	client.cookies = func() ([]cookie, error) {
+		return []cookie{{name: "SAPISID", value: "google-only", host: ".google.com", path: "/"}}, nil
+	}
+	if client.HasSessionCookie() {
+		t.Fatal("HasSessionCookie = true with only a .google.com SAPISID")
+	}
+	client.cookies = func() ([]cookie, error) { return nil, ErrLocked }
+	if client.HasSessionCookie() {
+		t.Fatal("HasSessionCookie = true when the cookie store cannot be read")
+	}
+}
+
 func TestSignedInWithoutNameIsNotSignedIn(t *testing.T) {
 	client := testClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/" {

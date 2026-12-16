@@ -407,11 +407,16 @@ func run() error {
 	return wailsApp.Run()
 }
 
-// webviewArgs keeps WebView2 on software rendering: the GPU compositor can
-// freeze the window black while audio keeps playing on some machines. A
-// debugging port is still opt-in only.
+// webviewArgs keeps the renderer hardware-accelerated by default: the immersive
+// backdrop is WebGL animated at the display refresh rate (60 fps+), and the old
+// unconditional software flags forced WARP and capped it around 50 fps. A
+// machine whose GPU compositor freezes black can opt into software rendering
+// with STEFANI_SOFTWARE_WEBVIEW=1. The debugging port stays opt-in only.
 func webviewArgs() []string {
-	args := []string{"--disable-gpu", "--disable-gpu-compositing"}
+	var args []string
+	if os.Getenv("STEFANI_SOFTWARE_WEBVIEW") == "1" {
+		args = append(args, "--disable-gpu", "--disable-gpu-compositing")
+	}
 	if os.Getenv("STEFANI_DEBUG_WEBVIEW") == "1" {
 		args = append(args, "--remote-debugging-port=9222")
 	}

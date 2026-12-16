@@ -270,11 +270,15 @@ utilidades de Tailwind):
   aplica un warp de dos octavas de ruido simplex y el fragment shader muestrea
   la textura 64×64, añade viñeta, saturación, contraste, atenuación y dithering.
 - El lienzo interno se limita a 1280×720 (sin multiplicar por DPR) y la
-  geometría se mide solo al redimensionar, no en cada cuadro; se dibuja a 30 fps
-  y se detiene con la música en pausa, la pestaña oculta o
-  `prefers-reduced-motion`. Cambiar de pista hace fundido cruzado de 1,4 s.
-- Sin WebGL queda el respaldo 2D de 12×12 (lavado de color suave); en ambos
-  casos los degradados/oscurecido son estáticos y no hay desenfoque CSS.
+  geometría se mide solo al redimensionar, no en cada cuadro; mientras la música
+  suena se dibuja en cada frame a la tasa del monitor (60 fps+), y se detiene con
+  la pausa, la pestaña oculta o `prefers-reduced-motion`. Cambiar de pista hace
+  fundido cruzado de 1,4 s. El render usa la GPU por hardware por defecto; la
+  variable `STEFANI_SOFTWARE_WEBVIEW=1` fuerza el modo software de respaldo.
+- El dither es espacial y estático (sin parpadeo temporal) y el shader sólo
+  actualiza el tiempo y el cruce de textura por frame; sin WebGL queda el
+  respaldo 2D de 12×12 (lavado de color suave); en ambos casos los
+  degradados/oscurecido son estáticos y no hay desenfoque CSS.
 
 ## 6. Qué puede personalizar el usuario y qué no
 

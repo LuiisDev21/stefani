@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"time"
 
@@ -8,21 +9,28 @@ import (
 )
 
 const (
-	// After signing in Google lands on the account page, not on the YouTube
-	// Music interface: the window is only for the login.
-	loginURL  = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmyaccount.google.com%2F"
+	// The Google flow must land on YouTube Music, as the reference player does:
+	// that is where the `.youtube.com` session cookies (SAPISID included) are
+	// written. Continuing to the Google account page leaves no YouTube session,
+	// so the login can never be captured.
+	loginURL  = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
 	logoutURL = "https://www.youtube.com/logout"
 )
 
+// defaultAccountPoll is how often the open login window's profile is checked
+// for a captured session. Reading the copied cookie store is cheap; the
+// InnerTube proof only runs once the SAPISID cookie exists.
+const defaultAccountPoll = 500 * time.Millisecond
+
 // AccountStatus reports the Google session that lives in the app's WebView
-// profile. Locked means the login window is on screen, so there is nothing new
-// to read yet.
+// profile. Locked means the login window is on screen; Connecting means that
+// window is the sign-in flow and the backend is watching for its session.
 func (a *App) AccountStatus() AccountDTO {
 	if a.account == nil {
 		return AccountDTO{}
 	}
 	if a.loginOpen != nil && a.loginOpen() {
-		return AccountDTO{Locked: true}
+		return AccountDTO{Locked: true, Connecting: a.accountConnecting()}
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
@@ -63,7 +71,7 @@ func accountErrorDTO(err error) AccountDTO {
 }
 
 // openLoginPage opens one Google page in the login window. The session is
-// imported afterwards by FinishAccount.
+// picked up from the profile while the window is open.
 func (a *App) openLoginPage(url string) error {
 	if a.openLogin == nil {
 		return errors.New("el inicio de sesión no está disponible en este entorno")
@@ -71,24 +79,86 @@ func (a *App) openLoginPage(url string) error {
 	return a.openLogin(url)
 }
 
-// ConnectAccount opens the Google login inside the app. It returns as soon as
-// the window is up; FinishAccount is what imports the session.
+// ConnectAccount opens the Google login inside the app and starts watching the
+// profile for the resulting session. It returns as soon as the window is up;
+// the login completes by itself once the cookies are written and verified.
 func (a *App) ConnectAccount() error {
-	return a.openLoginPage(loginURL)
+	if a.loginOpen != nil && a.loginOpen() {
+		return nil
+	}
+	if err := a.openLoginPage(loginURL); err != nil {
+		return err
+	}
+	a.startAccountWatch()
+	return nil
 }
 
-// SignOutAccount opens Google's logout page in the login window; FinishAccount
-// then sees a profile without a session.
+func (a *App) accountConnecting() bool {
+	a.accountMu.Lock()
+	defer a.accountMu.Unlock()
+	return a.connecting
+}
+
+func (a *App) setAccountConnecting(value bool) {
+	a.accountMu.Lock()
+	a.connecting = value
+	a.accountMu.Unlock()
+}
+
+// startAccountWatch polls the copied profile while the sign-in window is open.
+// The cookie snapshot makes this possible without a second process, including
+// inside the MSIX package; once the session is verified the window closes and
+// the frontend refreshes through the usual account event.
+func (a *App) startAccountWatch() {
+	a.accountMu.Lock()
+	if a.connecting {
+		a.accountMu.Unlock()
+		return
+	}
+	a.connecting = true
+	interval := a.accountPollInterval
+	if interval <= 0 {
+		interval = defaultAccountPoll
+	}
+	probe := a.accountProbe
+	a.accountMu.Unlock()
+	go a.watchAccountLogin(interval, probe)
+}
+
+func (a *App) watchAccountLogin(interval time.Duration, probe func(context.Context) bool) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for range ticker.C {
+		if a.loginOpen == nil || !a.loginOpen() {
+			a.setAccountConnecting(false)
+			return
+		}
+		if probe == nil {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ready := probe(ctx)
+		cancel()
+		if !ready {
+			continue
+		}
+		if a.loginOpen == nil || !a.loginOpen() {
+			a.setAccountConnecting(false)
+			return
+		}
+		if a.closeLogin != nil {
+			_ = a.closeLogin()
+		}
+		a.emit("account:closed")
+		a.setAccountConnecting(false)
+		return
+	}
+}
+
+// SignOutAccount opens Google's logout page in the login window; the session
+// refreshes when the window closes.
 func (a *App) SignOutAccount() error {
 	return a.openLoginPage(logoutURL)
-}
-
-// FinishAccount closes the login window and waits for the resulting session.
-func (a *App) FinishAccount() AccountDTO {
-	if a.closeLogin != nil {
-		_ = a.closeLogin()
-	}
-	return a.RefreshAccount()
 }
 
 // RefreshAccount retries until WebView2 releases the profile database, so a

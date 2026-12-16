@@ -236,11 +236,13 @@ el tema claro (papel) también la muestra.
 
 El modo inmersivo tiene letras más grandes (`clamp(24px, 2.7vw, 39px)`), la
 columna de letra desplazada a la derecha y una portada mayor
-(`clamp(240px, 31vw, 560px)`). El reloj de reproducción se publica a 30 fps y
-solo lo consumen los nodos pequeños que lo necesitan: la línea activa, el pie
-del inmersivo (`ImmersiveProgress`), la barra del reproductor (`PlayerProgress`)
-y la sesión de medios del sistema (una vez por segundo). Antes el inmersivo
-entero, portada y lista de letras incluidas, se re-renderizaba en cada frame.
+(`clamp(240px, 31vw, 560px)`). El reloj de reproducción se publica en cada frame
+de animación (60 fps+) y solo lo consumen los nodos pequeños que lo necesitan: la
+línea activa, el pie del inmersivo (`ImmersiveProgress`), la barra del reproductor
+(`PlayerProgress`) y la sesión de medios del sistema (una vez por segundo). Antes
+el inmersivo entero, portada y lista de letras incluidas, se re-renderizaba en
+cada frame. El fondo WebGL y la onda de progreso también se dibujan en cada
+frame; el render por hardware es el modo por defecto.
 En Ajustes > Música en línea solo queda el panel de audio: el interruptor de
 YouTube Music desapareció (siempre está activo) y el estado del resolvedor
 (`yt-dlp listo`, botón de actualizar) ya no se muestra al usuario.

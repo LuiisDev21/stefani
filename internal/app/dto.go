@@ -249,7 +249,11 @@ type AccountDTO struct {
 	Avatar    string `json:"avatar"`
 	Playlists int    `json:"playlists"`
 	Locked    bool   `json:"locked"`
-	Expired   bool   `json:"expired"`
+	// Connecting is true while the sign-in window is open and the backend is
+	// waiting for the captured session; Settings keeps that button disabled
+	// until the account arrives instead of offering a manual confirmation.
+	Connecting bool `json:"connecting"`
+	Expired    bool `json:"expired"`
 }
 
 // AccountPlaylistDTO is one playlist of the signed-in library.

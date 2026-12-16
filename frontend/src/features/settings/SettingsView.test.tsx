@@ -64,6 +64,7 @@ const account: Account = {
   avatar: "",
   playlists: 0,
   locked: false,
+  connecting: false,
   expired: false,
 };
 
@@ -90,7 +91,6 @@ function makeState(overrides: { account?: Account; info?: Info } = {}) {
     clearKey: vi.fn().mockResolvedValue(undefined),
     account: overrides.account ?? account,
     connectAccount: vi.fn().mockResolvedValue(undefined),
-    finishAccount: vi.fn().mockResolvedValue(undefined),
     loadAccount: vi.fn().mockResolvedValue(undefined),
     signOutAccount: vi.fn().mockResolvedValue(undefined),
     updateYtDlp: vi.fn().mockResolvedValue(undefined),
@@ -155,6 +155,22 @@ describe("SettingsView", () => {
     renderSettings({ account: { ...account, expired: true } });
 
     expect(screen.getByText("La sesión caducó. Vuelve a conectar tu cuenta.")).toBeInTheDocument();
+  });
+
+  it("locks the connect button while the sign-in session is being captured", () => {
+    renderSettings({ account: { ...account, locked: true, connecting: true } });
+
+    const busy = screen.getByRole("button", { name: "Inicié, estoy conectando" });
+    expect(busy).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Listo" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Conectar" })).not.toBeInTheDocument();
+    expect(screen.getByText("Termina el inicio de sesión en la ventana")).toBeInTheDocument();
+  });
+
+  it("shows logout once the session connects", () => {
+    renderSettings({ account: { ...account, connected: true, name: "Luis", playlists: 2 } });
+
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
   });
 
   it("keeps Música en línea to the audio controls: no online switch and no resolver status", async () => {

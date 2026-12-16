@@ -259,6 +259,7 @@ export interface Account {
   avatar: string;
   playlists: number;
   locked: boolean;
+  connecting: boolean;
   expired: boolean;
 }
 

@@ -76,6 +76,13 @@ export interface AccountDTO {
     "avatar": string;
     "playlists": number;
     "locked": boolean;
+
+    /**
+     * Connecting is true while the sign-in window is open and the backend is
+     * waiting for the captured session; Settings keeps that button disabled
+     * until the account arrives instead of offering a manual confirmation.
+     */
+    "connecting": boolean;
     "expired": boolean;
 }
 

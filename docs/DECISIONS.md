@@ -388,8 +388,9 @@ estado de `yt-dlp` con un boton de actualizar que no aportaba al usuario.
 
 **Decision**: `about.Result` y `AboutDTO` llevan `subject` (song, album o
 artist); el prompt lo recibe y el panel avisa cuando el texto trata del album o
-del artista. El reloj se publica a 30 fps; solo `ActiveLine`, `ImmersiveProgress`
-y `PlayerProgress` lo consumen, y `MediaSessionBridge` escucha el reloj en
+del artista. El reloj se publica en cada frame de animación (60 fps+); solo
+`ActiveLine`, `ImmersiveProgress` y `PlayerProgress` lo consumen, y
+`MediaSessionBridge` escucha el reloj en
 segundos. El inmersivo agranda letras (`clamp(24px, 2.7vw, 39px)`) y portada
 (`clamp(240px, 31vw, 560px)`) y desplaza la columna de letra a la derecha. La
 seccion Musica en linea queda solo con el panel de audio; el formulario fuerza
@@ -538,7 +539,8 @@ acento por sectores de tono, tinte de zonas oscuras y blur de caja; subirla como
 textura y animarla en WebGL con un warp de ruido simplex por vértice sobre una
 rejilla 48×48, sampling en un solo draw, fundido cruzado entre pistas,
 resolución interna limitada a 1280×720, geometría medida solo al redimensionar
-y 30 fps. El movimiento se pausa con la reproducción, la pestaña oculta o
+y un dibujo por frame mientras la música suena (ADR-038 sube la tasa de 30 fps a
+la del monitor). El movimiento se pausa con la reproducción, la pestaña oculta o
 `prefers-reduced-motion`; si WebGL falla se conserva el respaldo 2D 12×12. El
 scrim y los degradados siguen siendo estáticos y sin `backdrop-filter`.
 
@@ -591,3 +593,47 @@ dentro del paquete anuncian el mismo número.
 **Consecuencia**: un solo número (`v1.0.N` / `1.0.N.0` en MSIX y recursos Win32)
 para About, binarios, instalador, paquetes y MSIX; ningún archivo editado a mano
 en cada envío.
+
+## ADR-037: login de Google de vuelta en YouTube Music y captura automática
+
+**Contexto**: la ventana de inicio apuntaba `continue` a
+`myaccount.google.com`; el flujo no dejaba las cookies de `.youtube.com`
+(SAPISID) necesarias para InnerTube, así que cerrar y pulsar «Listo» no
+conectaba la cuenta en el MSIX. Además la interfaz marcaba `locked` en cuanto
+abría la ventana y mostraba «Listo» al instante, sin comprobar que la sesión
+existiera.
+
+**Decisión**: el `continue` del `ServiceLogin` es `https://music.youtube.com/`,
+igual que en el reproductor de referencia. El backend sondea cada 500 ms la
+copia del perfil mientras la ventana está abierta: primero busca el cookie
+`SAPISID` de `.youtube.com` (`Client.HasSessionCookie`) y sólo entonces prueba la
+sesión con `SignedIn` (InnerTube); cuando responde con nombre, cierra la ventana
+y emite `account:closed`, y el frontend refresca y muestra «Cerrar sesión». El
+DTO añade `connecting`; con la ventana abierta el botón queda deshabilitado como
+«Inicié, estoy conectando» y no existe el paso manual «Listo». Cerrar la ventana
+sin iniciar sesión vuelve a «Conectar».
+
+**Consecuencia**: la sesión de YouTube Music se captura en el mismo proceso
+(también dentro del MSIX) sin helper externo; el clic «Conectar» ya no finge
+éxito y el estado conectado sólo aparece con cookies verificadas.
+
+## ADR-038: inmersivo a 60 fps con render por hardware
+
+**Contexto**: el fondo limitaba sus dibujos a 30 fps, el reloj de reproducción a
+30 fps y la onda de progreso a 24 fps. Además `webviewArgs()` pasaba
+`--disable-gpu --disable-gpu-compositing`, forzando WARP (Microsoft Basic Render
+Driver): medido en el WebView2 real con Intel HD 530 daba 51.7 fps, p95 33.4 ms
+y 29 frames > 20 ms en 3.5 s.
+
+**Decisión**: WebView2 usa GPU por hardware por defecto (`STEFANI_SOFTWARE_WEBVIEW=1`
+mantiene el modo software como escape). El fondo WebGL se redibuja en cada
+`requestAnimationFrame` mientras suena (sin límite de 30 fps), con
+`powerPreference: "high-performance"`, dither espacial estático y un solo draw
+llamada; el reloj de reproducción publica en cada frame y la onda de progreso se
+reconstruye a 60 fps con menos decimales. Siguen pausándose con reproducción en
+pausa, pestaña oculta o `prefers-reduced-motion`.
+
+**Consecuencia**: medido en la app real con Intel HD 530: **60.3 fps, media
+16.65 ms, p95 16.8 ms, máximo 17 ms, 0 frames > 20 ms** durante 3.5 s con el
+inmersivo, el fondo, el reloj y la onda activos; el texto karaoke y el pie
+avanzan a la tasa del monitor.

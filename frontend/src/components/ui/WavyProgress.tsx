@@ -88,13 +88,8 @@ export function WavyProgress({
     const speed = WAVELENGTH / 1100; // one wavelength per second
     const started = performance.now();
     let frame = 0;
-    let painted = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
-      // ~24 fps is plenty for a wave travelling 44 px per second: rebuilding
-      // the path at 60 costs more than the motion is worth.
-      if (now - painted < 41) return;
-      painted = now;
       const state = live.current;
       // A paused track shows a straight line: the wave eases flat instead of
       // snapping, and the phase freezes where it was.
@@ -111,7 +106,7 @@ export function WavyProgress({
       for (let x = 0; x <= Math.max(edge, 0.1); x += step) {
         const taper = Math.min(1, Math.max(0, (edge - x) / 16));
         const y = center + scale * AMPLITUDE * taper * Math.sin((2 * Math.PI * (x - offset)) / WAVELENGTH);
-        parts.push(`${parts.length === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(2)}`);
+        parts.push(`${parts.length === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`);
       }
       parts.push(`L${Math.max(edge, 0.1).toFixed(1)} ${center}`);
       waveRef.current?.setAttribute("d", parts.join(" "));

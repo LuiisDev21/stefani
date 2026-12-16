@@ -47,8 +47,8 @@ export function AccountPlaylists(): $CancellablePromise<$models.AccountPlaylistD
 
 /**
  * AccountStatus reports the Google session that lives in the app's WebView
- * profile. Locked means the login window is on screen, so there is nothing new
- * to read yet.
+ * profile. Locked means the login window is on screen; Connecting means that
+ * window is the sign-in flow and the backend is watching for its session.
  */
 export function AccountStatus(): $CancellablePromise<$models.AccountDTO> {
     return $Call.ByID(514642179);
@@ -117,8 +117,9 @@ export function ClientHeartbeat(report: string): $CancellablePromise<void> {
 }
 
 /**
- * ConnectAccount opens the Google login inside the app. It returns as soon as
- * the window is up; FinishAccount is what imports the session.
+ * ConnectAccount opens the Google login inside the app and starts watching the
+ * profile for the resulting session. It returns as soon as the window is up;
+ * the login completes by itself once the cookies are written and verified.
  */
 export function ConnectAccount(): $CancellablePromise<void> {
     return $Call.ByID(1643351491);
@@ -151,13 +152,6 @@ export function ExportSettings(): $CancellablePromise<string> {
  */
 export function Favorites(): $CancellablePromise<$models.TrackDTO[] | null> {
     return $Call.ByID(977377251);
-}
-
-/**
- * FinishAccount closes the login window and waits for the resulting session.
- */
-export function FinishAccount(): $CancellablePromise<$models.AccountDTO> {
-    return $Call.ByID(4084047480);
 }
 
 /**
@@ -438,8 +432,8 @@ export function Settings(): $CancellablePromise<$models.SettingsDTO> {
 }
 
 /**
- * SignOutAccount opens Google's logout page in the login window; FinishAccount
- * then sees a profile without a session.
+ * SignOutAccount opens Google's logout page in the login window; the session
+ * refreshes when the window closes.
  */
 export function SignOutAccount(): $CancellablePromise<void> {
     return $Call.ByID(3563979396);

@@ -217,6 +217,18 @@ func (c *Client) call(ctx context.Context, path string, payload map[string]any) 
 	return out, nil
 }
 
+// HasSessionCookie reports whether the profile carries a first-party YouTube
+// SAPISID cookie. The sign-in window writes it only after the Google flow lands
+// on YouTube Music; reading it is cheap, so the login watcher polls this before
+// asking InnerTube to prove the session.
+func (c *Client) HasSessionCookie() bool {
+	jar, err := c.cookies()
+	if err != nil {
+		return false
+	}
+	return findOn(jar, "SAPISID", "youtube.com") != ""
+}
+
 // SignedIn asks InnerTube for the account menu; the name is the proof that the
 // cookies are accepted.
 func (c *Client) SignedIn(ctx context.Context) (Account, error) {

@@ -112,17 +112,13 @@ function ensureAudio(): HTMLAudioElement {
 
 function startFrames() {
   if (frame) return;
-  let last = 0;
-  const tick = (now: number) => {
+  const tick = () => {
     frame = requestAnimationFrame(tick);
     const el = audio;
     if (!el) return;
-    // 30 fps is plenty for word highlighting and halves the clock traffic:
-    // every subscriber paints from this position.
-    if (now - last < 30) return;
-    last = now;
-    const timeMs = Math.round(el.currentTime * 1000);
-    clock.set({ timeMs });
+    // Publish once per animation frame: karaoke and the immersive footer run at
+    // the display refresh rate (60 fps+) instead of stepping at 30.
+    clock.set({ timeMs: Math.round(el.currentTime * 1000) });
   };
   frame = requestAnimationFrame(tick);
 }

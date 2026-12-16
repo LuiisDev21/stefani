@@ -63,7 +63,6 @@ export function SettingsView() {
   const clearKey = useApp((state) => state.clearKey);
   const account = useApp((state) => state.account);
   const connectAccount = useApp((state) => state.connectAccount);
-  const finishAccount = useApp((state) => state.finishAccount);
   const loadAccount = useApp((state) => state.loadAccount);
   const signOutAccount = useApp((state) => state.signOutAccount);
 
@@ -242,7 +241,6 @@ export function SettingsView() {
               <AccountSection
                 account={account}
                 onConnect={() => void connectAccount()}
-                onFinish={() => void finishAccount()}
                 onSignOut={() => void signOutAccount()}
               />
             ) : null}
@@ -305,12 +303,10 @@ export function SettingsView() {
 function AccountSection({
   account,
   onConnect,
-  onFinish,
   onSignOut,
 }: {
   account: Account | null;
   onConnect: () => void;
-  onFinish: () => void;
   onSignOut: () => void;
 }) {
   return (
@@ -339,9 +335,11 @@ function AccountSection({
               ? account.playlists > 0
                 ? plural(account.playlists, "playlist", "playlists")
                 : "Sin playlists"
-              : account?.locked
+              : account?.connecting
                 ? "Termina el inicio de sesión en la ventana"
-                : "Sin conectar"}
+                : account?.locked
+                  ? "Termina de cerrar sesión en la ventana"
+                  : "Sin conectar"}
           </p>
           {account?.expired ? (
             <p className="mt-1 text-[11.5px] text-faint">La sesión caducó. Vuelve a conectar tu cuenta.</p>
@@ -351,9 +349,13 @@ function AccountSection({
           <Button size="sm" variant="ghost" onClick={onSignOut}>
             Cerrar sesión
           </Button>
+        ) : account?.connecting ? (
+          <Button size="sm" variant="primary" disabled>
+            Inicié, estoy conectando
+          </Button>
         ) : account?.locked ? (
-          <Button size="sm" variant="primary" onClick={onFinish}>
-            Listo
+          <Button size="sm" variant="primary" disabled>
+            Cerrando sesión…
           </Button>
         ) : (
           <Button size="sm" variant="primary" onClick={onConnect}>

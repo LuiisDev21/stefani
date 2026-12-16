@@ -98,7 +98,6 @@ interface AppState {
   loadAccount: () => Promise<void>;
   connectAccount: () => Promise<void>;
   signOutAccount: () => Promise<void>;
-  finishAccount: () => Promise<void>;
   refreshAccount: () => Promise<void>;
   updateYtDlp: () => Promise<void>;
   loadAppUpdate: () => Promise<void>;
@@ -341,7 +340,7 @@ export const useApp = create<AppState>((set, get) => ({
   connectAccount: async () => {
     try {
       await api.connectAccount();
-      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, expired: false } });
+      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, connecting: true, expired: false } });
     } catch (error) {
       get().notify("error", errorMessage(error));
     }
@@ -350,7 +349,7 @@ export const useApp = create<AppState>((set, get) => ({
   signOutAccount: async () => {
     try {
       await api.signOutAccount();
-      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, expired: false } });
+      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, connecting: false, expired: false } });
     } catch (error) {
       get().notify("error", errorMessage(error));
     }
@@ -453,22 +452,6 @@ export const useApp = create<AppState>((set, get) => ({
       }
     } catch {
       set({ account: null, accountPlaylists: [] });
-    }
-  },
-
-  finishAccount: async () => {
-    try {
-      const account = await api.finishAccount();
-      set({ account });
-      if (account.connected) {
-        set({ accountPlaylists: await api.accountPlaylists() });
-        get().notify("ok", "Cuenta conectada");
-      } else {
-        set({ accountPlaylists: [] });
-        get().notify("info", "No se detectó la sesión. Inténtalo de nuevo.");
-      }
-    } catch (error) {
-      get().notify("error", errorMessage(error));
     }
   },
 

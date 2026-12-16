@@ -104,6 +104,11 @@ type App struct {
 	closeLogin   func() error
 	loginOpen    func() bool
 
+	accountMu           sync.Mutex
+	connecting          bool
+	accountPollInterval time.Duration
+	accountProbe        func(context.Context) bool
+
 	onConfigChange func(config.Config)
 
 	mu  sync.RWMutex
@@ -117,7 +122,7 @@ func New(d Deps) *App {
 		log = slog.Default()
 	}
 	registerShellIdentity()
-	return &App{
+	svc := &App{
 		db:           d.DB,
 		configs:      d.Configs,
 		secrets:      d.Secrets,
@@ -139,8 +144,20 @@ func New(d Deps) *App {
 		loginOpen:    d.LoginOpen,
 		cfg:          d.Config,
 
-		onConfigChange: d.OnConfigChange,
+		accountPollInterval: defaultAccountPoll,
+		onConfigChange:      d.OnConfigChange,
 	}
+	if d.Account != nil {
+		account := d.Account
+		svc.accountProbe = func(ctx context.Context) bool {
+			if !account.HasSessionCookie() {
+				return false
+			}
+			_, err := account.SignedIn(ctx)
+			return err == nil
+		}
+	}
+	return svc
 }
 
 func (a *App) opCtx() (context.Context, context.CancelFunc) {

@@ -4,7 +4,6 @@ import { buildImmersiveContrast, type ImmersiveScrim } from "../../lib/lyricCont
 
 const GRID = 48;
 const CROSSFADE_MS = 1400;
-const FRAME_MS = 1000 / 30;
 const MAX_RENDER_WIDTH = 1280;
 const MAX_RENDER_HEIGHT = 720;
 const DEFAULT_SCRIM = buildImmersiveContrast(null).scrim;
@@ -14,8 +13,9 @@ const DEFAULT_SCRIM = buildImmersiveContrast(null).scrim;
  * octaves of simplex noise. The warp is computed per vertex on a coarse grid
  * (one draw call, no vertex buffers rebuilt) and interpolated across the
  * fragment; the texture is only 64×64, the internal canvas is capped at
- * 1920×1080 regardless of DPR, and rendering pauses while music is paused or
- * the document is hidden — Mica/Acrylic never get repainted by CSS blur.
+ * 1280×720 regardless of DPR, and it draws at the display refresh rate while
+ * the music plays (paused/hidden/reduced-motion stops the loop). Mica/Acrylic
+ * never get repainted by CSS blur.
  */
 const VERTEX_SHADER = `
 precision highp float;
@@ -83,9 +83,7 @@ precision mediump float;
 uniform sampler2D u_a;
 uniform sampler2D u_b;
 uniform float u_blend;
-uniform float u_time;
 uniform float u_scale;
-uniform float u_rotate;
 uniform float u_saturation;
 uniform float u_dim;
 uniform float u_contrast;
@@ -102,10 +100,6 @@ float hash(vec3 p) {
 
 void main() {
   vec2 uv = (v_uv - 0.5) / u_scale + 0.5;
-  if (u_rotate != 0.0) {
-    float s = sin(u_rotate), c = cos(u_rotate);
-    uv = mat2(c, s, -s, c) * (uv - 0.5) + 0.5;
-  }
   vec2 w = clamp(uv + v_warp, 0.0, 1.0);
   vec3 color = mix(texture2D(u_b, w).rgb, texture2D(u_a, w).rgb, u_blend);
   vec2 c = v_uv - 0.5;
@@ -114,7 +108,8 @@ void main() {
   color = mix(vec3(gray), color, u_saturation);
   color = (color - 0.5) * u_contrast + 0.5;
   color *= u_dim;
-  color += (hash(vec3(floor(v_uv * u_resolution), floor(u_time * 30.0))) - 0.5) * u_dither;
+  // Static spatial dither hides banding without a temporal shimmer.
+  color += (hash(vec3(floor(v_uv * u_resolution), 0.0)) - 0.5) * u_dither;
   gl_FragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
 }
 `;
@@ -164,7 +159,7 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
       depth: false,
       stencil: false,
       preserveDrawingBuffer: false,
-      powerPreference: "low-power",
+      powerPreference: "high-performance",
     }) as WebGLRenderingContext | null;
   } catch {
     gl = null;
@@ -252,7 +247,6 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
   let disposed = false;
   let raf = 0;
   let lastTs = 0;
-  let lastDraw = 0;
   let time = 0;
   let blend = 1;
   let blendStart = 0;
@@ -329,13 +323,11 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
       if (blend >= 1) needsDraw = true;
     }
     if (moving()) time += dt;
-    const frameDue = timestamp - lastDraw >= FRAME_MS;
-    if (needsDraw || (frameDue && (moving() || blend < 1))) {
+    if (needsDraw || moving() || blend < 1) {
       draw();
       needsDraw = false;
-      lastDraw = timestamp;
     }
-    if (moving() || blend < 1 || needsDraw) {
+    if (moving() || blend < 1) {
       raf = requestAnimationFrame(tick);
     }
   };
