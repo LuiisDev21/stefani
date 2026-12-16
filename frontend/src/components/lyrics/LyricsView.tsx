@@ -167,6 +167,7 @@ export function LyricsView({
           {lines.map((line, index) => {
             const isActive = index === activeIndex;
             const past = index < activeIndex;
+            const distance = Math.abs(index - activeIndex);
             return (
               <div
                 key={line.id}
@@ -180,6 +181,7 @@ export function LyricsView({
                     line={line}
                     active
                     past={false}
+                    distance={0}
                     offsetMs={offsetMs}
                     showIPA={showIPA}
                     showTranslation={showTranslation}
@@ -191,7 +193,8 @@ export function LyricsView({
                     line={line}
                     active={false}
                     past={past}
-                    near={Math.abs(index - activeIndex) === 1}
+                    distance={distance}
+                    near={distance === 1}
                     showIPA={showIPA}
                     showTranslation={showTranslation}
                     immersive={immersive}

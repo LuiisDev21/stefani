@@ -81,4 +81,109 @@ describe("LyricLine", () => {
     renderLine({ active: false, timeMs: 0 });
     expect(screen.queryByText("/teɪk ɪt ˈsloʊli/")).not.toBeInTheDocument();
   });
+
+  it("sweeps the active word with a soft edge and a glow", () => {
+    const line: Line = {
+      id: "l1",
+      index: 0,
+      startMs: 1000,
+      endMs: 2000,
+      text: "hola mundo",
+      words: [
+        { text: "hola", startMs: 1000, endMs: 1500 },
+        { text: "mundo", startMs: 1500, endMs: 2000 },
+      ],
+      annotation: null,
+    };
+    const { container } = renderLine({
+      line,
+      active: true,
+      past: false,
+      timeMs: 1250,
+      showIPA: false,
+      showTranslation: false,
+    });
+    const words = Array.from(container.querySelectorAll("[data-word]"));
+    expect(words).toHaveLength(2);
+    expect(words[0].getAttribute("data-word")).toBe("hola");
+    const style = words[0].getAttribute("style") ?? "";
+    expect(style).toContain("linear-gradient");
+    expect(style).toContain("40%");
+    expect(style).toContain("50%");
+    expect(style).toContain("0 0");
+    expect(style).toContain("0.55");
+    const text = container.querySelector("[data-line-scale]");
+    expect(text?.getAttribute("data-line-scale")).toBe("1");
+    expect(text?.className).toContain("scale-100");
+  });
+
+  it("keeps an inactive line at 0.95 scale, ready to grow into the active one", () => {
+    const { container } = renderLine({ active: false, timeMs: 0, showIPA: false, showTranslation: false });
+    const text = container.querySelector("[data-line-scale]");
+    expect(text?.getAttribute("data-line-scale")).toBe("0.95");
+    expect(text?.className).toContain("scale-95");
+  });
+
+  it("softens lines further from the active one", () => {
+    const line: Line = { id: "l1", index: 0, startMs: 0, endMs: 1000, text: "lejos", words: [], annotation: null };
+    const { container, rerender } = renderLine({
+      line,
+      active: false,
+      past: false,
+      distance: 2,
+      timeMs: 0,
+      showIPA: false,
+      showTranslation: false,
+    });
+    const li = container.querySelector("li")!;
+    expect(li.className).toContain("blur-[1.5px]");
+    expect(li.className).toContain("opacity-45");
+
+    rerender(
+      <ul>
+        <LyricLine
+          line={line}
+          active={false}
+          past={false}
+          distance={1}
+          showIPA={false}
+          showTranslation={false}
+          onSeek={() => {}}
+        />
+      </ul>,
+    );
+    expect(li.className).toContain("blur-[0.7px]");
+    expect(li.className).toContain("opacity-70");
+
+    rerender(
+      <ul>
+        <LyricLine
+          line={line}
+          active={false}
+          past={false}
+          distance={3}
+          showIPA={false}
+          showTranslation={false}
+          onSeek={() => {}}
+        />
+      </ul>,
+    );
+    expect(li.className).not.toContain("blur-[");
+    expect(li.className).toContain("opacity-35");
+
+    rerender(
+      <ul>
+        <LyricLine
+          line={line}
+          active
+          past={false}
+          distance={0}
+          showIPA={false}
+          showTranslation={false}
+          onSeek={() => {}}
+        />
+      </ul>,
+    );
+    expect(li.className).not.toContain("blur-[");
+  });
 });
