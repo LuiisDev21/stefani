@@ -87,6 +87,9 @@ test.describe("STEFANI desktop shell", () => {
     await waitForApp(page);
     await page.getByRole("button", { name: "Ajustes" }).click();
 
+    const settingsNav = page.getByRole("navigation", { name: "Secciones de ajustes" });
+    await settingsNav.getByRole("button", { name: "Música en línea", exact: true }).click();
+
     const eq = page.getByRole("switch", { name: "Ecualizador" });
     // The suite shares one profile, so the starting state is whatever the last
     // run left behind: turn it on only if it is off.
@@ -100,6 +103,10 @@ test.describe("STEFANI desktop shell", () => {
     await page.waitForTimeout(700);
     await page.reload();
     await page.getByRole("button", { name: "Ajustes" }).click();
+    await page
+      .getByRole("navigation", { name: "Secciones de ajustes" })
+      .getByRole("button", { name: "Música en línea", exact: true })
+      .click();
     await expect(page.getByRole("switch", { name: "Ecualizador" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByLabel("Preset del ecualizador")).toHaveValue("bass-boost");
   });
@@ -132,6 +139,10 @@ test.describe("STEFANI desktop shell", () => {
   test("rejects an insecure AI endpoint before saving", async ({ page }) => {
     await waitForApp(page);
     await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Secciones de ajustes" })
+      .getByRole("button", { name: "Proveedor de IA", exact: true })
+      .click();
 
     await page.locator('input[placeholder="https://api.openai.com/v1"]').fill("http://example.com/v1");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
