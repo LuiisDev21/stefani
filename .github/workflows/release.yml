@@ -64,6 +64,10 @@ jobs:
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
+          # The runner image can list packages.microsoft.com (and Azure CLI);
+          # a transient 403 there makes apt-get update fail even though every
+          # build dependency below lives in Ubuntu's own archive.
+          sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/azure*
           sudo apt-get update
           sudo apt-get install -y \
             -o APT::Keep-Downloaded-Packages=true \
