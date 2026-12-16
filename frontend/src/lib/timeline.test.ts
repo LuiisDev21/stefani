@@ -4,6 +4,7 @@ import {
   activeLineIndex,
   activeWordIndex,
   applyOffset,
+  displayWords,
   supportsKaraoke,
   wordGlow,
   wordProgress,
@@ -88,6 +89,64 @@ describe("activeWordIndex", () => {
   });
 });
 
+
+describe("displayWords", () => {
+  it("keeps real enhanced-LRC word timings when present", () => {
+    const timed = line(0, 1000, 3000, true);
+    expect(displayWords(timed)).toEqual(timed.words);
+  });
+
+  it("splits a line without word timings and spreads the span proportionally", () => {
+    const plain: Line = {
+      id: "l0",
+      index: 0,
+      text: "hola mundo",
+      startMs: 1000,
+      endMs: 3000,
+      words: [],
+      annotation: null,
+    };
+    const words = displayWords(plain);
+    expect(words.map((word) => word.text)).toEqual(["hola", "mundo"]);
+    expect(words[0].startMs).toBe(1000);
+    expect(words[0].endMs).toBe(2000);
+    expect(words[1].startMs).toBe(2000);
+    expect(words[1].endMs).toBe(3000);
+    expect(wordProgress(words[0], 1000)).toBe(0);
+    expect(wordProgress(words[0], 1500)).toBeCloseTo(0.5);
+    expect(wordProgress(words[0], 2000)).toBe(1);
+  });
+
+  it("prefers the next line start or the passed end over the stored line end", () => {
+    const plain: Line = {
+      id: "l0",
+      index: 0,
+      text: "one two",
+      startMs: 1000,
+      endMs: 2000,
+      words: [],
+      annotation: null,
+    };
+    const words = displayWords(plain, 5000);
+    expect(words[1].endMs).toBe(5000);
+    expect(words[0].endMs).toBeCloseTo(3000);
+  });
+
+  it("returns no words for empty text and falls back to 4 seconds without a span", () => {
+    const empty: Line = {
+      id: "l0",
+      index: 0,
+      text: "   ",
+      startMs: 1000,
+      endMs: 1000,
+      words: [],
+      annotation: null,
+    };
+    expect(displayWords(empty)).toEqual([]);
+    const degenerate: Line = { ...empty, text: "x" };
+    expect(displayWords(degenerate)[0].endMs).toBe(5000);
+  });
+});
 
 describe("supportsKaraoke", () => {
   const base: Lyrics = {

@@ -1,0 +1,170 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { TooltipProvider } from "@radix-ui/react-tooltip";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clock } from "../../player/clock";
+import { defaultLyricPrefs, resetLyricPrefsForTests, updateLyricPrefs, writeLyricPrefs } from "../../lib/lyricPrefs";
+import { resetMachineTranslationsForTests } from "../../lib/useMachineTranslations";
+import type { Lyrics, Track } from "../../lib/types";
+import { installMemoryStorage } from "../../test/memoryStorage";
+
+const useApp = vi.hoisted(() => vi.fn());
+const usePlayer = vi.hoisted(() => vi.fn());
+const translateLyrics = vi.hoisted(() => vi.fn());
+const windowSetFullscreen = vi.hoisted(() => vi.fn());
+
+vi.mock("../../stores/appStore", () => ({ useApp }));
+vi.mock("../../stores/playerStore", () => ({ usePlayer }));
+vi.mock("../../lib/api", () => ({
+  api: {
+    translateLyrics,
+    windowSetFullscreen,
+  },
+}));
+
+import { ImmersiveView } from "./ImmersiveView";
+
+const track: Track = {
+  id: "t1",
+  provider: "ytmusic",
+  providerId: "abc",
+  title: "Midnight Signals",
+  artist: "Neon",
+  album: "",
+  durationMs: 200000,
+  artworkUrl: "",
+  externalUrl: "",
+  audioUrl: "https://example.test/a.mp3",
+  playable: true,
+  inLibrary: false,
+  favorite: false,
+  unavailable: false,
+  note: "",
+};
+
+const lyrics: Lyrics = {
+  trackId: "t1",
+  available: true,
+  provider: "lrclib",
+  sync: "LINE",
+  source: "lrclib",
+  license: "",
+  hasWords: false,
+  notice: "",
+  lines: [
+    {
+      id: "l1",
+      index: 0,
+      text: "hola mundo",
+      startMs: 0,
+      endMs: 4000,
+      words: [],
+      annotation: {
+        lineId: "l1",
+        accent: "es-ES",
+        ipa: "",
+        spanishApprox: "óla múndo",
+        translation: "",
+        notes: [],
+        model: "local",
+        source: "local",
+      },
+    },
+  ],
+};
+
+function renderImmersive() {
+  const appState = {
+    setImmersive: vi.fn(),
+    lyrics,
+    lyricsLoading: false,
+    info: { desktop: false },
+  };
+  const playerState = {
+    current: track,
+    playing: true,
+    loading: false,
+    toggle: vi.fn(),
+    next: vi.fn(),
+    previous: vi.fn(),
+    seekMs: vi.fn(),
+  };
+  useApp.mockImplementation((selector: (value: typeof appState) => unknown) => selector(appState));
+  usePlayer.mockImplementation((selector: (value: typeof playerState) => unknown) =>
+    selector(playerState),
+  );
+  return render(
+    <TooltipProvider>
+      <ImmersiveView />
+    </TooltipProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  installMemoryStorage();
+  resetLyricPrefsForTests();
+  resetMachineTranslationsForTests();
+  clock.reset(200000);
+  clock.set({ timeMs: 1000 });
+  class ResizeObserverMock {
+    observe() {}
+    disconnect() {}
+  }
+  vi.stubGlobal("ResizeObserver", ResizeObserverMock);
+  Object.defineProperty(HTMLElement.prototype, "scrollTo", {
+    configurable: true,
+    value: vi.fn(),
+  });
+  translateLyrics.mockResolvedValue({
+    trackId: "t1",
+    target: "es",
+    lines: { l1: "Hello world" },
+    source: "machine",
+    notice: "",
+  });
+});
+
+describe("ImmersiveView", () => {
+  it("paints the machine translation and pronunciation according to prefs", async () => {
+    writeLyricPrefs(
+      { ...defaultLyricPrefs(false), weight: 700, scale: 110, translationScale: 120 },
+      window.localStorage,
+    );
+    const { container } = renderImmersive();
+
+    await waitFor(() => expect(screen.getByText("Hello world")).toBeInTheDocument());
+    expect(screen.getByText("óla múndo")).toBeInTheDocument();
+    expect(translateLyrics).toHaveBeenCalledWith("t1", "es", ["unison", "google", "chrome"]);
+
+    const text = container.querySelector("[data-line-scale]") as HTMLElement;
+    expect(text.style.fontWeight).toBe("700");
+    const translation = screen.getByText("Hello world") as HTMLElement;
+    // Immersive base 15px * 1.1 * 1.2 = 19.8px
+    expect(translation.style.fontSize).toBe("19.8px");
+  });
+
+  it("hides both glosses when the switches are off and does not fetch translation", async () => {
+    updateLyricPrefs({ pronunciation: false, translation: false });
+    renderImmersive();
+
+    await waitFor(() => expect(screen.queryByText("Hello world")).not.toBeInTheDocument());
+    expect(screen.queryByText("óla múndo")).not.toBeInTheDocument();
+    expect(translateLyrics).not.toHaveBeenCalled();
+  });
+
+  it("asks the backend with the stored target language", async () => {
+    translateLyrics.mockResolvedValue({
+      trackId: "t1",
+      target: "en",
+      lines: { l1: "Hello world" },
+      source: "machine",
+      notice: "",
+    });
+    writeLyricPrefs({ ...defaultLyricPrefs(false), target: "en" }, window.localStorage);
+    resetLyricPrefsForTests();
+    renderImmersive();
+
+    await waitFor(() => expect(screen.getByText("Hello world")).toBeInTheDocument());
+    expect(translateLyrics).toHaveBeenCalledWith("t1", "en", ["unison", "google", "chrome"]);
+  });
+});

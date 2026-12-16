@@ -1,6 +1,6 @@
-import { memo } from "react";
+import { memo, type CSSProperties } from "react";
 import { cn } from "../../lib/cn";
-import { wordGlow, wordSweep } from "../../lib/timeline";
+import { activeWordIndex, displayWords, wordGlow, wordSweep } from "../../lib/timeline";
 import type { Line } from "../../lib/types";
 
 interface LyricLineProps {
@@ -11,6 +11,8 @@ interface LyricLineProps {
   near?: boolean;
   /** Playback time, passed only to the active line so idle lines stay static. */
   timeMs?: number;
+  /** Start of the next line (or the track duration) used when word timings are missing. */
+  lineEndMs?: number;
   /** How many lines away from the active one this line sits (0 when active). */
   distance?: number;
   showIPA: boolean;
@@ -19,6 +21,10 @@ interface LyricLineProps {
   translation?: string;
   /** Text scale percentage (90..130); 100 leaves the sizes untouched. */
   lyricScale?: number;
+  /** Font weight of the lyric text (400..700). */
+  lyricWeight?: number;
+  /** Translation size percentage (80..140), applied on top of the lyric scale. */
+  translationScale?: number;
   /** Whether the sung word emits a glow; off keeps the gradient only. */
   lyricGlow?: boolean;
   /** Whether the karaoke sweep and line scale animate; off renders static text. */
@@ -41,17 +47,20 @@ export const LyricLine = memo(function LyricLine({
   past,
   near,
   timeMs = 0,
+  lineEndMs,
   distance = 0,
   showIPA,
   showTranslation,
   translation,
   lyricScale = 100,
+  lyricWeight = 500,
+  translationScale = 100,
   lyricGlow = true,
   lyricAnimate = true,
   immersive,
   onSeek,
 }: LyricLineProps) {
-  const words = line.words ?? [];
+  const words = displayWords(line, lineEndMs);
   const hasWords = words.length > 0;
   const annotation = line.annotation;
   const shownTranslation = annotation?.translation || translation || "";
@@ -61,7 +70,17 @@ export const LyricLine = memo(function LyricLine({
       ? "text-[21px] leading-[1.35] font-semibold tracking-[-0.3px]"
       : "text-[16px] leading-[1.45]";
   const scaleBase = immersive ? "clamp(24px, 2.7vw, 39px)" : active ? "21px" : "16px";
-  const textStyle = lyricScale !== 100 ? { fontSize: `calc(${scaleBase} * ${lyricScale / 100})` } : undefined;
+  const textStyle: CSSProperties = {
+    fontWeight: lyricWeight,
+    ...(lyricScale !== 100 ? { fontSize: `calc(${scaleBase} * ${lyricScale / 100})` } : {}),
+  };
+  const translationBase = immersive ? 15 : 14;
+  const translationSize = Number(
+    (translationBase * (lyricScale / 100) * (translationScale / 100)).toFixed(2),
+  );
+  const translationStyle: CSSProperties | undefined =
+    lyricScale === 100 && translationScale === 100 ? undefined : { fontSize: `${translationSize}px` };
+  const activeWord = active && timeMs >= line.startMs ? activeWordIndex(words, timeMs) : -1;
 
   // [opacity, blur] by distance from the line being sung: readable, softly
   // out of focus. Only the two neighbours pay for a blur.
@@ -108,12 +127,15 @@ export const LyricLine = memo(function LyricLine({
               {words.map((word, index) => {
                 const low = wordSweep(word, timeMs);
                 const glow = active ? wordGlow(word, timeMs) : 0;
+                const isActiveWord = active && index === activeWord;
                 /* One span per word: a clipped gradient fills it left to right
-                   without duplicating text nodes. */
+                   without duplicating text nodes. The gradient reads theme
+                   tokens so the sweep stays visible in both light and dark
+                   themes. */
                 // Immersive follows the reference: the sung line is amber and
                 // the upcoming words stay grey inside the same sentence.
-                const base = immersive ? "#ffc000" : "#1d1d1f";
-                const rest = immersive ? "#8a8a8e" : "#a1a1a6";
+                const base = immersive ? "var(--color-amber)" : "var(--color-ink)";
+                const rest = immersive ? "#8a8a8e" : "var(--color-muted)";
                 const glowRGB = immersive ? "255,192,0" : "255,255,255";
                 const fillStyle = active && lyricAnimate
                   ? {
@@ -131,10 +153,21 @@ export const LyricLine = memo(function LyricLine({
                   <span
                     key={`${word.text}-${index}`}
                     data-word={word.text}
+                    data-active-word={isActiveWord ? "true" : undefined}
                     style={fillStyle}
                     className={cn(
-                      "relative inline-block",
-                      active ? (immersive ? "text-[#ffc000]" : "text-ink") : immersive ? "text-white/65" : "text-body",
+                      "relative inline-block transition-colors duration-150",
+                      active
+                        ? immersive
+                          ? "text-amber"
+                          : lyricAnimate
+                            ? "text-ink"
+                            : isActiveWord
+                              ? "text-ink"
+                              : "text-muted"
+                        : immersive
+                          ? "text-white/65"
+                          : "text-body",
                     )}
                   >
                     {word.text}
@@ -143,7 +176,7 @@ export const LyricLine = memo(function LyricLine({
               })}
             </span>
           ) : (
-            <span className={active ? (immersive ? "text-[#ffc000]" : "text-ink") : immersive ? "text-white/65" : "text-body"}>
+            <span className={active ? (immersive ? "text-amber" : "text-ink") : immersive ? "text-white/65" : "text-body"}>
               {line.text || "\u00a0"}
             </span>
           )}
@@ -163,7 +196,10 @@ export const LyricLine = memo(function LyricLine({
             </p>
           ) : null}
           {showTranslation && shownTranslation ? (
-            <p className={immersive ? "text-[15px] leading-[1.45] text-white/55" : "text-[14px] leading-[1.43] text-muted"}>
+            <p
+              style={translationStyle}
+              className={immersive ? "text-[15px] leading-[1.45] text-white/55" : "text-[14px] leading-[1.43] text-muted"}
+            >
               {shownTranslation}
             </p>
           ) : null}
