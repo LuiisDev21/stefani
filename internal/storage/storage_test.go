@@ -39,8 +39,8 @@ func TestMigrationsApplyOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("schema version: %v", err)
 	}
-	if version != 2 {
-		t.Fatalf("schema version = %d, want 2", version)
+	if version != 3 {
+		t.Fatalf("schema version = %d, want 3", version)
 	}
 	// Re-opening the same file must not re-apply migrations.
 	path := db.Path()
@@ -50,8 +50,8 @@ func TestMigrationsApplyOnce(t *testing.T) {
 		t.Fatalf("reopen database: %v", err)
 	}
 	defer again.Close()
-	if v, _ := again.SchemaVersion(context.Background()); v != 2 {
-		t.Fatalf("schema version after reopen = %d, want 2", v)
+	if v, _ := again.SchemaVersion(context.Background()); v != 3 {
+		t.Fatalf("schema version after reopen = %d, want 3", v)
 	}
 }
 

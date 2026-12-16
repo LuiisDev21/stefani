@@ -1,6 +1,7 @@
 import { FileText, Languages, RefreshCw, Speech } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { clamp } from "../../lib/format";
+import { api } from "../../lib/api";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { Button } from "../ui/Button";
@@ -49,6 +50,33 @@ export function StudyPanel() {
   const [showIPA, toggleIPA] = useLocalFlag("showIPA", true);
   const [showTranslation, toggleTranslation] = useLocalFlag("showTranslation", true);
   const [offsetMs, setOffsetMs] = useState(0);
+  // The offset belongs to the track, not to the session: it is read when the
+  // track changes and written on every correction, so closing the app no longer
+  // throws away the tuning.
+  useEffect(() => {
+    const trackID = current?.id;
+    if (!trackID) {
+      setOffsetMs(0);
+      return;
+    }
+    let cancelled = false;
+    void api
+      .trackOffset(trackID)
+      .then((saved) => {
+        if (!cancelled) setOffsetMs(saved);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [current?.id]);
+
+  const changeOffset = (next: number) => {
+    if (!current) return;
+    const value = clamp(next, -3000, 3000);
+    setOffsetMs(value);
+    void api.saveTrackOffset(current.id, value).catch(() => {});
+  };
 
   const syncLabel = lyrics?.available
     ? lyrics.hasWords
@@ -152,7 +180,7 @@ export function StudyPanel() {
           type="button"
           aria-label="Atrasar la letra 100 milisegundos"
           className="rounded px-1 text-[12px] text-muted hover:text-ink"
-          onClick={() => setOffsetMs((value) => clamp(value - 100, -3000, 3000))}
+          onClick={() => changeOffset(offsetMs - 100)}
         >
           −
         </button>
@@ -161,7 +189,7 @@ export function StudyPanel() {
           type="button"
           aria-label="Adelantar la letra 100 milisegundos"
           className="rounded px-1 text-[12px] text-muted hover:text-ink"
-          onClick={() => setOffsetMs((value) => clamp(value + 100, -3000, 3000))}
+          onClick={() => changeOffset(offsetMs + 100)}
         >
           +
         </button>
@@ -170,7 +198,7 @@ export function StudyPanel() {
             type="button"
             aria-label="Restablecer desfase"
             className="text-[11px] text-faint hover:text-ink"
-            onClick={() => setOffsetMs(0)}
+            onClick={() => changeOffset(0)}
           >
             Restablecer
           </button>

@@ -333,6 +333,14 @@ export function SaveSettings($in: $models.SettingsInput): $CancellablePromise<$m
 }
 
 /**
+ * SaveTrackOffset stores the manual lyric offset for a track. Zero clears it,
+ * which is what the panel's Restablecer sends.
+ */
+export function SaveTrackOffset(trackID: string, offsetMs: number): $CancellablePromise<void> {
+    return $Call.ByID(2128062541, trackID, offsetMs);
+}
+
+/**
  * SaveWindowState persists the window geometry.
  */
 export function SaveWindowState($in: $models.WindowStateInput): $CancellablePromise<void> {
@@ -394,6 +402,14 @@ export function TestLLM(): $CancellablePromise<$models.TestOutcome> {
  */
 export function Track(id: string): $CancellablePromise<$models.TrackDTO> {
     return $Call.ByID(3509125837, id);
+}
+
+/**
+ * TrackOffset returns the manual lyric offset saved for a track, in
+ * milliseconds. Zero means the track was never corrected.
+ */
+export function TrackOffset(trackID: string): $CancellablePromise<number> {
+    return $Call.ByID(854149346, trackID);
 }
 
 /**

@@ -18,8 +18,6 @@
 
 ## Siguiente
 
-- [ ] Edicion manual del desfase por cancion (hoy es por sesion y se pierde al
-      cerrar la app)
 - [ ] Revisar la ventana nativa en Linux y macOS con runners reales
 - [ ] Notarizar la app de macOS (requiere cuenta de Apple; el instalador de
       Windows y el MSIX ya van firmados)
@@ -48,6 +46,8 @@ reutilizar contenido sin licencia queda descartada por diseno.
 - Letra cargada automaticamente al reproducir desde cualquier vista.
 - Pronunciacion local (IPA + lectura ES) sin clave de IA.
 - Fallback de busqueda de letras por titulo y metadatos de YouTube saneados.
+- Desfase manual de la letra por cancion: se guarda en `track_offsets` y
+  sobrevive a cerrar la app.
 - Cuenta de Google en una ventana del propio proceso: la sesion vive en el
   perfil del WebView y se lee de una copia del almacen de cookies.
 - Releases para Windows, Linux y macOS con instalador NSIS, portable y

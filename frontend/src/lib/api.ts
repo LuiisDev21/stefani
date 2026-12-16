@@ -99,6 +99,9 @@ export const api = {
 
   setTrackDuration: (trackId: string, durationMs: number) =>
     as<void>(App.SetTrackDuration(trackId, durationMs)),
+  trackOffset: (trackId: string) => as<number>(App.TrackOffset(trackId)),
+  saveTrackOffset: (trackId: string, offsetMs: number) =>
+    as<void>(App.SaveTrackOffset(trackId, offsetMs)),
   reportPlayback: (trackId: string, listenedMs: number) =>
     as<void>(App.ReportPlayback(trackId, listenedMs)),
   openExternal: (url: string) => as<void>(App.OpenExternal(url)),

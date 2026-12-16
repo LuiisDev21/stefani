@@ -57,8 +57,9 @@ ultimo paso completo.
   cambiaron.
 - `phonetic_annotations` tiene un indice unico por `(line_id, accent)`; la clave
   de cache incluye version de motor, modelo, prompt y formato de salida.
-- `saved_vocabulary`, `learning_progress`, `playback_history` y `settings`
-  completan el estado local.
+- `playback_history`, `settings` y `track_offsets` completan el estado local; el
+  ultimo guarda el desfase manual de la letra por cancion, que se aplica encima
+  del que declare el `.lrc`.
 
 ## Contratos del servicio
 
