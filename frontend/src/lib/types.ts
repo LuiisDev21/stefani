@@ -9,6 +9,7 @@ export type SyncLevel = "UNSYNCED" | "LINE" | "WORD" | "SYLLABLE";
 export interface OnlineStatus {
   enabled: boolean;
   available: boolean;
+  playable: boolean;
   version: string;
   detail: string;
 }
@@ -236,6 +237,7 @@ export interface Account {
   avatar: string;
   playlists: number;
   locked: boolean;
+  expired: boolean;
 }
 
 export interface AccountPlaylist {

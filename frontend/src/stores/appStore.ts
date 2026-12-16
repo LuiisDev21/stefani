@@ -339,7 +339,7 @@ export const useApp = create<AppState>((set, get) => ({
   connectAccount: async () => {
     try {
       await api.connectAccount();
-      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true } });
+      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, expired: false } });
     } catch (error) {
       get().notify("error", errorMessage(error));
     }
@@ -348,7 +348,7 @@ export const useApp = create<AppState>((set, get) => ({
   signOutAccount: async () => {
     try {
       await api.signOutAccount();
-      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true } });
+      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, expired: false } });
     } catch (error) {
       get().notify("error", errorMessage(error));
     }
