@@ -74,6 +74,23 @@ export const SWEEP_LEAD = 0.1;
 export const SWEEP_RATIO = 1.6;
 export const SWEEP_START = -20;
 export const SWEEP_END = 140;
+export const SCROLL_MIN_MS = 420;
+export const SCROLL_MAX_MS = 1100;
+
+/**
+ * Eased progress for the lyric column scroll: cubic in-out, so each verse
+ * settles softly instead of snapping when the active index changes.
+ */
+export function scrollEase(progress: number): number {
+  const t = Math.min(1, Math.max(0, progress));
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+/** Longer scrolls take a little longer, capped so seeking still feels quick. */
+export function scrollDurationMs(distancePx: number): number {
+  const distance = Math.min(4000, Math.abs(distancePx));
+  return Math.round(Math.min(SCROLL_MAX_MS, Math.max(SCROLL_MIN_MS, 380 + Math.sqrt(distance) * 14)));
+}
 
 /** Playback position seen by the lyrics, after lead and manual offset. */
 export function lyricClockMs(rawTimeMs: number, hasWords: boolean, offsetMs: number): number {

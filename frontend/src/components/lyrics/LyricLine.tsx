@@ -1,4 +1,4 @@
-import { memo, type CSSProperties } from "react";
+import { memo, useRef, type CSSProperties } from "react";
 import { cn } from "../../lib/cn";
 import { activeWordIndex, displayWords, wordGlow, wordSweep } from "../../lib/timeline";
 import type { Line } from "../../lib/types";
@@ -36,10 +36,13 @@ interface LyricLineProps {
 /**
  * One lyric line.
  *
- * When the document carries word timings each word is filled by a gradient
- * clipped to the text, with a soft border and a decaying glow: that is the
- * only way to show progress inside a single text node, so selection and
- * screen readers still see the lyric once.
+ * Base text stays muted grey (words without emphasis). While the line is active
+ * an overlay copy, clipped to a moving soft-edged gradient of the emphasis
+ * colour, sweeps each word left to right. The overlay fades out over 420 ms
+ * when the line stops being active; `lastActiveTime` keeps its final sweep
+ * position during that fade so emphasis leaves smoothly instead of snapping to
+ * grey. The overlay is a CSS pseudo-element, so each word exists once in the
+ * DOM and in the accessibility tree.
  */
 export const LyricLine = memo(function LyricLine({
   line,
@@ -60,6 +63,10 @@ export const LyricLine = memo(function LyricLine({
   immersive,
   onSeek,
 }: LyricLineProps) {
+  const lastActiveTime = useRef(timeMs);
+  if (active) lastActiveTime.current = timeMs;
+  const renderTime = active ? timeMs : lastActiveTime.current;
+
   const words = displayWords(line, lineEndMs);
   const hasWords = words.length > 0;
   const annotation = line.annotation;
@@ -95,9 +102,10 @@ export const LyricLine = memo(function LyricLine({
 
   return (
     <li
+      data-active={active ? "true" : "false"}
       className={cn(
-        "group relative scroll-mt-24 py-2.5 transition-[opacity,filter,transform] ease-out",
-        active ? "duration-200" : "duration-500",
+        "group relative scroll-mt-24 py-2.5 transition-[opacity,filter,transform] ease-[cubic-bezier(0.22,0.61,0.36,1)]",
+        active ? "duration-300" : "duration-[560ms]",
         active ? "translate-y-0 opacity-100" : past ? "-translate-y-[1px]" : "translate-y-[2px]",
         ladder || (past ? "opacity-55" : "opacity-80"),
       )}
@@ -116,7 +124,7 @@ export const LyricLine = memo(function LyricLine({
             "block origin-left",
             lyricAnimate
               ? cn(
-                  "transition-transform duration-[166ms] ease-out",
+                  "transition-transform duration-[280ms] ease-[cubic-bezier(0.22,0.61,0.36,1)]",
                   active ? "scale-100" : "scale-95",
                 )
               : null,
@@ -126,52 +134,27 @@ export const LyricLine = memo(function LyricLine({
           {hasWords ? (
             <span className="flex flex-wrap items-baseline gap-x-[0.26em] gap-y-1">
               {words.map((word, index) => {
-                const low = wordSweep(word, timeMs);
+                const sweep = wordSweep(word, renderTime);
                 const glow = active ? wordGlow(word, timeMs) : 0;
                 const isActiveWord = active && index === activeWord;
-                /* One span per word: a clipped gradient fills it left to right
-                   without duplicating text nodes. The gradient reads theme
-                   tokens so the sweep stays visible in both light and dark
-                   themes. */
-                // Immersive follows the reference: the sung line is amber and
-                // the upcoming words stay grey inside the same sentence.
-                const base = immersive ? "var(--color-amber)" : "var(--color-ink)";
-                const rest = immersive ? "#8a8a8e" : "var(--color-muted)";
-                const glowRGB = immersive ? "255,192,0" : "255,255,255";
-                const edge = Math.round(low * 100) / 100;
-                const fillStyle = active && lyricAnimate
-                  ? {
-                      backgroundImage: `linear-gradient(to right, ${base} ${edge}%, ${rest} ${edge + 10}%)`,
-                      WebkitBackgroundClip: "text",
-                      backgroundClip: "text",
-                      WebkitTextFillColor: "transparent",
-                      textShadow:
-                        lyricGlow && glow > 0
-                          ? `0 0 0.8em rgba(${glowRGB},${(0.55 * glow).toFixed(2)})`
-                          : undefined,
-                    }
-                  : undefined;
+                const sweepOn = active && lyricAnimate;
+                const wordStyle = {
+                  "--sweep-edge": `${sweep.toFixed(2)}%`,
+                  ...(sweepOn && lyricGlow && glow > 0
+                    ? { "--lyric-glow": glow.toFixed(3) }
+                    : {}),
+                  ...(active && !lyricAnimate && isActiveWord
+                    ? { color: "var(--lyric-emphasis, var(--color-ink))" }
+                    : {}),
+                } as CSSProperties;
                 return (
                   <span
                     key={`${word.text}-${index}`}
                     data-word={word.text}
                     data-active-word={isActiveWord ? "true" : undefined}
-                    style={fillStyle}
-                    className={cn(
-                      "relative inline-block transition-[transform,color] duration-200 ease-out",
-                      active && isActiveWord && lyricAnimate ? "-translate-y-[0.045em]" : "translate-y-0",
-                      active
-                        ? immersive
-                          ? "text-amber"
-                          : lyricAnimate
-                            ? "text-ink"
-                            : isActiveWord
-                              ? "text-ink"
-                              : "text-muted"
-                        : immersive
-                          ? "text-white/65"
-                          : "text-body",
-                    )}
+                    data-sweep={sweepOn ? "on" : "off"}
+                    style={wordStyle}
+                    className="lyric-word"
                   >
                     {word.text}
                   </span>
@@ -179,7 +162,13 @@ export const LyricLine = memo(function LyricLine({
               })}
             </span>
           ) : (
-            <span className={active ? (immersive ? "text-amber" : "text-ink") : immersive ? "text-white/65" : "text-body"}>
+            <span
+              style={{
+                color: active
+                  ? "var(--lyric-emphasis, var(--color-ink))"
+                  : "var(--lyric-dim, var(--color-muted))",
+              }}
+            >
               {line.text || "\u00a0"}
             </span>
           )}
@@ -189,19 +178,27 @@ export const LyricLine = memo(function LyricLine({
       {(annotation || translation) && (active || near) ? (
         <div
           className={cn(
-            "mt-2 space-y-1 transition-opacity duration-300",
+            "mt-2 space-y-1 transition-opacity duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)]",
             active ? "opacity-100" : "opacity-60",
           )}
         >
           {showIPA && annotation?.spanishApprox ? (
-            <p className={immersive ? "text-[16px] text-white/80" : "text-[14px] text-ink/75"}>
+            <p
+              className={immersive ? "text-[16px]" : "text-[14px] text-ink/75"}
+              style={immersive ? { color: "var(--lyric-dim, var(--color-muted))" } : undefined}
+            >
               {annotation.spanishApprox}
             </p>
           ) : null}
           {showTranslation && shownTranslation ? (
             <p
-              style={translationStyle}
-              className={immersive ? "text-[15px] leading-[1.45] text-white/55" : "text-[14px] leading-[1.43] text-muted"}
+              style={{
+                ...translationStyle,
+                ...(immersive ? { color: "var(--lyric-dim, var(--color-muted))" } : {}),
+              }}
+              className={
+                immersive ? "text-[15px] leading-[1.45]" : "text-[14px] leading-[1.43] text-muted"
+              }
             >
               {shownTranslation}
             </p>
@@ -211,7 +208,12 @@ export const LyricLine = memo(function LyricLine({
               {(annotation.notes ?? []).map((note) => (
                 <li
                   key={note.text}
-                  className={immersive ? "text-[13.5px] leading-[1.45] text-white/50" : "text-[12.5px] leading-[1.45] text-faint"}
+                  style={immersive ? { color: "var(--lyric-faint, var(--color-faint))" } : undefined}
+                  className={
+                    immersive
+                      ? "text-[13.5px] leading-[1.45]"
+                      : "text-[12.5px] leading-[1.45] text-faint"
+                  }
                 >
                   {note.text}
                 </li>

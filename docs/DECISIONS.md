@@ -537,11 +537,35 @@ movimiento y menor coste que un blur de portada.
 acento por sectores de tono, tinte de zonas oscuras y blur de caja; subirla como
 textura y animarla en WebGL con un warp de ruido simplex por vértice sobre una
 rejilla 48×48, sampling en un solo draw, fundido cruzado entre pistas,
-resolución interna limitada a 1920×1080 y 30 fps. El movimiento se pausa con la
-reproducción, la pestaña oculta o `prefers-reduced-motion`; si WebGL falla se
-conserva el respaldo 2D 12×12. El scrim y los degradados siguen siendo estáticos
-y sin `backdrop-filter`.
+resolución interna limitada a 1280×720, geometría medida solo al redimensionar
+y 30 fps. El movimiento se pausa con la reproducción, la pestaña oculta o
+`prefers-reduced-motion`; si WebGL falla se conserva el respaldo 2D 12×12. El
+scrim y los degradados siguen siendo estáticos y sin `backdrop-filter`.
 
 **Consecuencia**: fondo fluido con los colores reales de la carátula sin
 repintar blurs de CSS ni gastar GPU a resolución retina; se prueba en Chromium
 real (shader compilado y fotogramas distintos en el tiempo).
+
+## ADR-035: énfasis blanco, contraste adaptativo y animaciones suaves de letras
+
+**Contexto**: el karaoke usaba ámbar en el inmersivo, el barrido redondeaba a
+porcentajes enteros, el cambio de línea quitaba el gradiente de golpe y el
+scroll delegaba en `scrollTo({ behavior: "smooth" })`, con saltos al cambiar de
+verso. En portadas claras el texto blanco/gris podía perder contraste.
+
+**Decisión**: el texto base es gris y el énfasis blanco con glow blanco. El
+barrido vive en un pseudo-elemento `::after` con `content: attr(data-word)` y
+un degradado blanco→transparente de 15 puntos de feather a precisión decimal;
+al desactivarse la línea el overlay se desvanece en 420 ms conservando su
+última posición (`lastActiveTime`). El scroll usa un bucle propio
+`requestAnimationFrame` con `scrollEase` cúbica in-out y duración 420–1100 ms
+según la distancia, re-apunta desde la posición actual y se cancela con
+wheel/touch/teclado/scrollbar. `lyricContrast.ts` calcula el pico de brillo de
+la carátula procesada, sube el scrim si excede 0.16 de luminancia sRGB y deriva
+grises con margen AA; el mismo scrim y las variables CSS alimentan fondo y
+letras. El fondo baja su resolución interna a 1280×720 y solo mide geometría al
+redimensionar.
+
+**Consecuencia**: cambio de estrofa y consumo de palabra suaves, sin ámbar y con
+contraste garantizado sobre carátulas claras; menos lecturas de layout y menos
+fragmentos por cuadro en el fondo.

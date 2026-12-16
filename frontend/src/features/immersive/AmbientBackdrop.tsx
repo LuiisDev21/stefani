@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { COVER_SIZE, processCover, type CoverArt } from "../../lib/coverArt";
+import { AMBIENT_DIM, COVER_SIZE, processCover, type CoverArt } from "../../lib/coverArt";
+import { buildImmersiveContrast, type ImmersiveScrim } from "../../lib/lyricContrast";
 
 const GRID = 48;
 const CROSSFADE_MS = 1400;
 const FRAME_MS = 1000 / 30;
-const MAX_RENDER_WIDTH = 1920;
-const MAX_RENDER_HEIGHT = 1080;
+const MAX_RENDER_WIDTH = 1280;
+const MAX_RENDER_HEIGHT = 720;
+const DEFAULT_SCRIM = buildImmersiveContrast(null).scrim;
 
 /**
  * The ambient backdrop warps a tiny, pre-blurred copy of the cover with two
@@ -257,6 +259,7 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
   let activeSlot = 0;
   let hasArt = false;
   let needsDraw = true;
+  let layoutDirty = true;
   let active = false;
 
   const resize = () => {
@@ -274,7 +277,10 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
 
   const draw = () => {
     if (disposed || gl!.isContextLost()) return;
-    resize();
+    if (layoutDirty) {
+      resize();
+      layoutDirty = false;
+    }
     gl!.viewport(0, 0, canvas.width, canvas.height);
     gl!.disable(gl!.DEPTH_TEST);
     gl!.disable(gl!.BLEND);
@@ -296,7 +302,7 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
     gl!.uniform1f(uniforms.u_scale, 1.22);
     gl!.uniform1f(uniforms.u_rotate, 0);
     gl!.uniform1f(uniforms.u_saturation, 1.45);
-    gl!.uniform1f(uniforms.u_dim, 0.6);
+    gl!.uniform1f(uniforms.u_dim, AMBIENT_DIM);
     gl!.uniform1f(uniforms.u_contrast, 1.0);
     gl!.uniform1f(uniforms.u_dither, 0.008);
     gl!.uniform2f(uniforms.u_resolution, canvas.width, canvas.height);
@@ -341,6 +347,7 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
   };
 
   const onResize = () => {
+    layoutDirty = true;
     needsDraw = true;
     kick();
   };
@@ -443,11 +450,22 @@ function drawFallback(canvas: HTMLCanvasElement, image: HTMLImageElement) {
  * under prefers-reduced-motion. Without WebGL the small 12×12 canvas fallback
  * still paints a soft colour wash without CSS blur or backdrop-filter.
  */
-export function AmbientBackdrop({ url, active }: { url?: string; active: boolean }) {
+export function AmbientBackdrop({
+  url,
+  active,
+  onArtwork,
+}: {
+  url?: string;
+  active: boolean;
+  onArtwork?: (art: CoverArt | null) => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<AmbientRenderer | null>(null);
+  const onArtworkRef = useRef(onArtwork);
+  onArtworkRef.current = onArtwork;
   const [fallback, setFallback] = useState(false);
   const [tint, setTint] = useState("rgb(28, 30, 36)");
+  const [scrim, setScrim] = useState<ImmersiveScrim>(DEFAULT_SCRIM);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -477,6 +495,8 @@ export function AmbientBackdrop({ url, active }: { url?: string; active: boolean
     if (!url) {
       setReady(false);
       setTint("rgb(28, 30, 36)");
+      setScrim(DEFAULT_SCRIM);
+      onArtworkRef.current?.(null);
       return;
     }
     let cancelled = false;
@@ -498,6 +518,7 @@ export function AmbientBackdrop({ url, active }: { url?: string; active: boolean
         context.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, COVER_SIZE, COVER_SIZE);
         const data = context.getImageData(0, 0, COVER_SIZE, COVER_SIZE).data;
         const art = processCover(data, COVER_SIZE);
+        const contrast = buildImmersiveContrast(art);
         const renderer = rendererRef.current;
         if (renderer) {
           renderer.setArt(art);
@@ -505,13 +526,19 @@ export function AmbientBackdrop({ url, active }: { url?: string; active: boolean
           drawFallback(canvasRef.current, image);
         }
         setTint(`rgb(${art.average[0]}, ${art.average[1]}, ${art.average[2]})`);
+        setScrim(contrast.scrim);
+        onArtworkRef.current?.(art);
         setReady(true);
       } catch {
         setReady(false);
       }
     };
     image.onerror = () => {
-      if (!cancelled) setReady(false);
+      if (!cancelled) {
+        setReady(false);
+        setScrim(DEFAULT_SCRIM);
+        onArtworkRef.current?.(null);
+      }
     };
     image.src = url;
     return () => {
@@ -526,12 +553,12 @@ export function AmbientBackdrop({ url, active }: { url?: string; active: boolean
       style={{ backgroundColor: tint }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-      {/* Keep the lyric column readable with a static scrim; no CSS blur. */}
+      {/* Static scrim, raised only when the cover is bright enough to threaten
+          lyric contrast; no CSS blur and no per-frame style churn. */}
       <div
         className="absolute inset-0"
         style={{
-          background:
-            "radial-gradient(120% 85% at 50% 0%, rgba(255,255,255,0.08), transparent 55%), linear-gradient(to bottom, rgba(11,11,12,0.22), rgba(11,11,12,0.52) 55%, rgba(11,11,12,0.9))",
+          background: `radial-gradient(120% 85% at 50% 0%, rgba(255,255,255,0.08), transparent 55%), linear-gradient(to bottom, rgba(11,11,12,${scrim.top.toFixed(3)}), rgba(11,11,12,${scrim.mid.toFixed(3)}) 55%, rgba(11,11,12,${scrim.bottom.toFixed(3)}))`,
         }}
       />
       {ready ? null : <div className="absolute inset-0 bg-[#0b0b0c]" />}

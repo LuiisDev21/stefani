@@ -171,4 +171,17 @@ describe("ImmersiveView", () => {
     await waitFor(() => expect(screen.getByText("Hello world")).toBeInTheDocument());
     expect(translateLyrics).toHaveBeenCalledWith("t1", "en", ["unison", "google", "chrome"]);
   });
+
+  it("uses a white emphasis and grey adaptive palette instead of amber", async () => {
+    const { container } = renderImmersive();
+    await waitFor(() => expect(screen.getByText("Hello world")).toBeInTheDocument());
+
+    const root = container.querySelector('[role="dialog"]') as HTMLElement;
+    expect(root.style.getPropertyValue("--lyric-emphasis")).toBe("#ffffff");
+    expect(root.style.getPropertyValue("--lyric-dim")).toMatch(/^rgb\(/);
+    expect(root.style.getPropertyValue("--lyric-glow-rgb")).toBe("255, 255, 255");
+    expect(container.querySelector('[data-lyric-palette="adaptive"]')).not.toBeNull();
+    const activeWord = container.querySelector('[data-word="hola"]');
+    expect(activeWord?.getAttribute("style") ?? "").not.toContain("amber");
+  });
 });

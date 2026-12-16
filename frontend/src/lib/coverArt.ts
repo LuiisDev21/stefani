@@ -17,7 +17,12 @@ export interface CoverArt {
   average: [number, number, number];
   /** Average luminance of the original cover, 0–1. */
   brightness: number;
+  /** Luminance of the brightest pixel after tint and blur, 0–1. */
+  peak: number;
 }
+
+/** Shader dimming applied before the lyric scrim. */
+export const AMBIENT_DIM = 0.6;
 
 const TINT = 0.45;
 const TINT_LUMA = 110 / 255;
@@ -190,11 +195,17 @@ export function processCover(input: Uint8ClampedArray | Uint8Array, size = COVER
   }
 
   const pixels = new Uint8Array(count * 4);
+  let peak = 0;
   for (let i = 0; i < count; i += 1) {
-    pixels[i * 4] = Math.round(clamp01(blurred[i * 3]) * 255);
-    pixels[i * 4 + 1] = Math.round(clamp01(blurred[i * 3 + 1]) * 255);
-    pixels[i * 4 + 2] = Math.round(clamp01(blurred[i * 3 + 2]) * 255);
+    const r = clamp01(blurred[i * 3]);
+    const g = clamp01(blurred[i * 3 + 1]);
+    const b = clamp01(blurred[i * 3 + 2]);
+    const luma = lumaOf(r, g, b);
+    if (luma > peak) peak = luma;
+    pixels[i * 4] = Math.round(r * 255);
+    pixels[i * 4 + 1] = Math.round(g * 255);
+    pixels[i * 4 + 2] = Math.round(b * 255);
     pixels[i * 4 + 3] = 255;
   }
-  return { pixels, accent, average, brightness };
+  return { pixels, accent, average, brightness, peak };
 }

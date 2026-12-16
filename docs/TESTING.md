@@ -7,7 +7,7 @@
 | Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **255 pruebas pasan, 12 paquetes** (248 de nivel superior + 7 subtests; 4 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (raiz) | `go test . -count=1` | **1 prueba, main package** (flags del login) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **193 pruebas, 24 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **199 pruebas, 25 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
 | E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
@@ -123,11 +123,17 @@
 - **LyricLine**: cada palabra se renderiza una sola vez (sin duplicar el texto del
   karaoke), IPA/aproximacion/traduccion solo en el verso activo, toggles, click y
   teclado sobre palabras, seek al pulsar el verso. Cubre ademas el respaldo de
-  `translation` cuando la anotacion de IA no trae traduccion, el gradiente suave
-  con `wordSweep`, el glow con `wordGlow`, la escala 0,95 -> 1 de la linea
-  activa y la escalera de blur/opacidad por distancia.
-- **timeline**: `wordSweep` (bordes -20 y 140, palabra de duracion cero sin NaN) y
-  `wordGlow` (lleno mientras se canta y decaimiento en `max(1.2x, 1200 ms)`).
+  `translation` cuando la anotacion de IA no trae traduccion, el barrido CSS por
+  `--sweep-edge` con `data-sweep`, el glow blanco con `wordGlow`, la ausencia de
+  ámbar, la escala 0,95 -> 1 de la linea activa y la escalera de blur/opacidad
+  por distancia.
+- **timeline**: `wordSweep` (bordes -20 y 140, palabra de duracion cero sin NaN),
+  `wordGlow` (lleno mientras se canta y decaimiento en `max(1.2x, 1200 ms)`),
+  `scrollEase` cúbica in-out monótona y `scrollDurationMs` acotada entre 420 y
+  1100 ms.
+- **coverArt / lyricContrast**: recorte 64×64, acento vívido, tinte de zonas
+  oscuras, blur, pico de brillo; scrim que sube en carátulas claras, contraste
+  WCAG AA del gris (≥4.5:1), notas ≥3.5:1 y blanco ≥7:1.
 - **theme**: normalizacion de ids y acentos hex, `applyTheme` sobre las
   propiedades CSS, contraste de `inkOn`, extraccion de acento desde pixeles,
   rechazo de pixeles neutros y persistencia/lectura tolerante a fallos.

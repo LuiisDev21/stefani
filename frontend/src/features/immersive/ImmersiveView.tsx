@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { formatTime } from "../../lib/format";
 import { useDuration, usePlaybackTime } from "../../player/clock";
@@ -14,6 +14,8 @@ import { useLyricPrefs } from "../../lib/lyricPrefs";
 import { useMachineTranslations } from "../../lib/useMachineTranslations";
 import { hiResArtwork } from "../../lib/artwork";
 import { useTrackOffset } from "../../lib/useTrackOffset";
+import type { CoverArt } from "../../lib/coverArt";
+import { buildImmersiveContrast, lyricPaletteStyle } from "../../lib/lyricContrast";
 
 /** Two initials for the artwork placeholder. */
 function initials(title: string): string {
@@ -29,9 +31,10 @@ function initials(title: string): string {
  * Immersive study mode.
  *
  * Layout follows the reference player: the artwork and the song credits take
- * the left column, the lyric owns the right one, and the record itself tints
- * the background through a blurred copy of the cover. The active line is amber;
- * everything else stays quiet grey so the eye only has one place to land.
+ * the left column, the lyric owns the right one, and the cover paints a
+ * warped, pre-blurred backdrop behind both. Emphasis is bright white with a
+ * soft white glow; unsung words and inactive lines stay grey, with a contrast
+ * palette and scrim adapted to the cover's luminance.
  */
 export function ImmersiveView() {
   const setImmersive = useApp((state) => state.setImmersive);
@@ -49,6 +52,10 @@ export function ImmersiveView() {
 
   const desktop = useApp((state) => state.info?.desktop ?? true);
   const prefs = useLyricPrefs();
+  const [coverArt, setCoverArt] = useState<CoverArt | null>(null);
+  const artworkUrl = current?.artworkUrl ? hiResArtwork(current.artworkUrl) : undefined;
+  const contrast = useMemo(() => buildImmersiveContrast(coverArt), [coverArt]);
+  const palette = useMemo(() => lyricPaletteStyle(contrast), [contrast]);
   const lines = lyrics?.lines ?? [];
   const hasGeneratedAnnotations = useMemo(
     () => lines.some((line) => line.annotation?.source === "ai"),
@@ -79,13 +86,15 @@ export function ImmersiveView() {
       role="dialog"
       aria-modal="true"
       aria-label="Modo inmersivo"
+      style={palette as CSSProperties}
       onKeyDown={(event) => {
         if (event.key === "Escape") setImmersive(false);
       }}
     >
       <AmbientBackdrop
-        url={current?.artworkUrl ? hiResArtwork(current.artworkUrl) : undefined}
+        url={artworkUrl}
         active={playing && Boolean(current)}
+        onArtwork={setCoverArt}
       />
 
       <header
@@ -108,7 +117,10 @@ export function ImmersiveView() {
             <h2 className="truncate text-[clamp(18px,1.7vw,23px)] font-semibold tracking-[-0.4px] text-white">
               {current?.title ?? "Sin canción"}
             </h2>
-            <p className="mt-0.5 truncate text-[clamp(13px,1.1vw,15px)] text-white/55">
+            <p
+              className="mt-0.5 truncate text-[clamp(13px,1.1vw,15px)]"
+              style={{ color: "var(--lyric-dim, rgba(255,255,255,0.55))" }}
+            >
               {current?.artist ?? "Elige una canción"}
             </p>
           </div>
@@ -125,6 +137,7 @@ export function ImmersiveView() {
             showIPA={prefs.pronunciation}
             showTranslation={prefs.translation}
             translations={translations}
+            palette={palette}
             immersive
             onSeek={seekMs}
           />
@@ -190,7 +203,12 @@ function ImmersiveProgress({
   const totalMs = durationMs || current?.durationMs || 0;
   return (
     <>
-      <span className="w-10 text-right text-[11px] text-white/40 tnum">{formatTime(timeMs)}</span>
+      <span
+        className="w-10 text-right text-[11px] tnum"
+        style={{ color: "var(--lyric-faint, rgba(255,255,255,0.4))" }}
+      >
+        {formatTime(timeMs)}
+      </span>
       <WavyProgress
         valueMs={Math.min(timeMs, totalMs)}
         totalMs={totalMs}
@@ -201,7 +219,12 @@ function ImmersiveProgress({
         className="min-w-0 flex-1"
         disabled={!current?.playable}
       />
-      <span className="w-10 text-[11px] text-white/40 tnum">{formatTime(totalMs)}</span>
+      <span
+        className="w-10 text-[11px] tnum"
+        style={{ color: "var(--lyric-faint, rgba(255,255,255,0.4))" }}
+      >
+        {formatTime(totalMs)}
+      </span>
     </>
   );
 }

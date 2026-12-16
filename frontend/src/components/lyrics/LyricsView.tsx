@@ -1,7 +1,7 @@
 import { ArrowDown, LoaderCircle, Music4 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { clock, useDuration } from "../../player/clock";
-import { activeLineIndex, lyricClockMs, SCROLL_LEAD_MS } from "../../lib/timeline";
+import { activeLineIndex, lyricClockMs, SCROLL_LEAD_MS, scrollDurationMs, scrollEase } from "../../lib/timeline";
 import { useLyricPrefs } from "../../lib/lyricPrefs";
 import type { Line, Lyrics } from "../../lib/types";
 import { EmptyState } from "../ui/EmptyState";
@@ -17,8 +17,17 @@ interface LyricsViewProps {
   /** Machine translations keyed by line id; shown when the AI annotation has none. */
   translations?: Record<string, string>;
   immersive?: boolean;
+  /** CSS custom properties that adapt lyric colours to the backdrop. */
+  palette?: Record<string, string>;
   onSeek: (ms: number) => void;
 }
+
+const DEFAULT_PALETTE: Record<string, string> = {
+  "--lyric-emphasis": "var(--color-ink)",
+  "--lyric-dim": "var(--color-muted)",
+  "--lyric-faint": "var(--color-faint)",
+  "--lyric-glow-rgb": "255, 255, 255",
+};
 
 /**
  * The active line index, without subscribing the whole column to the clock.
@@ -86,6 +95,7 @@ export function LyricsView({
   showTranslation,
   translations,
   immersive,
+  palette,
   onSeek,
 }: LyricsViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -93,6 +103,13 @@ export function LyricsView({
   const [manual, setManual] = useState(false);
   const manualTimer = useRef<number | null>(null);
   const scrollTimer = useRef<number | null>(null);
+  const scrollAnim = useRef<{
+    raf: number;
+    startTop: number;
+    target: number;
+    startedAt: number;
+    duration: number;
+  } | null>(null);
   const programmatic = useRef(false);
 
   const lines = lyrics?.lines ?? [];
@@ -109,19 +126,31 @@ export function LyricsView({
     return undefined;
   };
 
+  const stopScrollAnimation = useCallback(() => {
+    if (scrollAnim.current) {
+      cancelAnimationFrame(scrollAnim.current.raf);
+      scrollAnim.current = null;
+    }
+    if (scrollTimer.current) {
+      window.clearTimeout(scrollTimer.current);
+      scrollTimer.current = null;
+    }
+  }, []);
+
   const pauseAutoscroll = useCallback(() => {
+    stopScrollAnimation();
     programmatic.current = false;
     setManual(true);
     if (manualTimer.current) window.clearTimeout(manualTimer.current);
     manualTimer.current = window.setTimeout(() => setManual(false), 6000);
-  }, []);
+  }, [stopScrollAnimation]);
 
   useEffect(() => {
     return () => {
+      stopScrollAnimation();
       if (manualTimer.current) window.clearTimeout(manualTimer.current);
-      if (scrollTimer.current) window.clearTimeout(scrollTimer.current);
     };
-  }, []);
+  }, [stopScrollAnimation]);
 
   useEffect(() => {
     if (manual || scrollIndex < 0) return;
@@ -134,23 +163,56 @@ export function LyricsView({
     const maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
     const target = Math.min(maxTop, Math.max(0, node.offsetTop - container.clientHeight * anchor));
 
-    // The browser animates the scroll on the compositor; the 500 ms lead
-    // starts it before the line is sung.
     const reduceMotion =
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    programmatic.current = true;
     if (!prefs.animate || reduceMotion) {
-      container.scrollTop = target;
-    } else {
-      container.scrollTo({ top: target, behavior: "smooth" });
-    }
-    if (scrollTimer.current) window.clearTimeout(scrollTimer.current);
-    const distance = Math.min(12, Math.abs(scrollIndex - activeIndex));
-    scrollTimer.current = window.setTimeout(() => {
+      stopScrollAnimation();
       programmatic.current = false;
-    }, 500 + distance * 50);
-  }, [scrollIndex, manual, lines, immersive, prefs.animate, activeIndex]);
+      container.scrollTop = target;
+      return;
+    }
+
+    // Retarget from wherever the column is now (an interrupted animation keeps
+    // moving from its current position instead of jumping back to the start).
+    stopScrollAnimation();
+    const startTop = container.scrollTop;
+    const delta = target - startTop;
+    if (Math.abs(delta) < 1) {
+      container.scrollTop = target;
+      programmatic.current = false;
+      return;
+    }
+
+    programmatic.current = true;
+    const anim = {
+      raf: 0,
+      startTop,
+      target,
+      startedAt: performance.now(),
+      duration: scrollDurationMs(delta),
+    };
+    const step = () => {
+      if (scrollAnim.current !== anim) return;
+      const progress = Math.min(
+        1,
+        Math.max(0, (performance.now() - anim.startedAt) / anim.duration),
+      );
+      container.scrollTop = anim.startTop + delta * scrollEase(progress);
+      if (progress < 1) {
+        anim.raf = requestAnimationFrame(step);
+        return;
+      }
+      scrollAnim.current = null;
+      // Let the final scroll event land while we still own the scrollbar.
+      scrollTimer.current = window.setTimeout(() => {
+        programmatic.current = false;
+        scrollTimer.current = null;
+      }, 180);
+    };
+    scrollAnim.current = anim;
+    anim.raf = requestAnimationFrame(step);
+  }, [scrollIndex, manual, lines, immersive, prefs.animate, stopScrollAnimation]);
 
   const handleScrollKey = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -186,7 +248,11 @@ export function LyricsView({
   }
 
   return (
-    <div className="relative h-full">
+    <div
+      className="relative h-full"
+      data-lyric-palette={immersive ? "adaptive" : "theme"}
+      style={(palette ?? DEFAULT_PALETTE) as React.CSSProperties}
+    >
       {manual ? (
         <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center pt-1">
           <Button

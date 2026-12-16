@@ -66,9 +66,9 @@ describe("LyricsView karaoke", () => {
     );
 
     const activeAtStart = container.querySelector('li[data-line-id="l0"] [data-word="hola"]');
-    expect(activeAtStart?.getAttribute("style")).toContain("linear-gradient");
+    expect(activeAtStart?.getAttribute("data-sweep")).toBe("on");
     const inactiveAtStart = container.querySelector('li[data-line-id="l1"] [data-word="adios"]');
-    expect(inactiveAtStart?.getAttribute("style") ?? "").not.toContain("linear-gradient");
+    expect(inactiveAtStart?.getAttribute("data-sweep")).toBe("off");
 
     act(() => {
       clock.set({ timeMs: 2500 });
@@ -76,8 +76,34 @@ describe("LyricsView karaoke", () => {
 
     const oldLine = container.querySelector('li[data-line-id="l0"] [data-word="hola"]');
     const newLine = container.querySelector('li[data-line-id="l1"] [data-word="adios"]');
-    expect(oldLine?.getAttribute("style") ?? "").not.toContain("linear-gradient");
-    expect(newLine?.getAttribute("style")).toContain("linear-gradient");
+    expect(oldLine?.getAttribute("data-sweep")).toBe("off");
+    expect(newLine?.getAttribute("data-sweep")).toBe("on");
+  });
+
+  it("exposes the adaptive palette as CSS variables for the lyric column", () => {
+    clock.set({ timeMs: 500 });
+    const palette = {
+      "--lyric-emphasis": "#ffffff",
+      "--lyric-dim": "rgb(140, 140, 140)",
+      "--lyric-faint": "rgb(120, 120, 120)",
+      "--lyric-glow-rgb": "255, 255, 255",
+    };
+    const { container } = render(
+      <LyricsView
+        lyrics={lyrics}
+        loading={false}
+        offsetMs={0}
+        showIPA={false}
+        showTranslation={false}
+        immersive
+        palette={palette}
+        onSeek={() => {}}
+      />,
+    );
+    const root = container.querySelector('[data-lyric-palette="adaptive"]') as HTMLElement | null;
+    expect(root).not.toBeNull();
+    expect(root?.style.getPropertyValue("--lyric-emphasis")).toBe("#ffffff");
+    expect(root?.style.getPropertyValue("--lyric-dim")).toBe("rgb(140, 140, 140)");
   });
 
   it("paints pronunciation and translation in immersive mode according to prefs", async () => {

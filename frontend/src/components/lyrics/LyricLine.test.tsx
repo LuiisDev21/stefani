@@ -124,12 +124,12 @@ describe("LyricLine", () => {
     const words = Array.from(container.querySelectorAll("[data-word]"));
     expect(words).toHaveLength(2);
     expect(words[0].getAttribute("data-word")).toBe("hola");
+    expect(words[0].getAttribute("data-sweep")).toBe("on");
+    expect(words[0].className).toContain("lyric-word");
     const style = words[0].getAttribute("style") ?? "";
-    expect(style).toContain("linear-gradient");
-    expect(style).toContain("40%");
-    expect(style).toContain("50%");
-    expect(style).toContain("0 0");
-    expect(style).toContain("0.55");
+    expect(style).toContain("--sweep-edge: 40.00%");
+    expect(style).toContain("--lyric-glow: 1.000");
+    expect(style).not.toContain("255,192,0");
     const text = container.querySelector("[data-line-scale]");
     expect(text?.getAttribute("data-line-scale")).toBe("1");
     expect(text?.className).toContain("scale-100");
@@ -151,8 +151,8 @@ describe("LyricLine", () => {
     });
     const active = container.querySelector('[data-word="Take"]');
     const style = active?.getAttribute("style") ?? "";
-    expect(style).not.toContain("linear-gradient");
-    expect(style).not.toContain("text-shadow");
+    expect(active?.getAttribute("data-sweep")).toBe("off");
+    expect(style).not.toContain("--lyric-glow");
     const text = container.querySelector("[data-line-scale]");
     expect(text?.getAttribute("data-line-scale")).toBe("1");
     expect(text?.className).not.toContain("scale-95");
@@ -160,8 +160,9 @@ describe("LyricLine", () => {
     expect(text?.className).not.toContain("transition-[color,transform]");
   });
 
-  it("keeps the gradient but drops the glow when lyricGlow is off", () => {
+  it("keeps the sweep overlay but drops the glow when lyricGlow is off", () => {
     const { container } = renderLine({
+      line: wordLine,
       timeMs: 10300,
       lyricGlow: false,
       showIPA: false,
@@ -169,8 +170,9 @@ describe("LyricLine", () => {
     });
     const active = container.querySelector('[data-word="Take"]');
     const style = active?.getAttribute("style") ?? "";
-    expect(style).toContain("linear-gradient");
-    expect(style).not.toContain("text-shadow");
+    expect(active?.getAttribute("data-sweep")).toBe("on");
+    expect(style).toContain("--sweep-edge");
+    expect(style).not.toContain("--lyric-glow");
   });
 
   it("scales the text span with calc when lyricScale is not 100", () => {
@@ -269,10 +271,10 @@ describe("LyricLine", () => {
     });
     const words = Array.from(container.querySelectorAll("[data-word]"));
     expect(words.map((node) => node.getAttribute("data-word"))).toEqual(["hola", "mundo"]);
+    expect(words[0].getAttribute("data-sweep")).toBe("on");
     const style = words[0].getAttribute("style") ?? "";
-    expect(style).toContain("linear-gradient");
-    expect(style).toContain("46.25%");
-    expect(style).toContain("56.25%");
+    expect(style).toContain("--sweep-edge: 46.25%");
+    expect(style).toContain("--lyric-glow: 1.000");
   });
 
   it("moves the sweep from 0% to 50% to 100% across a word", () => {
@@ -297,23 +299,22 @@ describe("LyricLine", () => {
       unmount();
       return style;
     };
-    expect(at(1000)).toContain("-10%");
-    expect(at(1000)).toContain("0%)");
-    expect(at(1500)).toContain("40%");
-    expect(at(1500)).toContain("50%");
-    expect(at(2000)).toContain("90%");
-    expect(at(2000)).toContain("100%");
+    expect(at(1000)).toContain("--sweep-edge: -10.00%");
+    expect(at(1500)).toContain("--sweep-edge: 40.00%");
+    expect(at(2000)).toContain("--sweep-edge: 90.00%");
   });
 
-  it("uses theme tokens for the karaoke gradient so it works in light and dark themes", () => {
+  it("keeps emphasis and rest colours in CSS variables instead of amber", () => {
     const { container } = renderLine({
       timeMs: 10300,
       showIPA: false,
       showTranslation: false,
     });
-    const style = container.querySelector('[data-word="Take"]')?.getAttribute("style") ?? "";
-    expect(style).toContain("var(--color-ink)");
-    expect(style).toContain("var(--color-muted)");
+    const word = container.querySelector('[data-word="Take"]');
+    const style = word?.getAttribute("style") ?? "";
+    expect(word?.className).toContain("lyric-word");
+    expect(style).not.toContain("#ffc000");
+    expect(style).not.toContain("255,192,0");
   });
 
   it("highlights the active word without a sweep when animation is off", () => {
@@ -326,10 +327,13 @@ describe("LyricLine", () => {
     const words = Array.from(container.querySelectorAll("[data-word]"));
     const active = words.find((node) => node.getAttribute("data-active-word") === "true");
     expect(active?.getAttribute("data-word")).toBe("it");
-    expect(active?.getAttribute("style")).toBeNull();
-    expect(active?.className).toContain("text-ink");
+    expect(active?.getAttribute("data-sweep")).toBe("off");
+    const activeStyle = active?.getAttribute("style") ?? "";
+    expect(activeStyle).toContain("color: var(--lyric-emphasis");
+    expect(active?.className).toContain("lyric-word");
     const rest = words.find((node) => node.getAttribute("data-word") === "Take");
-    expect(rest?.className).toContain("text-muted");
+    expect(rest?.getAttribute("style") ?? "").not.toContain("color:");
+    expect(rest?.className).toContain("lyric-word");
   });
 
   it("applies the weight and the combined lyric and translation scales", () => {

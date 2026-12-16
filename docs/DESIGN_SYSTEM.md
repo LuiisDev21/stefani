@@ -12,8 +12,9 @@ STEFANI es un reproductor de música de escritorio para escuchar con la letra
 sincronizada, la pronunciación y la traducción a la vista. La interfaz es un
 instrumento de lectura: superficie oscura de bajo ruido, jerarquía por escalones
 de color y hairlines de 1 px, una sola acción primaria (píldora blanca con texto
-negro) y un único momento cromático reservado para el verso que suena en el modo
-inmersivo (`--color-amber`).
+negro) y un único énfasis reservado para el texto que suena en el modo inmersivo:
+la palabra enfatizada es blanco brillante con glow blanco y el resto de la letra
+es gris.
 
 La identidad de la ventana es una barra de título propia e integrada (42 px) con
 la superficie neutra del tema activo y un único marco de 1 px con tinte vino
@@ -63,7 +64,7 @@ tema está activo.
 | `--color-accent-focus` | `#e8e8e8` | `#3a362e` | hover de la acción primaria |
 | `--color-on-accent` | `#000000` | `#fbf8f1` | texto sobre el acento |
 | `--color-danger` | `#ff6161` | `#b63a2e` | errores |
-| `--color-amber` | `#ffc000` | `#a96500` | solo verso activo en inmersivo |
+| `--color-amber` | `#ffc000` | `#a96500` | favorito marcado en la barra; no se usa en letras |
 
 Cuando el acento es "De la portada", `applyTheme` reemplaza `--color-accent` y
 calcula `--color-on-accent` legible (`inkOn`). El resto de tokens no cambia.
@@ -161,8 +162,9 @@ Solo se aplican cuando `<html data-window-effect="...">` es `mica`, `acrylic` o
   plegado de 64 px solo con iconos.
 - **Panel de letra**: columna con `bg-bg` y hairline izquierdo; ancho
   arrastrable 320–1100 px.
-- **Inmersivo**: superficie propia negra `#0b0b0c`, letra blanca, verso activo
-  ámbar y la única sombra del sistema.
+- **Inmersivo**: superficie propia negra `#0b0b0c`, letra gris y palabra
+  enfatizada en blanco brillante con glow blanco; contraste adaptado a la
+  luminancia de la portada y la única sombra del sistema.
 
 ## 4. Barra de título integrada
 
@@ -230,15 +232,31 @@ utilidades de Tailwind):
   offset manual positivo suma («Adelantar la letra»). Constantes en
   `frontend/src/lib/timeline.ts`.
 - **Barrido**: ratio 1.6× la duración de la palabra, empezando un 10 % antes y
-  recorriendo -20 % a 140 %; borde suave de 10 puntos. Para letras sin tiempos
-  por palabra, el tiempo se reparte por caracteres entre el inicio de la línea y
-  la siguiente (con tope en silencios largos).
-- **Glow y palabras**: la palabra activa se eleva 0.045 em y el glow decae desde
-  el final de la palabra; todo respeta `animate` y reduced-motion.
+  recorriendo -20 % a 140 %; borde suave (feather) de 15 puntos con precisión
+  decimal, sin redondeo a porcentajes enteros. Para letras sin tiempos por
+  palabra, el tiempo se reparte por caracteres entre el inicio de la línea y la
+  siguiente (con tope en silencios largos).
+- **Énfasis y colores**: el texto base es siempre gris (`--lyric-dim`) y el
+  énfasis es blanco (`--lyric-emphasis`) con glow blanco (`--lyric-glow-rgb`);
+  no se usa ámbar en las letras. El barrido es un pseudo-elemento
+  `::after { content: attr(data-word) }` recortado a texto con un degradado
+  blanco→transparente, de modo que cada palabra existe una sola vez en el DOM.
+  Al dejar de estar activa la línea, el overlay se desvanece en 420 ms
+  conservando su última posición de barrido (`lastActiveTime`).
 - **Líneas**: todas usan el mismo componente (`LiveLyricLine`) para que React
-  conserve el nodo y las transiciones CSS se animen: opacidad/blur de 200 ms al
-  entrar y 500 ms al salir, escala 0.95→1 en 166 ms; el scroll nativo arranca
-  500 ms antes de que la línea empiece a cantarse.
+  conserve el nodo y las transiciones CSS se animen: opacidad/blur/traslación de
+  300 ms al entrar y 560 ms al salir, escala 0.95→1 en 280 ms con curva
+  `cubic-bezier(0.22,0.61,0.36,1)`; sin salto vertical por palabra.
+- **Scroll**: animación propia por `requestAnimationFrame` con
+  `scrollEase` cúbica in-out y duración `scrollDurationMs` entre 420 y 1100 ms
+  según la distancia; empieza 500 ms antes de la línea y re-apunta desde la
+  posición actual si llega otro cambio. Un wheel/touch/teclado/scrollbar la
+  cancela y ofrece «Seguir la letra».
+- **Contraste**: `lyricContrast.ts` calcula el pico de brillo de la portada
+  procesada × `AMBIENT_DIM`; si supera 0.16 de luminancia sRGB sube el scrim
+  negro lo justo para volver a 0.16, y deriva grises con margen AA (≥4.5:1) y
+  ≥3.5:1 para notas. El mismo scrim y las variables CSS se comparten entre
+  fondo y letras.
 - **Materiales**: la transparencia la da DWM; nunca se usa `backdrop-filter`
   sobre paneles o shell (coste alto en WebView2).
 
@@ -251,8 +269,9 @@ utilidades de Tailwind):
 - WebGL dibuja una rejilla de 48×48 celdas en una sola llamada; el vertex shader
   aplica un warp de dos octavas de ruido simplex y el fragment shader muestrea
   la textura 64×64, añade viñeta, saturación, contraste, atenuación y dithering.
-- El lienzo interno se limita a 1920×1080 (sin multiplicar por DPR), se dibuja
-  a 30 fps y se detiene con la música en pausa, la pestaña oculta o
+- El lienzo interno se limita a 1280×720 (sin multiplicar por DPR) y la
+  geometría se mide solo al redimensionar, no en cada cuadro; se dibuja a 30 fps
+  y se detiene con la música en pausa, la pestaña oculta o
   `prefers-reduced-motion`. Cambiar de pista hace fundido cruzado de 1,4 s.
 - Sin WebGL queda el respaldo 2D de 12×12 (lavado de color suave); en ambos
   casos los degradados/oscurecido son estáticos y no hay desenfoque CSS.

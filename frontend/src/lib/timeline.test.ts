@@ -6,6 +6,8 @@ import {
   applyOffset,
   displayWords,
   lyricClockMs,
+  scrollDurationMs,
+  scrollEase,
   supportsKaraoke,
   wordGlow,
   wordProgress,
@@ -229,5 +231,32 @@ describe("wordGlow", () => {
     expect(wordGlow(word, 2600)).toBeCloseTo(0.25, 3); // half of 1200 ms → (1-0.5)^2
     expect(wordGlow(word, 3200)).toBe(0);
     expect(wordGlow(word, 9000)).toBe(0);
+  });
+});
+
+describe("scroll animation", () => {
+  it("eases cubic in-out from 0 to 1 without overshooting", () => {
+    expect(scrollEase(0)).toBe(0);
+    expect(scrollEase(0.25)).toBeCloseTo(0.0625, 4);
+    expect(scrollEase(0.5)).toBe(0.5);
+    expect(scrollEase(0.75)).toBeCloseTo(0.9375, 4);
+    expect(scrollEase(1)).toBe(1);
+    expect(scrollEase(-1)).toBe(0);
+    expect(scrollEase(2)).toBe(1);
+    let previous = -1;
+    for (let i = 0; i <= 20; i += 1) {
+      const value = scrollEase(i / 20);
+      expect(value).toBeGreaterThanOrEqual(previous);
+      previous = value;
+    }
+  });
+
+  it("keeps durations bounded between 420 ms and 1100 ms", () => {
+    expect(scrollDurationMs(0)).toBe(420);
+    expect(scrollDurationMs(80)).toBeGreaterThan(420);
+    expect(scrollDurationMs(80)).toBeLessThan(600);
+    expect(scrollDurationMs(4000)).toBe(1100);
+    expect(scrollDurationMs(1_000_000)).toBe(1100);
+    expect(scrollDurationMs(-100)).toBe(scrollDurationMs(100));
   });
 });
