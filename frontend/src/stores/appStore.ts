@@ -1,6 +1,7 @@
 import { useAudio } from "./audioStore";
 import { Events } from "@wailsio/runtime";
 import { create } from "zustand";
+import { applyWindowEffect } from "../lib/theme";
 import { api, errorMessage } from "../lib/api";
 import type {
   AppUpdate,
@@ -189,6 +190,7 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const data = await api.bootstrap();
       set(applyBootstrap(data));
+      applyWindowEffect(data.settings?.windowEffect);
       listenForProgress();
       void get().loadAccount();
       // The top bar announces a new build; a failed check stays silent.
@@ -566,6 +568,7 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const settings = await api.saveSettings(input);
       set({ settings });
+      applyWindowEffect(settings.windowEffect);
       if (!settings.keyStoreAvailable || settings.keyStoreError) {
         get().notify("error", settings.keyStoreError || "El almacen de credenciales no esta disponible");
         return false;

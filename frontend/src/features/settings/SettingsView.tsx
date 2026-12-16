@@ -7,9 +7,19 @@ import { z } from "zod";
 import { api, errorMessage } from "../../lib/api";
 import { useApp } from "../../stores/appStore";
 import { useThemeStore } from "../../stores/themeStore";
-import { ACCENT_LABELS, ACCENT_MODES, THEME_IDS, THEME_LABELS } from "../../lib/theme";
+import {
+  ACCENT_LABELS,
+  ACCENT_MODES,
+  THEME_IDS,
+  THEME_LABELS,
+  WINDOW_EFFECTS,
+  WINDOW_EFFECT_DESCRIPTIONS,
+  WINDOW_EFFECT_LABELS,
+  applyWindowEffect,
+  normalizeWindowEffect,
+} from "../../lib/theme";
 import { plural } from "../../lib/format";
-import type { Account, AppUpdate, Info, Settings } from "../../lib/types";
+import type { Account, AppUpdate, Info, Settings, WindowEffect } from "../../lib/types";
 import { Button } from "../../components/ui/Button";
 import { SectionTitle } from "../../components/ui/SectionTitle";
 import { LogoMark } from "../../components/ui/Logo";
@@ -124,6 +134,7 @@ export function SettingsView() {
       llm: { ...form.llm, ...parsed.data },
       features: form.features,
       accent: form.accent,
+      windowEffect: normalizeWindowEffect(form.windowEffect),
       apiKey,
     });
     if (ok) setApiKey("");
@@ -164,6 +175,7 @@ export function SettingsView() {
   const reloadSettings = async () => {
     const current = await api.settings();
     setForm(current);
+    applyWindowEffect(current.windowEffect);
   };
 
   const sections = filterSections(query);
@@ -257,7 +269,15 @@ export function SettingsView() {
             {current === "musica" ? <MusicSection /> : null}
 
             {current === "letras" ? <LyricSettingsSection /> : null}
-            {current === "apariencia" ? <AppearanceSection /> : null}
+            {current === "apariencia" ? (
+              <AppearanceSection
+                windowEffect={normalizeWindowEffect(form.windowEffect)}
+                onWindowEffectChange={(value) => {
+                  setForm({ ...form, windowEffect: value });
+                  applyWindowEffect(value);
+                }}
+              />
+            ) : null}
 
             {current === "acerca" ? (
               <AboutSection
@@ -598,7 +618,13 @@ function MusicSection() {
   );
 }
 
-function AppearanceSection() {
+function AppearanceSection({
+  windowEffect,
+  onWindowEffectChange,
+}: {
+  windowEffect: WindowEffect;
+  onWindowEffectChange: (value: WindowEffect) => void;
+}) {
   const themeId = useThemeStore((state) => state.themeId);
   const accentMode = useThemeStore((state) => state.accentMode);
   const setTheme = useThemeStore((state) => state.setTheme);
@@ -656,6 +682,51 @@ function AppearanceSection() {
             );
           })}
         </div>
+      </div>
+
+      <div className="mt-5">
+        <p className="text-[12px] font-semibold text-ink">Efecto de ventana</p>
+        <p className="mt-1 text-[11.5px] text-muted">
+          Qué se ve detrás de la interfaz: opaco, el fondo del escritorio o los paneles translúcidos.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Efecto de ventana">
+          {WINDOW_EFFECTS.map((effect) => {
+            const active = windowEffect === effect;
+            return (
+              <button
+                key={effect}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onWindowEffectChange(effect)}
+                className={pillClass(active)}
+              >
+                {WINDOW_EFFECT_LABELS[effect]}
+              </button>
+            );
+          })}
+        </div>
+        <ul className="mt-3 space-y-1.5" aria-label="Descripción de los efectos de ventana">
+          {WINDOW_EFFECTS.map((effect) => {
+            const active = windowEffect === effect;
+            return (
+              <li
+                key={effect}
+                className={
+                  active
+                    ? "text-[11.5px] leading-[1.45] text-ink"
+                    : "text-[11.5px] leading-[1.45] text-muted"
+                }
+              >
+                <span className="font-medium">{WINDOW_EFFECT_LABELS[effect]}:</span>{" "}
+                {WINDOW_EFFECT_DESCRIPTIONS[effect]}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 rounded-[7px] border border-line-soft bg-elevated px-3 py-2 text-[11.5px] text-faint">
+          El efecto de ventana lo aplica el sistema al iniciar la aplicación: tras guardar, se verá
+          completo al reiniciar. Mientras tanto se previsualiza sobre la interfaz.
+        </p>
       </div>
     </section>
   );

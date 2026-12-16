@@ -14,13 +14,14 @@
 }
 
 /*
-  STEFANI design tokens, derived from DESIGN.md (Raycast).
+  STEFANI design tokens. docs/DESIGN_SYSTEM.md is the source of truth.
 
-  One dark surface mode: a four-step ladder from the #07080a canvas through
-  #0d0d0d, #101111 and #121212 carries every elevation tier, so depth comes from
-  the ladder and not from shadows. Hairlines at #242728 draw every card edge.
-  The only primary action is a white pill with black text; the amber accent is
-  reserved for the lyric line that is playing, exactly as in the immersive view.
+  The dark theme is a four-step ladder from the #07080a canvas through
+  #0d0d0d, #101111 and #121212, so depth comes from the ladder and not from
+  shadows. Hairlines at #242728 draw every card edge. The only primary action
+  is a white pill with black text; the amber accent is reserved for the lyric
+  line that is playing, exactly as in the immersive view. The title bar keeps
+  its own wine token family so the chrome reads as one piece in both themes.
 */
 @theme {
   --color-bg: #07080a;
@@ -43,6 +44,20 @@
   --color-on-accent: #000000;
   --color-danger: #ff6161;
   --color-amber: #ffc000;
+
+  --color-titlebar: #2a1216;
+  --color-titlebar-ink: #f5ecec;
+  --color-titlebar-muted: #c2a3a8;
+  --color-titlebar-line: #4b222a;
+  --color-titlebar-field: rgba(255, 255, 255, 0.08);
+  --color-titlebar-hover: rgba(255, 255, 255, 0.1);
+  --color-titlebar-close: #c42b1c;
+  --color-titlebar-on-close: #ffffff;
+
+  --color-window-shell: rgba(7, 8, 10, 0.35);
+  --color-window-panel: rgba(13, 13, 13, 0.66);
+  --color-window-titlebar: rgba(42, 18, 22, 0.78);
+  --color-window-border: rgba(255, 255, 255, 0.14);
 
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -275,4 +290,81 @@
 .scrollbar-hidden::-webkit-scrollbar {
   width: 0;
   height: 0;
+}
+
+/*
+  Window effects. `data-window-effect` lives on <html> and is written by
+  applyWindowEffect(); the native window (Mica / Acrylic / transparent) is
+  applied by the backend on startup. Solid leaves every rule below inert so the
+  default shell is exactly the opaque theme. These rules stay unlayered so they
+  can override the Tailwind background utilities on the shell elements.
+*/
+html[data-window-effect="mica"],
+html[data-window-effect="acrylic"],
+html[data-window-effect="transparent"] {
+  background-color: transparent;
+}
+
+html[data-window-effect="mica"] body,
+html[data-window-effect="acrylic"] body,
+html[data-window-effect="transparent"] body {
+  background-color: transparent;
+}
+
+/* Mica: low-alpha tint so the OS wallpaper shows through; no CSS blur. */
+html[data-window-effect="mica"] .app-shell {
+  background-color: var(--color-window-shell);
+}
+
+html[data-window-effect="mica"] .app-titlebar {
+  background-color: var(--color-window-titlebar);
+  border-bottom-color: var(--color-window-border);
+}
+
+html[data-window-effect="mica"] .app-sidebar,
+html[data-window-effect="mica"] .app-playerbar,
+html[data-window-effect="mica"] .app-side-panel,
+html[data-window-effect="mica"] .app-side-panel > aside {
+  background-color: var(--color-window-panel);
+}
+
+/* Acrylic: same translucency plus blur and saturation of what is behind. */
+html[data-window-effect="acrylic"] .app-shell {
+  background-color: var(--color-window-shell);
+  -webkit-backdrop-filter: blur(30px) saturate(140%);
+  backdrop-filter: blur(30px) saturate(140%);
+}
+
+html[data-window-effect="acrylic"] .app-titlebar {
+  background-color: var(--color-window-titlebar);
+  border-bottom-color: var(--color-window-border);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
+  backdrop-filter: blur(24px) saturate(130%);
+}
+
+html[data-window-effect="acrylic"] .app-sidebar,
+html[data-window-effect="acrylic"] .app-playerbar,
+html[data-window-effect="acrylic"] .app-side-panel,
+html[data-window-effect="acrylic"] .app-side-panel > aside {
+  background-color: var(--color-window-panel);
+  -webkit-backdrop-filter: blur(24px) saturate(130%);
+  backdrop-filter: blur(24px) saturate(130%);
+}
+
+/* Transparent: no blur, semi-opaque theme panels with a subtle edge. */
+html[data-window-effect="transparent"] .app-shell {
+  background-color: transparent;
+}
+
+html[data-window-effect="transparent"] .app-titlebar {
+  background-color: var(--color-window-titlebar);
+  border-bottom-color: var(--color-window-border);
+}
+
+html[data-window-effect="transparent"] .app-sidebar,
+html[data-window-effect="transparent"] .app-playerbar,
+html[data-window-effect="transparent"] .app-side-panel,
+html[data-window-effect="transparent"] .app-side-panel > aside {
+  background-color: var(--color-window-panel);
+  border-color: var(--color-window-border);
 }

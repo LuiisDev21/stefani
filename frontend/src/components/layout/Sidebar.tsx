@@ -105,7 +105,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
       <aside
         aria-label="Navegación principal"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-line bg-bg py-4",
+          "app-sidebar fixed inset-y-0 left-0 z-40 flex shrink-0 flex-col border-r border-line bg-bg py-4",
           "transition-transform duration-200 lg:static lg:z-auto lg:translate-x-0",
           collapsed ? "px-2" : "px-3",
           open ? "translate-x-0" : "-translate-x-full",

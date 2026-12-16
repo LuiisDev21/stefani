@@ -67,7 +67,7 @@ export function PlayerBar() {
   };
 
   return (
-    <footer className="shrink-0 border-t border-line bg-elevated px-6 py-3">
+    <footer className="app-playerbar shrink-0 border-t border-line bg-elevated px-6 py-3">
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-6">
         {/* Now playing */}
         <div className="flex min-w-0 items-center gap-3">

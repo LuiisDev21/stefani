@@ -167,10 +167,14 @@ export interface Features {
   youtubeMusic: boolean;
 }
 
+/** How the native window paints behind the webview; chosen in Settings > Apariencia. */
+export type WindowEffect = "solid" | "mica" | "acrylic" | "transparent";
+
 export interface Settings {
   llm: LLMSettings;
   features: Features;
   accent: string;
+  windowEffect: WindowEffect;
   hasKey: boolean;
   keyStoreAvailable: boolean;
   configPath: string;
@@ -235,6 +239,7 @@ export interface SettingsInput {
   llm: LLMSettings;
   features: Features;
   accent: string;
+  windowEffect: WindowEffect;
   apiKey: string;
 }
 

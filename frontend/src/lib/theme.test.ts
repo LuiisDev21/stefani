@@ -6,13 +6,16 @@ import {
   THEME_TOKENS,
   accentFromPixels,
   applyTheme,
+  applyWindowEffect,
   dominantAccent,
   isAccentMode,
   isHexColor,
   isThemeId,
+  isWindowEffect,
   loadStoredAccentMode,
   loadStoredTheme,
   nextThemeId,
+  normalizeWindowEffect,
   persistAccentMode,
   persistThemeId,
   themeVars,
@@ -36,6 +39,18 @@ const TOKEN_NAMES = [
   "--color-on-accent",
   "--color-danger",
   "--color-amber",
+  "--color-titlebar",
+  "--color-titlebar-ink",
+  "--color-titlebar-muted",
+  "--color-titlebar-line",
+  "--color-titlebar-field",
+  "--color-titlebar-hover",
+  "--color-titlebar-close",
+  "--color-titlebar-on-close",
+  "--color-window-shell",
+  "--color-window-panel",
+  "--color-window-titlebar",
+  "--color-window-border",
 ];
 
 describe("theme presets", () => {
@@ -76,6 +91,19 @@ describe("theme presets", () => {
     expect(isHexColor("#a1B2c3")).toBe(true);
     expect(isHexColor("#abc")).toBe(false);
     expect(isHexColor("red")).toBe(false);
+  });
+
+  it("validates window effects and writes the document attribute", () => {
+    expect(isWindowEffect("mica")).toBe(true);
+    expect(isWindowEffect("acrylic")).toBe(true);
+    expect(isWindowEffect("glass")).toBe(false);
+    expect(normalizeWindowEffect(undefined)).toBe("solid");
+    expect(normalizeWindowEffect("nope")).toBe("solid");
+
+    expect(applyWindowEffect("acrylic")).toBe("acrylic");
+    expect(document.documentElement.getAttribute("data-window-effect")).toBe("acrylic");
+    expect(applyWindowEffect("desconocido")).toBe("solid");
+    expect(document.documentElement.getAttribute("data-window-effect")).toBe("solid");
   });
 });
 
