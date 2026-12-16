@@ -388,6 +388,23 @@ func TestOnlinePlaybackStreamsWithYtDlp(t *testing.T) {
 	}
 }
 
+func TestRecoverTrackStreamResolvesAgain(t *testing.T) {
+	cfg := config.Default()
+	env := newTestEnvWith(t, cfg, fakeStreamer(t))
+	id := onlineTrack(t, env)
+
+	dto, err := env.app.RecoverTrackStream(id)
+	if err != nil {
+		t.Fatalf("recover: %v", err)
+	}
+	if !dto.Playable || dto.AudioURL != "/media/"+id {
+		t.Fatalf("recovered track = %+v", dto)
+	}
+	if _, err := env.app.ResolveAudioSource(id); err != nil {
+		t.Fatalf("source after recovery: %v", err)
+	}
+}
+
 func TestOnlinePlaybackHonoursTheFlag(t *testing.T) {
 	cfg := config.Default()
 	cfg.Features.YouTubeMusic = false

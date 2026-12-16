@@ -29,7 +29,9 @@ var sectionOrder = []string{"origin", "meaning", "trivia", "legacy"}
 
 const systemPromptText = `Escribes la sección "Acerca de esta canción" de un reproductor de música en español.
 
-Recibes un JSON con los datos del track, artículos de Wikipedia (su introducción y algunos apartados) y hechos de Wikidata. No tienes conocimiento propio: todo lo que escribas tiene que estar en esas fuentes.
+Recibes un JSON con los datos del track, artículos de Wikipedia (su introducción y algunos apartados), datos de Songfacts sobre el significado y curiosidades, y hechos de Wikidata. No tienes conocimiento propio: todo lo que escribas tiene que estar en esas fuentes.
+
+Cuando haya una fuente songfacts, úsala para el significado y los datos curiosos, y cita su id songfacts en los bloques que la usen. No atribuyas a Wikipedia lo que venga de Songfacts ni al revés.
 
 Reglas obligatorias:
 1. Responde SOLO con un objeto JSON con esta forma:
@@ -79,7 +81,7 @@ func promptArticleFrom(a Article) promptArticle {
 		Kind:        a.Kind,
 		Title:       a.Title,
 		Description: a.Description,
-		Lead:        lead(a.Extract, 1200),
+		Lead:        lead(a.Extract, 2200),
 		Body:        a.Body,
 	}
 }

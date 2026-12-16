@@ -15,7 +15,9 @@ motor educativo no depende de ninguno en particular.
 | NetEase Cloud Music | — | — | — | — | YRC por palabra y LRC por línea/plana | verificado contra la API real |
 | YouTube Music (experimental) | si | si | si | **no** | no | busqueda verificada en vivo |
 | IA (OpenAI-compatible) | — | — | — | — | IPA, aproximacion, traduccion, diccionario | verificado con un stub local |
-| Wikipedia (REST + Action API) | — | — | — | — | — | **Acerca de esta cancion**: entradilla y apartados que la IA resume | verificado contra la API real |
+| Wikipedia (REST + Action API) | — | — | — | — | — | **Acerca de esta cancion**: entradilla, apartados y fotos; la IA resume | verificado contra la API real |
+| Wikimedia Commons | — | — | — | — | — | **Acerca de esta cancion**: galería de fotos del artista con licencia y crédito | verificado contra la API real |
+| Songfacts | — | — | — | — | — | **Acerca de esta cancion**: significado y datos curiosos (texto citado y enlazado) | verificado contra la página real |
 | Wikidata (`wbgetentities`) | — | año, genero, sello, creditos | — | — | — | chips de "Acerca de" | verificado contra la API real |
 
 ## Demo
@@ -295,9 +297,30 @@ campo editable. Un 401 si es un error de credenciales.
 - **Wikidata** (`wikidata.go`): `wbgetentities` sobre el `wikibase_item` del
   articulo; se leen P577, P136, P264, P86, P676, P162 y P361, con etiquetas en
   espanol (ingles de respaldo). CC0.
-- Ambas peticiones llevan un `User-Agent` que identifica a STEFANI con su repo y
-  pasan por un gate con medio segundo entre peticiones, en serie. Si una wiki no
-  responde, el panel muestra la cache o un aviso; nunca un error de la UI.
+- **Songfacts** (`internal/about/songfacts.go`): intenta la URL directa
+  `/facts/<artista>/<canción>` y, si falla, busca en `/search/songs/<canción>`
+  quedándose con el resultado del mismo artista. Extrae los elementos de
+  `ul.songfacts-results > li .inner`, limpia HTML y entidades, y los une como
+  una fuente `songfacts` con su enlace. Se usa para el significado y los datos
+  curiosos que Wikipedia no trae; su texto se cita como © Songfacts y nunca se
+  guarda como fuente primaria si ya hay artículo de Wikipedia (queda como
+  `Extra` para el prompt). Si no hay artículo de Wikipedia, Songfacts puede ser
+  la fuente primaria de la canción.
+- **Wikimedia Commons** (`photos.go`): `generator=search&gsrnamespace=6` sobre
+  el nombre del artista con `prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=800`;
+  filtra logos, iconos, SVG, portadas y audio, toma hasta 4 fotos y guarda URL
+  de miniatura, página de descripción, licencia y autor. Si no devuelve nada se
+  usa la miniatura de la ficha del artista en Wikipedia. Las fotos se muestran
+  en la galería del panel con enlace a su página y crédito de licencia.
+- **Caché**: `Material` lleva `version = 2`; un material anterior se vuelve a
+  resolver en la siguiente apertura para añadir fotos y Songfacts, y el resumen
+  viejo se regenera una vez porque `cachedGeneration` exige que su fecha sea
+  posterior a la del material.
+- Todas las peticiones llevan un `User-Agent` que identifica a STEFANI con su
+  repo y pasan por un gate con medio segundo entre peticiones, en serie. Si una
+  fuente no responde, el panel muestra la caché o un aviso; nunca un error de la
+  UI. Songfacts y Commons son opcionales: un fallo suyo no tumba la resolución
+  de Wikipedia.
 - **MusicBrainz** estaba en el plan como fuente opcional de creditos, pero el
   servicio respondio "web server is currently busy" durante la implementacion,
   asi que no se integro codigo sin poder probarlo contra la API real. El lugar

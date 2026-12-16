@@ -11,7 +11,7 @@ internal/app  ── servicio Wails (DTOs, validacion de entrada, eventos)
    ├── internal/lyrics     parseo LRC/TTML/QRC/YRC, fuentes publicas, LRCLIB, cache
    ├── internal/phonetics  prompts, validación estricta, cache
    ├── internal/translator traducción automática de letras sin proveedor de IA
-   ├── internal/about      Wikipedia y Wikidata para "Acerca de esta canción"
+   ├── internal/about      Wikipedia, Wikidata, Songfacts y fotos de Commons para "Acerca de esta canción"
    ├── internal/ai         cliente OpenAI-compatible (timeout, retry, JSON)
    ├── internal/demo       fixture de tests: catálogo generado
    ├── internal/storage    SQLite, migraciones, repositorios
@@ -93,6 +93,15 @@ El `wikibase_item` de la entradilla abre los hechos de Wikidata (ano, genero,
 sello, compositor, letrista, productor, album) y se muestran como chips. Todo
 eso es el `Material`: se cachea y es tambien lo que se muestra sin clave de IA
 (la entradilla real con su enlace).
+
+Ademas de Wikipedia, `resolve` consulta **Songfacts** (significado y datos
+curiosos; puede ser la fuente primaria si no hay articulo) y **Wikimedia
+Commons** (hasta cuatro fotos del artista con licencia y credito, con la
+miniatura de Wikipedia como respaldo). `AboutDTO.artist.image` y
+`AboutDTO.photos` alimentan la foto circular del artista y la galeria del panel.
+El material guarda `version = 2` para que una pista ya cacheada se enriquezca
+en la siguiente apertura; el resumen se regenera una vez si quedo mas viejo que
+el material nuevo.
 
 Con proveedor, el prompt recibe solo ese material en JSON y devuelve un resumen,
 bloques `origin`, `meaning`, `trivia` o `legacy`, y hasta cuatro hechos.

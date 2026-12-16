@@ -323,6 +323,49 @@ func TestTrackRefreshFetchesAndGeneratesAgain(t *testing.T) {
 	}
 }
 
+func TestSongfactsEnrichesAndCanBeTheOnlySource(t *testing.T) {
+	env := newAboutEnv(t, validAboutReply, false)
+	srv := songfactsServer(t)
+	sf := NewSongfacts(srv.Client(), "STEFANI/test")
+	sf.base = srv.URL
+	sf.gate = nil
+	env.svc.songfacts = sf
+	photoSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, commonsFixture)
+	}))
+	defer photoSrv.Close()
+	photos := NewCommons(photoSrv.Client(), "STEFANI/test")
+	photos.base = photoSrv.URL
+	photos.gate = nil
+	env.svc.photos = photos
+
+	// No Wikipedia article: Songfacts becomes the primary source and the
+	// Commons gallery still enriches the panel.
+	track := env.seed(t, "Weird Song", "Some Artist", "")
+	res := env.svc.Track(context.Background(), track, false)
+	if res.Primary.SourceID != "songfacts" || res.Subject != "song" {
+		t.Fatalf("primary = %+v, subject = %q", res.Primary, res.Subject)
+	}
+	if !strings.Contains(res.Primary.Extract, "Thom Yorke wrote it in 1987") {
+		t.Fatalf("extract = %q", res.Primary.Extract)
+	}
+	if len(res.Photos) != 2 || res.Photos[0].Title != "Radiohead live 2025" {
+		t.Fatalf("photos = %+v", res.Photos)
+	}
+	foundSongfacts := false
+	for _, source := range res.Sources {
+		if source.ID == "songfacts" && source.Title == "Songfacts" && source.License == "© Songfacts" {
+			foundSongfacts = true
+		}
+	}
+	if !foundSongfacts {
+		t.Fatalf("sources = %+v, want Songfacts", res.Sources)
+	}
+	if !res.NeedsSetup || res.Notice == "" {
+		t.Fatalf("without a provider the panel should explain setup: %+v", res)
+	}
+}
+
 func TestTrackWithoutSourcesDoesNotAskTheModel(t *testing.T) {
 	env := newAboutEnv(t, validAboutReply, true)
 	track := env.seed(t, "Pista inexistente", "Nadie", "")

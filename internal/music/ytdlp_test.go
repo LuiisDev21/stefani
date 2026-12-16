@@ -178,6 +178,35 @@ func fakePlayer(t *testing.T, url string, err error) *Player {
 	return &Player{http: srv.Client(), webURL: srv.URL + "/", playerURL: srv.URL + "/player", now: time.Now}
 }
 
+func TestRecoverPrefersFreshYtDlpURL(t *testing.T) {
+	const freshURL = "https://rr2---sn-x.googlevideo.com/fresh?expire=1893456000&itag=251"
+	var calls atomic.Int32
+	y := NewYtDlpWithRunner("yt-dlp", fakeRunner(freshURL, &calls, "", nil), nil, time.Hour)
+	y.player = fakePlayer(t, "https://rr1---sn-x.googlevideo.com/stale?expire=1893456000&itag=251", nil)
+
+	old, err := y.Resolve(context.Background(), "dQw4w9WgXcQ")
+	if err != nil {
+		t.Fatalf("initial resolve: %v", err)
+	}
+	if !strings.Contains(old.URL, "/stale") {
+		t.Fatalf("initial URL = %q, want the fast path URL", old.URL)
+	}
+	got, err := y.Recover(context.Background(), "dQw4w9WgXcQ")
+	if err != nil {
+		t.Fatalf("Recover: %v", err)
+	}
+	if got.URL != freshURL {
+		t.Fatalf("Recover URL = %q, want fresh yt-dlp URL", got.URL)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("yt-dlp calls = %d, want 1", calls.Load())
+	}
+	again, err := y.Resolve(context.Background(), "dQw4w9WgXcQ")
+	if err != nil || again.URL != freshURL || calls.Load() != 1 {
+		t.Fatalf("cache after recovery = %+v, %v, calls=%d", again, err, calls.Load())
+	}
+}
+
 func TestResolveUsesTheInnerTubePlayerBeforeYtDlp(t *testing.T) {
 	var calls atomic.Int32
 	y := NewYtDlpWithRunner("yt-dlp", fakeRunner("https://x.googlevideo.com/a?itag=251", &calls, "", nil), nil, 0)

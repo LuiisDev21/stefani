@@ -35,7 +35,17 @@ type AboutFactDTO struct {
 type AboutArtistDTO struct {
 	Name    string `json:"name"`
 	Extract string `json:"extract"`
+	Image   string `json:"image"`
 	URL     string `json:"url"`
+}
+
+// AboutPhotoDTO is one freely licensed photo of the artist's gallery.
+type AboutPhotoDTO struct {
+	URL     string `json:"url"`
+	Page    string `json:"page"`
+	Title   string `json:"title"`
+	License string `json:"license"`
+	Author  string `json:"author"`
 }
 
 // AboutDTO is the "Acerca de esta canción" panel: what the real sources say
@@ -59,6 +69,7 @@ type AboutDTO struct {
 	UpdatedAt  int64             `json:"updatedAt"`
 	SearchURL  string            `json:"searchUrl"`
 	Artist     *AboutArtistDTO   `json:"artist,omitempty"`
+	Photos     []AboutPhotoDTO   `json:"photos"`
 }
 
 // AboutTrack builds the panel for a track: real sources first (Wikipedia,
@@ -111,6 +122,7 @@ func aboutDTO(trackID string, res about.Result) AboutDTO {
 		Notice:     res.Notice,
 		UpdatedAt:  res.UpdatedAt,
 		SearchURL:  res.SearchURL,
+		Photos:     make([]AboutPhotoDTO, 0, len(res.Photos)),
 	}
 	for _, section := range res.Sections {
 		sources := make([]string, len(section.Sources))
@@ -133,8 +145,17 @@ func aboutDTO(trackID string, res about.Result) AboutDTO {
 			License: source.License,
 		})
 	}
+	for _, photo := range res.Photos {
+		out.Photos = append(out.Photos, AboutPhotoDTO{
+			URL:     photo.URL,
+			Page:    photo.Page,
+			Title:   photo.Title,
+			License: photo.License,
+			Author:  photo.Author,
+		})
+	}
 	if res.Artist != nil {
-		out.Artist = &AboutArtistDTO{Name: res.Artist.Title, Extract: res.Artist.Extract, URL: res.Artist.URL}
+		out.Artist = &AboutArtistDTO{Name: res.Artist.Title, Extract: res.Artist.Extract, Image: res.Artist.Image, URL: res.Artist.URL}
 	}
 	return out
 }

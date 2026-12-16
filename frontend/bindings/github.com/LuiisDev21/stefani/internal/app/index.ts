@@ -10,6 +10,7 @@ export type {
     AboutArtistDTO,
     AboutDTO,
     AboutFactDTO,
+    AboutPhotoDTO,
     AboutSectionDTO,
     AboutSourceDTO,
     AccountDTO,

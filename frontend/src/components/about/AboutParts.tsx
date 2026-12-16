@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { api } from "../../lib/api";
-import type { AboutArtist, AboutFact, AboutSource, TrackAbout } from "../../lib/types";
+import type { AboutArtist, AboutFact, AboutPhoto, AboutSource, TrackAbout } from "../../lib/types";
 import { EmptyState } from "../ui/EmptyState";
 
 // Pieces of AboutView. They live apart so the stateful component reads as a
@@ -85,6 +86,7 @@ export function AboutContent({
       ) : null}
 
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1">
+        <PhotoGallery photos={about.photos} />
         {about.generated && about.summary ? (
           <SummaryBlocks about={about} />
         ) : (
@@ -133,7 +135,7 @@ function ExcerptBlock({ about, pending }: { about: TrackAbout; pending?: boolean
           onClick={() => void api.openExternal(about.excerptUrl)}
           className="mt-2 text-[11.5px] text-ink underline underline-offset-2"
         >
-          Leer el artículo en Wikipedia
+          Leer en {about.sources.find((source) => source.url === about.excerptUrl)?.title ?? "la fuente"}
         </button>
       ) : null}
     </>
@@ -179,16 +181,85 @@ function SourcesCredit({ sources, generated }: { sources: AboutSource[]; generat
   );
 }
 
+function PhotoGallery({ photos }: { photos?: AboutPhoto[] }) {
+  const list = (photos ?? []).slice(0, 4);
+  if (list.length === 0) return null;
+  const [lead, ...rest] = list;
+  return (
+    <div className="mb-3" data-testid="about-photos">
+      <button
+        type="button"
+        title={`${lead.title}${lead.license ? ` · ${lead.license}` : ""}`}
+        onClick={() => void api.openExternal(lead.page)}
+        className="group relative block w-full overflow-hidden rounded-[10px] border border-line bg-card"
+      >
+        <img
+          src={lead.url}
+          alt={lead.title}
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          className="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-2.5 pb-2 pt-8 text-left text-[10.5px] text-white/85">
+          {lead.title}
+        </span>
+      </button>
+      {rest.length > 0 ? (
+        <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+          {rest.map((photo) => (
+            <button
+              key={photo.url}
+              type="button"
+              title={`${photo.title}${photo.license ? ` · ${photo.license}` : ""}`}
+              onClick={() => void api.openExternal(photo.page)}
+              className="group overflow-hidden rounded-[7px] border border-line bg-card"
+            >
+              <img
+                src={photo.url}
+                alt={photo.title}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                className="h-20 w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <p className="mt-1 text-[10px] leading-[1.4] text-faint">
+        Fotos: Wikimedia Commons, con sus licencias y créditos en cada imagen.
+      </p>
+    </div>
+  );
+}
+
+function ArtistBadge({ name, image }: { name: string; image?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (image && !failed) {
+    return (
+      <img
+        src={image}
+        alt={`Foto de ${name}`}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className="h-11 w-11 shrink-0 rounded-full border border-line object-cover"
+      />
+    );
+  }
+  return (
+    <div
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line bg-card text-[11px] text-muted"
+      aria-hidden="true"
+    >
+      {initials(name)}
+    </div>
+  );
+}
+
 function ArtistRow({ artist }: { artist?: AboutArtist | null }) {
   if (!artist) return null;
   return (
     <div className="mt-3 flex items-center gap-2.5 border-t border-line/70 pt-3">
-      <div
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line bg-card text-[11px] text-muted"
-        aria-hidden="true"
-      >
-        {initials(artist.name)}
-      </div>
+      <ArtistBadge name={artist.name} image={artist.image} />
       <div className="min-w-0">
         <button
           type="button"

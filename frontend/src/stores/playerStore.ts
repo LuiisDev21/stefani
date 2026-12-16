@@ -54,6 +54,10 @@ const RATES = [0.75, 1, 1.25];
 
 let audio: HTMLAudioElement | null = null;
 let frame = 0;
+let loadSeq = 0;
+let attemptSeq = 0;
+let handledAttempt = -1;
+let recoveredForLoad = -1;
 
 function ensureAudio(): HTMLAudioElement {
   if (audio) return audio;
@@ -80,11 +84,8 @@ function ensureAudio(): HTMLAudioElement {
   el.addEventListener("ended", () => handleEnded());
   el.addEventListener("error", () => {
     const track = usePlayer.getState().current;
-    const message = track
-      ? `No pude reproducir "${track.title}". Revisa que el archivo siga disponible.`
-      : "No pude reproducir el audio.";
-    usePlayer.setState({ playing: false, loading: false, error: message });
-    clock.set({ playing: false });
+    if (!track || !track.playable || !track.audioUrl || !el.error) return;
+    handlePlaybackFailure(loadSeq, attemptSeq, track, el.error);
   });
   el.addEventListener("play", () => {
     audioEngine.resume();
@@ -215,13 +216,59 @@ function describePlayError(error: unknown): string {
   if (name === "NotAllowedError") {
     return "Pulsa reproducir para iniciar el audio.";
   }
-  if (error instanceof Error) return error.message;
+  if (name === "NotSupportedError" || audio?.error?.code === 4) {
+    return "No se pudo cargar esta canción. Puede no estar disponible en tu región o requerir YouTube Music Premium.";
+  }
+  if (name === "AbortError") {
+    return "La reproducción se interrumpió.";
+  }
+  if (error instanceof Error && error.message) return error.message;
   return "No pude reproducir el audio.";
 }
 
+/**
+ * A failed media load (usually a stale googlevideo URL or a Home card YouTube
+ * will not serve) gets one fresh resolve via yt-dlp before reporting an error.
+ * A stale load's rejection is ignored once another track has started.
+ */
+function handlePlaybackFailure(seq: number, attempt: number, track: Track, error: unknown) {
+  if (seq !== loadSeq || attempt !== attemptSeq || usePlayer.getState().current?.id !== track.id) return;
+  if (handledAttempt === attempt) return;
+  handledAttempt = attempt;
+  const online = track.provider === "ytmusic" && Boolean(track.audioUrl);
+  if (online && recoveredForLoad !== seq) {
+    recoveredForLoad = seq;
+    usePlayer.setState({ playing: false, loading: true, error: null });
+    clock.set({ playing: false });
+    void api
+      .recoverTrackStream(track.id)
+      .then(() => {
+        if (seq !== loadSeq || usePlayer.getState().current?.id !== track.id) return;
+        const retryAttempt = ++attemptSeq;
+        const el = ensureAudio();
+        const fresh = `${track.audioUrl}${track.audioUrl.includes("?") ? "&" : "?"}retry=${seq}-${Date.now()}`;
+        el.src = fresh;
+        el.playbackRate = usePlayer.getState().rate;
+        el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
+        void el.play().catch((retryError) => handlePlaybackFailure(seq, retryAttempt, track, retryError));
+      })
+      .catch((recoverError) => {
+        if (seq !== loadSeq) return;
+        usePlayer.setState({ playing: false, loading: false, error: describePlayError(recoverError) });
+        clock.set({ playing: false });
+      });
+    return;
+  }
+  usePlayer.setState({ playing: false, loading: false, error: describePlayError(error) });
+  clock.set({ playing: false });
+}
+
 function loadAndPlay(track: Track, autoplay: boolean) {
+  const seq = ++loadSeq;
+  const attempt = ++attemptSeq;
   const el = ensureAudio();
   if (!track.playable || !track.audioUrl) {
+    el.pause();
     usePlayer.setState({
       current: track,
       playing: false,
@@ -237,9 +284,7 @@ function loadAndPlay(track: Track, autoplay: boolean) {
   el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
   clock.reset(track.durationMs || 0);
   if (autoplay) {
-    void el.play().catch((error) => {
-      usePlayer.setState({ loading: false, error: describePlayError(error) });
-    });
+    void el.play().catch((error) => handlePlaybackFailure(seq, attempt, track, error));
   }
 }
 
@@ -288,11 +333,11 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const state = get();
     if (!state.current) return;
     if (el.paused) {
-      if (!el.src) {
+      if (!el.src || el.error || state.error) {
         loadAndPlay(state.current, true);
         return;
       }
-      void el.play().catch((error) => set({ error: describePlayError(error) }));
+      void el.play().catch((error) => handlePlaybackFailure(loadSeq, attemptSeq, state.current!, error));
     } else {
       el.pause();
     }
@@ -370,13 +415,17 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   clear: () => {
+    loadSeq += 1;
+    attemptSeq += 1;
+    handledAttempt = -1;
+    recoveredForLoad = -1;
     ensureAudio().pause();
-    ensureAudio().removeAttribute("src");
     stopFrames();
     clock.reset();
     autoplayInFlight = false;
     autoplayExhaustedSeed = null;
     set({ queue: [], index: -1, current: null, playing: false, loading: false, error: null });
+    ensureAudio().removeAttribute("src");
   },
 }));
 

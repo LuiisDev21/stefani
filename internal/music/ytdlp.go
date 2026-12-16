@@ -274,6 +274,52 @@ func (y *YtDlp) Detail() string {
 	return "yt-dlp no disponible"
 }
 
+// Forget drops a cached URL so the media request resolves again instead of
+// serving an expired or rejected googlevideo URL.
+func (y *YtDlp) Forget(videoID string) {
+	videoID = strings.TrimSpace(videoID)
+	y.mu.Lock()
+	if _, ok := y.cache[videoID]; ok {
+		delete(y.cache, videoID)
+		y.mu.Unlock()
+		go y.saveCache()
+		return
+	}
+	y.mu.Unlock()
+}
+
+// Recover resolves a track again after playback rejected the previous URL. It
+// skips the InnerTube fast path first and asks yt-dlp for a fresh URL, falling
+// back to a fresh InnerTube lookup when yt-dlp is absent or fails.
+func (y *YtDlp) Recover(ctx context.Context, videoID string) (StreamURL, error) {
+	videoID = strings.TrimSpace(videoID)
+	if !videoIDPattern.MatchString(videoID) {
+		return StreamURL{}, fmt.Errorf("%w: identificador invalido", ErrStreamResolve)
+	}
+	y.Forget(videoID)
+	var lastErr error
+	if y.Available() {
+		if out, err := y.runYtDlp(ctx, videoID); err == nil {
+			y.store(videoID, out)
+			return out, nil
+		} else {
+			lastErr = err
+		}
+	}
+	if y.player != nil {
+		if out, err := y.player.Resolve(ctx, videoID); err == nil {
+			y.store(videoID, out)
+			return out, nil
+		} else {
+			lastErr = err
+		}
+	}
+	if lastErr != nil {
+		return StreamURL{}, lastErr
+	}
+	return StreamURL{}, ErrYtDlpMissing
+}
+
 // Resolve returns a direct audio URL for a YouTube video id, using the cache
 // while the URL is still valid.
 func (y *YtDlp) Resolve(ctx context.Context, videoID string) (StreamURL, error) {
@@ -308,7 +354,15 @@ func (y *YtDlp) Resolve(ctx context.Context, videoID string) (StreamURL, error) 
 	if !y.Available() {
 		return StreamURL{}, ErrYtDlpMissing
 	}
+	out, err := y.runYtDlp(ctx, videoID)
+	if err == nil {
+		y.store(videoID, out)
+	}
+	return out, err
+}
 
+// runYtDlp resolves one video through the installed yt-dlp binary.
+func (y *YtDlp) runYtDlp(ctx context.Context, videoID string) (StreamURL, error) {
 	runCtx, cancel := context.WithTimeout(ctx, resolveTimeout)
 	defer cancel()
 	cookieFile := y.writeCookieFile()
@@ -350,9 +404,7 @@ func (y *YtDlp) Resolve(ctx context.Context, videoID string) (StreamURL, error) 
 	if expiresAt.IsZero() {
 		expiresAt = y.now().Add(y.ttl)
 	}
-	out := StreamURL{URL: raw, ExpiresAt: expiresAt, VideoID: videoID}
-	y.store(videoID, out)
-	return out, nil
+	return StreamURL{URL: raw, ExpiresAt: expiresAt, VideoID: videoID}, nil
 }
 
 // IsAllowedStreamHost limits URLs to Google's media hosts. It is exported so the

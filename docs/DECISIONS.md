@@ -637,3 +637,24 @@ pausa, pestaña oculta o `prefers-reduced-motion`.
 16.65 ms, p95 16.8 ms, máximo 17 ms, 0 frames > 20 ms** durante 3.5 s con el
 inmersivo, el fondo, el reloj y la onda activos; el texto karaoke y el pie
 avanzan a la tasa del monitor.
+
+## ADR-039: «Acerca de» con retrato del artista, galería y Songfacts
+
+**Contexto**: la ficha del artista mostraba solo iniciales (la «R» de Radiohead)
+y el panel dependía de Wikipedia y Wikidata, que muchas veces no traen el
+significado ni curiosidades de la canción.
+
+**Decisión**: `Wikipedia.Summary` guarda la miniatura de la página; el bloque del
+artista la pinta como retrato circular con iniciales de respaldo. Commons
+(`photos.go`) busca hasta cuatro fotos bitmap del artista con `extmetadata` y las
+expone como `photos` en el `AboutDTO`; la galería del panel muestra una foto
+grande, tres miniaturas y el crédito de licencia, enlazando a la página de cada
+imagen. Songfacts (`songfacts.go`) busca `/facts/<artista>/<canción>` (con
+búsqueda por título como respaldo), extrae los datos de `songfacts-results` y se
+añade como fuente `songfacts` al prompt; si no hay artículo de Wikipedia puede
+ser la fuente primaria. `Material.version = 2` refresca de forma perezosa las
+pistas ya cacheadas y regenera el resumen una vez.
+
+**Consecuencia**: la pista de Radiohead muestra su foto, cuatro fotos de gira en
+la galería y datos de significado en español; la fuente y la licencia de cada
+foto quedan enlazadas y verificadas contra las APIs reales.

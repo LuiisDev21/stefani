@@ -45,27 +45,32 @@ type Chatter interface {
 
 // Service builds the About panel for a track.
 type Service struct {
-	db     *storage.DB
-	wiki   *Wikipedia
-	wd     *Wikidata
-	client Chatter
-	llm    ConfigFunc
-	log    Logger
-	now    func() time.Time
+	db        *storage.DB
+	wiki      *Wikipedia
+	wd        *Wikidata
+	photos    *Commons
+	songfacts *Songfacts
+	client    Chatter
+	llm       ConfigFunc
+	log       Logger
+	now       func() time.Time
 }
 
-// NewService wires the service with the public Wikipedia and Wikidata hosts.
+// NewService wires the service with the public Wikipedia, Wikidata, Wikimedia
+// Commons and Songfacts hosts.
 func NewService(db *storage.DB, client *ai.Client, llm ConfigFunc, log Logger) *Service {
 	agent := brand.Name + "/" + brand.Version + " (+https://github.com/LuiisDev21/stefani)"
 	httpClient := &http.Client{Timeout: 15 * time.Second}
 	return &Service{
-		db:     db,
-		wiki:   NewWikipedia(httpClient, agent),
-		wd:     NewWikidata(httpClient, agent),
-		client: client,
-		llm:    llm,
-		log:    log,
-		now:    time.Now,
+		db:        db,
+		wiki:      NewWikipedia(httpClient, agent),
+		wd:        NewWikidata(httpClient, agent),
+		photos:    NewCommons(httpClient, agent),
+		songfacts: NewSongfacts(httpClient, agent),
+		client:    client,
+		llm:       llm,
+		log:       log,
+		now:       time.Now,
 	}
 }
 
@@ -101,7 +106,7 @@ func (s *Service) Track(ctx context.Context, track domain.Track, refresh bool) R
 		return res
 	}
 	if !refresh {
-		if gen, at, ok := s.cachedGeneration(ctx, track.ID, llm.Model, now); ok {
+		if gen, at, ok := s.cachedGeneration(ctx, track.ID, llm.Model, now, material.FetchedAt); ok {
 			applyGeneration(&res, gen, at)
 			return res
 		}
@@ -146,7 +151,7 @@ func (s *Service) Source(ctx context.Context, track domain.Track, refresh bool) 
 		return res
 	}
 	if !refresh {
-		if gen, at, ok := s.cachedGeneration(ctx, track.ID, llm.Model, now); ok {
+		if gen, at, ok := s.cachedGeneration(ctx, track.ID, llm.Model, now, material.FetchedAt); ok {
 			applyGeneration(&res, gen, at)
 		}
 	}
@@ -162,7 +167,7 @@ func (s *Service) materialFor(ctx context.Context, track domain.Track, refresh b
 	if hasRow {
 		_ = json.Unmarshal(cachedSource.Payload, &material)
 	}
-	if !refresh && hasRow && now.Sub(cachedSource.FetchedAt) < ttl {
+	if !refresh && hasRow && now.Sub(cachedSource.FetchedAt) < ttl && material.Version >= materialVersion {
 		return material, ""
 	}
 
@@ -197,11 +202,12 @@ func (s *Service) provider() (config.LLM, string, bool) {
 	return llm, key, true
 }
 
-// cachedGeneration returns the stored summary when it is fresh and was written
-// by the current model.
-func (s *Service) cachedGeneration(ctx context.Context, trackID, model string, now time.Time) (Generation, int64, bool) {
+// cachedGeneration returns the stored summary when it is fresh, was written by
+// the current model and is not older than the material it was based on. A
+// material refresh (new sources or photos) therefore regenerates once.
+func (s *Service) cachedGeneration(ctx context.Context, trackID, model string, now time.Time, minAt int64) (Generation, int64, bool) {
 	cached, ok, _ := s.db.AboutSummary(ctx, trackID)
-	if !ok || now.Sub(cached.GeneratedAt) >= ttl || cached.Model != model {
+	if !ok || now.Sub(cached.GeneratedAt) >= ttl || cached.Model != model || cached.GeneratedAt.UnixMilli() < minAt {
 		return Generation{}, 0, false
 	}
 	var sections []Section
@@ -238,6 +244,7 @@ func applyMaterial(res *Result, material Material) {
 	res.Primary = material.Primary
 	res.Subject = material.Primary.Kind
 	res.Artist = material.Artist
+	res.Photos = material.Photos
 	res.Sources = material.Sources
 	res.Facts = limitFacts(material.Facts, 5)
 }

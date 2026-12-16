@@ -292,7 +292,17 @@ export interface AboutFact {
 export interface AboutArtist {
   name: string;
   extract: string;
+  image: string;
   url: string;
+}
+
+/** One freely licensed photo in the About gallery. */
+export interface AboutPhoto {
+  url: string;
+  page: string;
+  title: string;
+  license: string;
+  author: string;
 }
 
 /** "Acerca de esta canción": what the sources say plus the summary written from them. */
@@ -313,4 +323,5 @@ export interface TrackAbout {
   updatedAt: number;
   searchUrl: string;
   artist?: AboutArtist | null;
+  photos: AboutPhoto[];
 }

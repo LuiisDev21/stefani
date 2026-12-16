@@ -320,6 +320,15 @@ export function Playlists(): $CancellablePromise<$models.PlaylistDTO[] | null> {
 }
 
 /**
+ * RecoverTrackStream resolves a fresh URL after the audio element rejected the
+ * previous one, bypassing a stale cached InnerTube URL and preferring yt-dlp.
+ * It is deliberately called once per failed load by the player.
+ */
+export function RecoverTrackStream(trackID: string): $CancellablePromise<$models.TrackDTO> {
+    return $Call.ByID(3765221105, trackID);
+}
+
+/**
  * RefreshAccount retries until WebView2 releases the profile database, so a
  * session that was already signed in is picked up instead of reported as
  * locked.

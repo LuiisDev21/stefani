@@ -3,9 +3,11 @@ import type { Track } from "../lib/types";
 import { installMemoryStorage } from "../test/memoryStorage";
 
 const autoplayTracks = vi.hoisted(() => vi.fn());
+const recoverTrackStream = vi.hoisted(() => vi.fn());
 vi.mock("../lib/api", () => ({
   api: {
     autoplayTracks,
+    recoverTrackStream,
     setTrackDuration: vi.fn().mockResolvedValue(undefined),
   },
   errorMessage: (error: unknown) => String(error),
@@ -46,6 +48,7 @@ async function flush() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  recoverTrackStream.mockResolvedValue(track("ytmusic", "seed"));
   installMemoryStorage();
   resetQueuePrefsForTests();
   usePlayer.getState().clear();
@@ -165,5 +168,36 @@ describe("playerStore autoplay at the end of the queue", () => {
     await vi.waitFor(() => expect(usePlayer.getState().queue).toHaveLength(3));
     expect(usePlayer.getState().index).toBe(2);
     expect(usePlayer.getState().current?.id).toBe("ytmusic:playable");
+  });
+});
+
+describe("playerStore online recovery", () => {
+  it("reloads a rejected stream once through RecoverTrackStream before reporting an error", async () => {
+    const play = vi.spyOn(window.HTMLMediaElement.prototype, "play");
+    const unsupported = Object.assign(new Error("Failed to load because no supported source was found."), {
+      name: "NotSupportedError",
+    });
+    play.mockImplementationOnce(() => Promise.reject(unsupported)).mockImplementation(() => Promise.resolve());
+    usePlayer.getState().playTrack(track("ytmusic", "broken"));
+
+    await vi.waitFor(() => expect(recoverTrackStream).toHaveBeenCalledWith("ytmusic:broken"));
+    await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+    expect(usePlayer.getState().error).toBeNull();
+    expect(usePlayer.getState().current?.id).toBe("ytmusic:broken");
+    play.mockRestore();
+  });
+
+  it("shows a friendly Spanish message when the retry also fails", async () => {
+    const play = vi.spyOn(window.HTMLMediaElement.prototype, "play");
+    const unsupported = Object.assign(new Error("The element has no supported sources."), {
+      name: "NotSupportedError",
+    });
+    play.mockImplementation(() => Promise.reject(unsupported));
+    usePlayer.getState().playTrack(track("ytmusic", "broken"));
+
+    await vi.waitFor(() => expect(recoverTrackStream).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(usePlayer.getState().error).toContain("No se pudo cargar esta canción"));
+    expect(usePlayer.getState().error).not.toContain("The element has no supported sources");
+    play.mockRestore();
   });
 });

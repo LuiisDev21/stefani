@@ -71,6 +71,7 @@ type Summary struct {
 	Title       string
 	Description string
 	Extract     string
+	Image       string
 	URL         string
 	QID         string
 	Lang        string
@@ -145,6 +146,12 @@ func (w *Wikipedia) Summary(ctx context.Context, lang, title string) (Summary, e
 		Description string `json:"description"`
 		Extract     string `json:"extract"`
 		Wikibase    string `json:"wikibase_item"`
+		Thumbnail   struct {
+			Source string `json:"source"`
+		} `json:"thumbnail"`
+		OriginalImage struct {
+			Source string `json:"source"`
+		} `json:"originalimage"`
 		ContentURLs struct {
 			Desktop struct {
 				Page string `json:"page"`
@@ -158,10 +165,15 @@ func (w *Wikipedia) Summary(ctx context.Context, lang, title string) (Summary, e
 	if page == "" && payload.Title != "" {
 		page = w.base(lang) + "/wiki/" + url.PathEscape(path)
 	}
+	image := payload.Thumbnail.Source
+	if image == "" {
+		image = payload.OriginalImage.Source
+	}
 	return Summary{
 		Title:       payload.Title,
 		Description: payload.Description,
 		Extract:     payload.Extract,
+		Image:       image,
 		URL:         page,
 		QID:         payload.Wikibase,
 		Lang:        lang,

@@ -4,11 +4,11 @@
 
 | Capa | Comando | Resultado |
 |---|---|---|
-| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **257 pruebas pasan, 12 paquetes** (250 de nivel superior + 7 subtests; 4 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **263 pruebas de nivel superior + subtests pasan, 12 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
 | Go (raiz) | `go test . -count=1` | **2 pruebas, main package** (flags del login ventana y render por hardware) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **201 pruebas, 25 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **204 pruebas, 25 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
 | E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
@@ -107,8 +107,9 @@
   validacion de URL de IA, clave solo en el almacen seguro, `needsSetup` sin
   clave, biblioteca, busqueda, importacion, parseo de URL de playlist, geometria
   de ventana y rechazo de esquemas peligrosos en `OpenExternal`.
-- **about**: clientes de Wikipedia y Wikidata con servidores `httptest` (busqueda,
-  entradilla, apartados, 404 como `ErrNotFound`, 500 como error, etiquetas en
+- **about**: clientes de Wikipedia, Wikidata, Commons y Songfacts con servidores
+  `httptest` (búsqueda, entradilla, apartados, imágenes, filtros de fotos, 404
+  como `ErrNotFound`, 500 como error, etiquetas en
   español e ingles, anios y claims sin valor), reglas de emparejamiento (titulo
   normalizado + artista, mismo titulo de otro artista rechazado, desambiguaciones
   fuera), validacion del prompt (tipos desconocidos, fuentes inventadas, hechos

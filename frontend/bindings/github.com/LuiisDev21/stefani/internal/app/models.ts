@@ -7,6 +7,7 @@
 export interface AboutArtistDTO {
     "name": string;
     "extract": string;
+    "image": string;
     "url": string;
 }
 
@@ -36,6 +37,7 @@ export interface AboutDTO {
     "updatedAt": number;
     "searchUrl": string;
     "artist"?: AboutArtistDTO | null;
+    "photos": AboutPhotoDTO[] | null;
 }
 
 /**
@@ -44,6 +46,17 @@ export interface AboutDTO {
 export interface AboutFactDTO {
     "label": string;
     "value": string;
+}
+
+/**
+ * AboutPhotoDTO is one freely licensed photo of the artist's gallery.
+ */
+export interface AboutPhotoDTO {
+    "url": string;
+    "page": string;
+    "title": string;
+    "license": string;
+    "author": string;
 }
 
 /**

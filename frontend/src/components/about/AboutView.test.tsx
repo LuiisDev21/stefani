@@ -57,7 +57,28 @@ const generated: TrackAbout = {
   notice: "",
   updatedAt: 1,
   searchUrl: "https://es.wikipedia.org/w/index.php?search=Angels",
-  artist: { name: "Robbie Williams", extract: "Cantante británico.", url: "https://es.wikipedia.org/wiki/Robbie_Williams" },
+  artist: {
+    name: "Robbie Williams",
+    extract: "Cantante británico.",
+    image: "https://upload.wikimedia.org/robbie.jpg",
+    url: "https://es.wikipedia.org/wiki/Robbie_Williams",
+  },
+  photos: [
+    {
+      url: "https://upload.wikimedia.org/robbie-1.jpg",
+      page: "https://commons.wikimedia.org/wiki/File:Robbie_1.jpg",
+      title: "Robbie Williams en directo",
+      license: "CC BY-SA 4.0",
+      author: "Fotógrafo",
+    },
+    {
+      url: "https://upload.wikimedia.org/robbie-2.jpg",
+      page: "https://commons.wikimedia.org/wiki/File:Robbie_2.jpg",
+      title: "Robbie Williams en 2007",
+      license: "CC BY 2.0",
+      author: "Otro",
+    },
+  ],
 };
 
 // What AboutSource answers when the material is in and the model has not
@@ -129,6 +150,25 @@ describe("AboutView", () => {
 
     await user.click(screen.getByRole("button", { name: "Actualizar" }));
     await waitFor(() => expect(aboutTrack).toHaveBeenLastCalledWith("t1", true));
+  });
+
+  it("shows the artist photo and the Wikimedia photo gallery", async () => {
+    aboutSource.mockResolvedValue(generated);
+    render(<AboutView track={track} />);
+
+    expect(await screen.findByAltText("Foto de Robbie Williams")).toHaveAttribute(
+      "src",
+      "https://upload.wikimedia.org/robbie.jpg",
+    );
+    expect(screen.getByTestId("about-photos")).toBeInTheDocument();
+    expect(screen.getByAltText("Robbie Williams en directo")).toHaveAttribute(
+      "src",
+      "https://upload.wikimedia.org/robbie-1.jpg",
+    );
+    expect(screen.getByText(/Fotos: Wikimedia Commons/)).toBeInTheDocument();
+
+    await user.click(screen.getByAltText("Robbie Williams en directo"));
+    expect(openExternal).toHaveBeenCalledWith("https://commons.wikimedia.org/wiki/File:Robbie_1.jpg");
   });
 
   it("paints the source first and swaps in the summary when the model answers", async () => {

@@ -1,6 +1,7 @@
 package about
 
 import (
+	"html"
 	"regexp"
 	"strings"
 	"unicode"
@@ -59,6 +60,15 @@ func containsAny(s string, words []string) bool {
 		}
 	}
 	return false
+}
+
+// plainText turns a tiny HTML fragment from a source page into one readable
+// line: line breaks become spaces, tags are removed and entities are decoded.
+func plainText(raw string) string {
+	raw = strings.ReplaceAll(raw, "\r", " ")
+	raw = strings.ReplaceAll(raw, "\n", " ")
+	raw = tagRE.ReplaceAllString(raw, " ")
+	return strings.Join(strings.Fields(html.UnescapeString(raw)), " ")
 }
 
 // lead returns at most n runes of s, trimmed. It is the only truncation this

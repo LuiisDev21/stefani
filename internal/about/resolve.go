@@ -39,27 +39,44 @@ var artistWords = []string{
 // if nothing scores, the material comes back with no Primary.Kind and the
 // caller caches that too, so the next open does not hit the network again.
 func (s *Service) resolve(ctx context.Context, track domain.Track) (Material, error) {
-	material := Material{TrackID: track.ID}
+	material := Material{TrackID: track.ID, Version: materialVersion}
 	title := cleanTitle(track.Title)
 	artist := primaryArtist(track.Artist)
 	album := strings.TrimSpace(track.Album)
 
-	primary, found, err := s.findPrimary(ctx, title, artist, album)
-	if err != nil {
-		return Material{}, err
-	}
-	if !found {
-		return material, nil
-	}
-	material.Primary = primary
-	if extra := s.richerArticle(ctx, primary, title, artist, album); extra != nil {
-		material.Extra = []Article{*extra}
+	primary, found, wikiErr := s.findPrimary(ctx, title, artist, album)
+	if found {
+		material.Primary = primary
+		if extra := s.richerArticle(ctx, primary, title, artist, album); extra != nil {
+			material.Extra = []Article{*extra}
+		}
 	}
 
-	if artist != "" && primary.Kind != "artist" {
+	// The artist block and its photo are useful even when the song has no
+	// article of its own, so resolve it independently of the primary.
+	if artist != "" && (!found || primary.Kind != "artist") {
 		if article, ok := s.findArtistPage(ctx, artist, primary.Lang); ok {
 			material.Artist = &article
 		}
+	}
+
+	// Songfacts carries the meaning and trivia that Wikipedia often lacks. It
+	// is also a valid primary when there is no Wikipedia article at all.
+	if s.songfacts != nil {
+		if songfacts, ok := s.songfacts.Facts(ctx, title, artist); ok {
+			if !found {
+				material.Primary = songfacts
+				found = true
+			} else {
+				material.Extra = append(material.Extra, songfacts)
+			}
+		}
+	}
+	if !found {
+		if wikiErr != nil {
+			return Material{}, wikiErr
+		}
+		return material, nil
 	}
 
 	sources := []Source{sourceOf(material.Primary)}
@@ -73,22 +90,50 @@ func (s *Service) resolve(ctx context.Context, track domain.Track) (Material, er
 			sources = append(sources, other)
 		}
 	}
-	if primary.QID != "" {
-		if facts, err := s.wd.Facts(ctx, primary.QID); err == nil && len(facts) > 0 {
+	if material.Primary.QID != "" {
+		if facts, err := s.wd.Facts(ctx, material.Primary.QID); err == nil && len(facts) > 0 {
 			material.Facts = limitFacts(facts, 6)
 			sources = append(sources, Source{
 				ID:      "wikidata",
 				Title:   "Wikidata",
-				URL:     "https://www.wikidata.org/wiki/" + primary.QID,
+				URL:     "https://www.wikidata.org/wiki/" + material.Primary.QID,
 				License: "CC0",
 			})
 		}
+	}
+
+	// Gallery: freely licensed Commons photos of the artist, with the Wikipedia
+	// lead image as a fallback when Commons returns nothing.
+	if s.photos != nil {
+		query := artist
+		if query == "" {
+			query = material.Primary.Title
+		}
+		if photos, err := s.photos.Search(ctx, query, 4); err == nil {
+			material.Photos = photos
+		}
+	}
+	if len(material.Photos) == 0 && material.Artist != nil && material.Artist.Image != "" {
+		material.Photos = []Photo{{
+			URL:     material.Artist.Image,
+			Page:    material.Artist.URL,
+			Title:   material.Artist.Title,
+			License: "Wikimedia",
+		}}
 	}
 	material.Sources = sources
 	return material, nil
 }
 
 func sourceOf(a Article) Source {
+	if a.SourceID == "songfacts" {
+		return Source{
+			ID:      "songfacts",
+			Title:   "Songfacts",
+			URL:     a.URL,
+			License: "© Songfacts",
+		}
+	}
 	return Source{
 		ID:      a.SourceID,
 		Title:   "Wikipedia (" + a.Lang + ")",
@@ -323,6 +368,7 @@ func articleFrom(sum Summary, lang, kind string) Article {
 		Title:       sum.Title,
 		Description: sum.Description,
 		Extract:     sum.Extract,
+		Image:       sum.Image,
 		URL:         sum.URL,
 		Lang:        lang,
 		QID:         sum.QID,

@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/url"
@@ -790,4 +791,30 @@ func (a *App) ResolveAudioSource(trackID string) (media.Source, error) {
 		return media.Source{}, media.ErrNoAudio
 	}
 	return media.Source{URL: stream.URL}, nil
+}
+
+// RecoverTrackStream resolves a fresh URL after the audio element rejected the
+// previous one, bypassing a stale cached InnerTube URL and preferring yt-dlp.
+// It is deliberately called once per failed load by the player.
+func (a *App) RecoverTrackStream(trackID string) (TrackDTO, error) {
+	ctx, cancel := a.opCtx()
+	defer cancel()
+	track, err := a.db.Track(ctx, trackID)
+	if err != nil {
+		return TrackDTO{}, errors.New("no encontré esa canción")
+	}
+	if a.streamer == nil {
+		return TrackDTO{}, errors.New("no se pudo recuperar el audio en este entorno")
+	}
+	if track.AudioPath == "" {
+		if !a.streamable(track) {
+			return TrackDTO{}, errors.New("esta canción no se puede reproducir")
+		}
+		if _, err := a.streamer.Recover(ctx, track.ProviderID); err != nil {
+			a.log.Warn("online stream recovery failed", "track", track.ID, "error", err)
+			return TrackDTO{}, errors.New("No se pudo recuperar el audio. Puede no estar disponible o requerir YouTube Music Premium.")
+		}
+	}
+	fav, inLibrary := a.db.IsFavorite(ctx, trackID)
+	return a.trackDTO(track, inLibrary, fav), nil
 }
