@@ -330,6 +330,7 @@ export interface SettingsDTO {
     "llm": LLMSettingsDTO;
     "features": FeaturesDTO;
     "accent": string;
+    "windowEffect": string;
     "hasKey": boolean;
     "keyStoreAvailable": boolean;
     "configPath": string;
@@ -343,6 +344,7 @@ export interface SettingsInput {
     "llm": LLMSettingsDTO;
     "features": FeaturesDTO;
     "accent": string;
+    "windowEffect": string;
     "apiKey": string;
 }
 

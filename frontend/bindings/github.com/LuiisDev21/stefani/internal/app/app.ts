@@ -77,6 +77,16 @@ export function AudioSettings(): $CancellablePromise<$models.AudioSettingsDTO> {
 }
 
 /**
+ * AutoplayTracks returns similar songs to keep playing when the queue ends:
+ * YouTube Music's radio for the current track, or for the latest online track
+ * in the history when the seed has no radio. Seeds and repeats are left out so
+ * the queue never loops on itself and the result stays bounded by limit.
+ */
+export function AutoplayTracks(trackID: string, limit: number): $CancellablePromise<$models.TrackDTO[] | null> {
+    return $Call.ByID(2939678383, trackID, limit);
+}
+
+/**
  * Bootstrap loads everything the shell needs on start.
  */
 export function Bootstrap(): $CancellablePromise<$models.BootstrapDTO> {
@@ -451,12 +461,13 @@ export function TrackOffset(trackID: string): $CancellablePromise<number> {
 
 /**
  * TranslateLyrics translates the stored lyric lines of a track with no AI
- * provider: the cached rows first, then Unison and Google's keyless endpoint
- * for whatever is missing. Only a complete answer is written to
- * line_translations, so a partial one is retried on the next open.
+ * provider: the cached rows first, then the chosen providers (Unison, Google
+ * Translate, Google Dictionary) in the order the listener set for whatever is
+ * missing. Only a complete answer is written to line_translations, so a
+ * partial one is retried on the next open.
  */
-export function TranslateLyrics(trackID: string): $CancellablePromise<$models.TranslationDTO> {
-    return $Call.ByID(238257636, trackID);
+export function TranslateLyrics(trackID: string, target: string, providers: string[] | null): $CancellablePromise<$models.TranslationDTO> {
+    return $Call.ByID(238257636, trackID, target, providers);
 }
 
 /**
