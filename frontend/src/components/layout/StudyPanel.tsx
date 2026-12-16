@@ -49,7 +49,7 @@ export function StudyPanel() {
 
   const [showIPA, toggleIPA] = useLocalFlag("showIPA", true);
   const [showTranslation, toggleTranslation] = useLocalFlag("showTranslation", true);
-  const [offsetMs, change: changeOffset, reset: resetOffset] = useTrackOffset(current?.id);
+  const { offsetMs, change: changeOffset, reset: resetOffset } = useTrackOffset(current?.id);
 
   const syncLabel = lyrics?.available
     ? lyrics.hasWords
