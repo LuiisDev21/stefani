@@ -13,6 +13,8 @@ interface LyricsViewProps {
   offsetMs: number;
   showIPA: boolean;
   showTranslation: boolean;
+  /** Machine translations keyed by line id; shown when the AI annotation has none. */
+  translations?: Record<string, string>;
   immersive?: boolean;
   onSeek: (ms: number) => void;
   onImport: () => void;
@@ -53,6 +55,7 @@ export function LyricsView({
   offsetMs,
   showIPA,
   showTranslation,
+  translations,
   immersive,
   onSeek,
   onImport,
@@ -185,6 +188,7 @@ export function LyricsView({
                     offsetMs={offsetMs}
                     showIPA={showIPA}
                     showTranslation={showTranslation}
+                    translation={translations?.[line.id]}
                     immersive={immersive}
                     onSeek={onSeek}
                   />
@@ -197,6 +201,7 @@ export function LyricsView({
                     near={distance === 1}
                     showIPA={showIPA}
                     showTranslation={showTranslation}
+                    translation={translations?.[line.id]}
                     immersive={immersive}
                     onSeek={onSeek}
                   />

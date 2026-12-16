@@ -15,6 +15,8 @@ interface LyricLineProps {
   distance?: number;
   showIPA: boolean;
   showTranslation: boolean;
+  /** Machine translation of this line, used when the AI annotation has none. */
+  translation?: string;
   immersive?: boolean;
   onSeek: (ms: number) => void;
 }
@@ -36,12 +38,14 @@ export const LyricLine = memo(function LyricLine({
   distance = 0,
   showIPA,
   showTranslation,
+  translation,
   immersive,
   onSeek,
 }: LyricLineProps) {
   const words = line.words ?? [];
   const hasWords = words.length > 0;
   const annotation = line.annotation;
+  const shownTranslation = annotation?.translation || translation || "";
   const sizeClass = immersive
     ? "text-[clamp(20px,2.05vw,29px)] font-semibold leading-[1.34] tracking-[-0.3px]"
     : active
@@ -126,24 +130,24 @@ export const LyricLine = memo(function LyricLine({
         </span>
       </button>
 
-      {annotation && (active || near) ? (
+      {(annotation || translation) && (active || near) ? (
         <div
           className={cn(
             "mt-2 space-y-1 transition-opacity duration-300",
             active ? "opacity-100" : "opacity-60",
           )}
         >
-          {showIPA && annotation.spanishApprox ? (
+          {showIPA && annotation?.spanishApprox ? (
             <p className={immersive ? "text-[14px] text-white/80" : "text-[14px] text-ink/75"}>
               {annotation.spanishApprox}
             </p>
           ) : null}
-          {showTranslation ? (
+          {showTranslation && shownTranslation ? (
             <p className={immersive ? "text-[13px] leading-[1.45] text-white/45" : "text-[14px] leading-[1.43] text-muted"}>
-              {annotation.translation}
+              {shownTranslation}
             </p>
           ) : null}
-          {(annotation.notes ?? []).length > 0 ? (
+          {annotation && (annotation.notes ?? []).length > 0 ? (
             <ul className="space-y-1 pt-0.5">
               {(annotation.notes ?? []).map((note) => (
                 <li
