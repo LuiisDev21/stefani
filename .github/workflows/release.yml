@@ -80,6 +80,26 @@ jobs:
       - name: Bundle yt-dlp
         run: go run ./cmd/fetchytdlp bin
 
+      # The executable and the installer carry the same certificate as the Store
+      # package. Without it SmartScreen greets every download from GitHub with
+      # "unknown publisher".
+      - name: Prepare the signing certificate
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.MSIX_CERT_PFX }}
+        run: |
+          if (-not $env:PFX_BASE64) { throw "Falta el secreto MSIX_CERT_PFX." }
+          $path = Join-Path $PWD "build/windows/msix/store.pfx"
+          [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX_BASE64))
+
+      - name: Sign the executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
+        run: ./scripts/sign-windows.ps1 -Path bin/stefani.exe -CertPassword $env:PFX_PASSWORD
+
       - name: Install NSIS
         if: runner.os == 'Windows'
         shell: pwsh
@@ -104,6 +124,19 @@ jobs:
           $exe = (Resolve-Path ../../../bin/stefani.exe).Path
           makensis -DARG_WAILS_AMD64_BINARY="$exe" project.nsi
           Pop-Location
+
+      - name: Sign the installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          PFX_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
+        run: ./scripts/sign-windows.ps1 -Path bin/stefani-amd64-installer.exe -CertPassword $env:PFX_PASSWORD
+
+      # The .pfx must not stay in the runner for the steps that follow.
+      - name: Remove the signing certificate
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: Remove-Item "build/windows/msix/store.pfx" -Force -ErrorAction SilentlyContinue
 
       - name: Package (Windows)
         if: runner.os == 'Windows'
