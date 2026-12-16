@@ -129,6 +129,14 @@ export function DeletePlaylist(id: string): $CancellablePromise<void> {
 }
 
 /**
+ * ExportSettings returns the portable preferences as formatted JSON. Secrets
+ * are never read and machine state is never included.
+ */
+export function ExportSettings(): $CancellablePromise<string> {
+    return $Call.ByID(2375863177);
+}
+
+/**
  * Favorites lists favourite tracks.
  */
 export function Favorites(): $CancellablePromise<$models.TrackDTO[] | null> {
@@ -189,6 +197,15 @@ export function ImportLyricsFile(trackID: string): $CancellablePromise<$models.L
  */
 export function ImportPlaylist(rawURL: string): $CancellablePromise<$models.ImportDTO> {
     return $Call.ByID(745975253, rawURL);
+}
+
+/**
+ * ImportSettings applies a portable settings document. Unknown fields are
+ * ignored, so an older or edited file still works, and the stored API key is
+ * left untouched because SaveSettings only replaces it for a non-empty key.
+ */
+export function ImportSettings(raw: string): $CancellablePromise<$models.SettingsDTO> {
+    return $Call.ByID(1815275550, raw);
 }
 
 /**

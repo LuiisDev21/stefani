@@ -2,8 +2,9 @@ import { AudioPanel } from "./AudioPanel";
 import { LyricSettingsSection } from "./LyricSettingsSection";
 import { filterSections } from "./catalog";
 import { CheckCircle2, KeyRound, PlugZap, Search, Trash2, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
+import { api, errorMessage } from "../../lib/api";
 import { useApp } from "../../stores/appStore";
 import { useThemeStore } from "../../stores/themeStore";
 import { ACCENT_LABELS, ACCENT_MODES, THEME_IDS, THEME_LABELS } from "../../lib/theme";
@@ -158,6 +159,13 @@ export function SettingsView() {
     setChecking(false);
   };
 
+  // Settings imported from a file bypass the store, so the screen reads the
+  // saved values back from the backend.
+  const reloadSettings = async () => {
+    const current = await api.settings();
+    setForm(current);
+  };
+
   const sections = filterSections(query);
   // When the search filters out the active section, show the first match so
   // the right panel always reflects what the sidebar offers.
@@ -273,6 +281,7 @@ export function SettingsView() {
                 checking={checking}
                 onCheck={() => void checkAppUpdate()}
                 onInstall={() => void installAppUpdate()}
+                onReloadSettings={reloadSettings}
               />
             ) : null}
 
@@ -707,6 +716,7 @@ function AboutSection({
   checking,
   onCheck,
   onInstall,
+  onReloadSettings,
 }: {
   info: Info | null;
   appUpdate: AppUpdate | null;
@@ -714,7 +724,54 @@ function AboutSection({
   checking: boolean;
   onCheck: () => void;
   onInstall: () => void;
+  onReloadSettings: () => Promise<void>;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [portableBusy, setPortableBusy] = useState(false);
+  const [portableNotice, setPortableNotice] = useState<{ kind: "ok" | "error"; text: string } | null>(
+    null,
+  );
+
+  const handleExport = async () => {
+    setPortableBusy(true);
+    setPortableNotice(null);
+    try {
+      const raw = await api.exportSettings();
+      const blob = new Blob([raw], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "stefani-ajustes.json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setPortableNotice({ kind: "ok", text: "Ajustes exportados." });
+    } catch (error) {
+      setPortableNotice({ kind: "error", text: errorMessage(error) });
+    } finally {
+      setPortableBusy(false);
+    }
+  };
+
+  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setPortableBusy(true);
+    setPortableNotice(null);
+    try {
+      const raw = await file.text();
+      await api.importSettings(raw);
+      await onReloadSettings();
+      setPortableNotice({ kind: "ok", text: "Ajustes importados." });
+    } catch (error) {
+      setPortableNotice({ kind: "error", text: errorMessage(error) });
+    } finally {
+      setPortableBusy(false);
+    }
+  };
+
   return (
     <section>
       <SectionTitle title="Acerca de" />
@@ -749,6 +806,47 @@ function AboutSection({
             {checking ? "Comprobando" : "Comprobar"}
           </Button>
         )}
+      </div>
+
+      <div className="mt-4 rounded-[10px] border border-line bg-elevated px-4 py-3">
+        <p className="text-[12px] font-semibold text-ink">Ajustes portátiles</p>
+        <p className="mt-1 text-[11.5px] text-muted">
+          Exporta tus preferencias a un archivo para llevarlas a otro equipo. La clave de API nunca se
+          incluye y la del equipo de destino se conserva.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <Button size="sm" disabled={portableBusy} onClick={() => void handleExport()}>
+            Exportar ajustes
+          </Button>
+          <Button
+            size="sm"
+            variant="subtle"
+            disabled={portableBusy}
+            onClick={() => fileInput.current?.click()}
+          >
+            Importar ajustes
+          </Button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            hidden
+            aria-label="Archivo de ajustes"
+            onChange={(event) => void handleImportFile(event)}
+          />
+        </div>
+        {portableNotice ? (
+          <p
+            role="status"
+            className={
+              portableNotice.kind === "ok"
+                ? "mt-2 text-[11.5px] text-ink"
+                : "mt-2 text-[11.5px] text-danger"
+            }
+          >
+            {portableNotice.text}
+          </p>
+        ) : null}
       </div>
     </section>
   );
