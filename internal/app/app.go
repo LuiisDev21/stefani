@@ -171,6 +171,7 @@ func (a *App) Info() InfoDTO {
 		Online: OnlineDTO{
 			Enabled:   a.currentConfig().Features.YouTubeMusic,
 			Available: a.streamer.Available(),
+			Playable:  a.streamer.Playable(),
 			Version:   a.streamer.Version(),
 			Detail:    a.streamer.Detail(),
 		},
@@ -309,7 +310,7 @@ func (a *App) streamable(t domain.Track) bool {
 	if !a.currentConfig().Features.YouTubeMusic {
 		return false
 	}
-	return a.streamer.Available()
+	return a.streamer.Playable()
 }
 
 // Track returns one track by id.

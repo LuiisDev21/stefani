@@ -75,10 +75,11 @@ type cachedStream struct {
 
 // YtDlp resolves audio URLs through a local yt-dlp binary.
 type YtDlp struct {
-	path    string
-	run     Runner
-	now     func() time.Time
-	ttl     time.Duration
+	path   string
+	run    Runner
+	now    func() time.Time
+	ttl    time.Duration
+	player *Player
 
 	verMu   sync.RWMutex
 	version string
@@ -179,10 +180,11 @@ func findYtDlp() string {
 // a normal state, not an error: the caller reports it to the UI.
 func DetectYtDlp() *YtDlp {
 	y := &YtDlp{
-		run:   execRunner,
-		now:   time.Now,
-		ttl:   defaultStreamTTL,
-		cache: make(map[string]cachedStream),
+		run:    execRunner,
+		now:    time.Now,
+		ttl:    defaultStreamTTL,
+		player: NewPlayer(nil),
+		cache:  make(map[string]cachedStream),
 	}
 	path := findYtDlp()
 	if path == "" {
@@ -211,6 +213,12 @@ func (y *YtDlp) Available() bool {
 	return y != nil && y.path != ""
 }
 
+// Playable reports whether online tracks can be resolved at all: yt-dlp is
+// present or the InnerTube fast path is configured.
+func (y *YtDlp) Playable() bool {
+	return y != nil && (y.Available() || y.player != nil)
+}
+
 // Version is the detected yt-dlp version, empty when unavailable.
 func (y *YtDlp) Version() string {
 	if y == nil {
@@ -235,9 +243,6 @@ func (y *YtDlp) Detail() string {
 // Resolve returns a direct audio URL for a YouTube video id, using the cache
 // while the URL is still valid.
 func (y *YtDlp) Resolve(ctx context.Context, videoID string) (StreamURL, error) {
-	if !y.Available() {
-		return StreamURL{}, ErrYtDlpMissing
-	}
 	videoID = strings.TrimSpace(videoID)
 	if !videoIDPattern.MatchString(videoID) {
 		return StreamURL{}, fmt.Errorf("%w: identificador invalido", ErrStreamResolve)
@@ -259,6 +264,16 @@ func (y *YtDlp) Resolve(ctx context.Context, videoID string) (StreamURL, error) 
 		return StreamURL{}, fmt.Errorf("%w: no se pudo resolver", ErrStreamResolve)
 	}
 	defer y.release(videoID)
+
+	if y.player != nil {
+		if out, err := y.player.Resolve(ctx, videoID); err == nil {
+			y.store(videoID, out)
+			return out, nil
+		}
+	}
+	if !y.Available() {
+		return StreamURL{}, ErrYtDlpMissing
+	}
 
 	runCtx, cancel := context.WithTimeout(ctx, resolveTimeout)
 	defer cancel()
@@ -384,7 +399,6 @@ func sanitizeStderr(stderr []byte) string {
 	}
 	return last
 }
-
 
 // SetCacheFile points the resolved-URL cache at a file so a URL found before a
 // restart is still usable: they live for hours, the process does not.

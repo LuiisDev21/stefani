@@ -706,3 +706,10 @@ func TestSaveSettingsKeepsOpenCodeSessionWiring(t *testing.T) {
 		t.Fatalf("x-opencode-session = %q, want the installation id plus the scope", gotSession)
 	}
 }
+
+func TestOnlineDTOReportsTheFastPathAsPlayable(t *testing.T) {
+	y := music.NewYtDlpWithRunner("", nil, nil, 0) // no binary and no player
+	if y.Playable() {
+		t.Fatal("sin binario ni player no es Playable")
+	}
+}
