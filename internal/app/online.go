@@ -21,6 +21,7 @@ func (a *App) UpdateYtDlp() (OnlineDTO, error) {
 	return OnlineDTO{
 		Enabled:   a.currentConfig().Features.YouTubeMusic,
 		Available: a.streamer.Available(),
+		Playable:  a.streamer.Playable(),
 		Version:   a.streamer.Version(),
 		Detail:    a.streamer.Detail(),
 	}, nil
@@ -30,7 +31,7 @@ func (a *App) UpdateYtDlp() (OnlineDTO, error) {
 // once instead of waiting for yt-dlp to answer. It is fire and forget: a song
 // that fails here simply resolves when the user presses play.
 func (a *App) WarmTracks(ids []string) {
-	if a.streamer == nil || !a.streamer.Available() {
+	if a.streamer == nil || !a.streamer.Playable() {
 		return
 	}
 	for _, id := range ids {

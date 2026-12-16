@@ -3,6 +3,9 @@ package music
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -155,5 +158,86 @@ func TestDetailExplainsMissingBinary(t *testing.T) {
 	}
 	if got := NewYtDlpWithRunner("yt-dlp", fakeRunner("", nil, "", nil), nil, 0).Detail(); !strings.Contains(got, "yt-dlp") {
 		t.Fatalf("detail = %q", got)
+	}
+}
+
+func fakePlayer(t *testing.T, url string, err error) *Player {
+	t.Helper()
+	if err != nil {
+		return &Player{http: &http.Client{Timeout: time.Second}, webURL: "http://127.0.0.1:1/", playerURL: "http://127.0.0.1:1/player", now: time.Now}
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			io.WriteString(w, `{"VISITOR_DATA":"visitor"}`)
+			return
+		}
+		io.WriteString(w, `{"playabilityStatus":{"status":"OK"},"streamingData":{"adaptiveFormats":[{"itag":251,"url":"`+url+`"}]}}`)
+	}))
+	t.Cleanup(srv.Close)
+	return &Player{http: srv.Client(), webURL: srv.URL + "/", playerURL: srv.URL + "/player", now: time.Now}
+}
+
+func TestResolveUsesTheInnerTubePlayerBeforeYtDlp(t *testing.T) {
+	var calls atomic.Int32
+	y := NewYtDlpWithRunner("yt-dlp", fakeRunner("https://x.googlevideo.com/a?itag=251", &calls, "", nil), nil, 0)
+	y.player = fakePlayer(t, "https://rr1---sn-x.googlevideo.com/p?expire=1893456000&itag=251", nil)
+
+	out, err := y.Resolve(context.Background(), "dQw4w9WgXcQ")
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if !strings.Contains(out.URL, "rr1---sn-x.googlevideo.com") {
+		t.Fatalf("URL = %q, want the InnerTube one", out.URL)
+	}
+	if calls.Load() != 0 {
+		t.Fatalf("yt-dlp ran %d times, want 0", calls.Load())
+	}
+}
+
+func TestResolveFallsBackToYtDlpWhenThePlayerRefuses(t *testing.T) {
+	var calls atomic.Int32
+	y := NewYtDlpWithRunner("yt-dlp", fakeRunner("https://x.googlevideo.com/a?itag=251", &calls, "", nil), nil, 0)
+	y.player = fakePlayer(t, "", ErrNotPlayable)
+
+	out, err := y.Resolve(context.Background(), "dQw4w9WgXcQ")
+	if err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if calls.Load() != 1 || !strings.Contains(out.URL, "x.googlevideo.com") {
+		t.Fatalf("calls = %d, url = %q", calls.Load(), out.URL)
+	}
+}
+
+func TestResolveWorksWithoutYtDlpWhenThePlayerAnswers(t *testing.T) {
+	y := NewYtDlpWithRunner("", fakeRunner("", nil, "", nil), nil, 0)
+	y.player = fakePlayer(t, "https://rr1---sn-x.googlevideo.com/p?expire=1893456000&itag=251", nil)
+
+	if _, err := y.Resolve(context.Background(), "dQw4w9WgXcQ"); err != nil {
+		t.Fatalf("Resolve without yt-dlp: %v", err)
+	}
+	if !y.Playable() {
+		t.Fatal("Playable() = false with a working fast path")
+	}
+}
+
+func TestResolveReportsMissingYtDlpWhenBothFail(t *testing.T) {
+	y := NewYtDlpWithRunner("", fakeRunner("", nil, "", nil), nil, 0)
+	y.player = fakePlayer(t, "", ErrNotPlayable)
+	if _, err := y.Resolve(context.Background(), "dQw4w9WgXcQ"); !errors.Is(err, ErrYtDlpMissing) {
+		t.Fatalf("err = %v, want ErrYtDlpMissing", err)
+	}
+}
+
+func TestPlayableRequiresABinaryOrTheFastPath(t *testing.T) {
+	if NewYtDlpWithRunner("", nil, nil, 0).Playable() {
+		t.Fatal("Playable() = true with neither yt-dlp nor the InnerTube player")
+	}
+	y := NewYtDlpWithRunner("", nil, nil, 0)
+	y.player = fakePlayer(t, "", ErrNotPlayable)
+	if !y.Playable() {
+		t.Fatal("Playable() = false with the fast path configured")
+	}
+	if !NewYtDlpWithRunner("yt-dlp", nil, nil, 0).Playable() {
+		t.Fatal("Playable() = false with yt-dlp available")
 	}
 }

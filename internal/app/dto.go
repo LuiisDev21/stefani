@@ -31,6 +31,7 @@ type InfoDTO struct {
 type OnlineDTO struct {
 	Enabled   bool   `json:"enabled"`
 	Available bool   `json:"available"`
+	Playable  bool   `json:"playable"`
 	Version   string `json:"version"`
 	Detail    string `json:"detail"`
 }
