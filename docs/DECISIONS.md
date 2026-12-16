@@ -399,3 +399,73 @@ seccion Musica en linea queda solo con el panel de audio; el formulario fuerza
 album; el inmersivo y la barra dejan de recalcular decenas de nodos por frame;
 Ajustes no promete opciones que ya no existen. El flag interno
 `features.youtubeMusic` se conserva para pruebas y compatibilidad de config.
+
+## ADR-028: barra de título integrada con Ajustes junto a los controles
+
+**Contexto**: la ventana sin marco usaba una barra de 52 px del color del lienzo
+(`bg-bg`) con el engranaje separado de los controles de ventana. El usuario pidió
+una barra de título delgada y propia (vino oscuro, en la línea de GTMRS/ytm-rs),
+con el engranaje de Ajustes inmediato a minimizar/maximizar/cerrar y sin foto de
+perfil en la ventana; la foto no existía en esa barra, así que no hubo nada que
+quitar y la cuenta sigue en Ajustes > Cuenta.
+
+**Decisión**: `TopNav` pasa a ser una barra de título de 42 px con una familia
+de tokens `--color-titlebar-*` (vino oscuro y tinta clara en ambos temas; valores
+distintos para `stefani` y `papel`). Mantiene el arrastre Wails
+(`--wails-draggable: drag`) y marca como `no-drag` marca, buscador y acciones. A
+la derecha se conserva el pill de actualización y el engranaje de Ajustes se
+coloca pegado a `WindowControls`, compartiendo 32 px de alto, 42 px de ancho,
+radio 6 px y estilos hover/activo; el engranaje gana
+`data-testid="titlebar-settings"` y conserva `aria-label="Ajustes"`. No se
+añade foto de perfil al chrome. `WindowControls` adopta los mismos tokens y
+conserva sus nombres accesibles.
+
+**Consecuencia**: los controles del chrome se leen como un solo bloque y la
+barra tiene identidad propia sin hardcodear colores en los componentes; el mismo
+look funciona en oscuro y claro porque el texto de la barra ya no depende de
+`text-ink`. Los e2e que buscan el botón «Ajustes» por nombre accesible siguen
+funcionando.
+
+## ADR-029: efecto de ventana en la configuración y aplicado al reiniciar
+
+**Contexto**: el usuario quiere saber qué es modificable en Apariencia y poder
+elegir entre opaco, Mica, acrílico o ventana transparente. El backend ya expone
+`windowEffect` (`solid` | `mica` | `acrylic` | `transparent`) en `SettingsDTO` y
+`SettingsInput`, y crea la ventana con el material nativo correspondiente; no lo
+cambia en caliente.
+
+**Decisión**: `Settings` y `SettingsInput` del frontend llevan `windowEffect`
+(tipo `WindowEffect`, default `solid`). Ajustes > Apariencia añade un selector
+de píldoras con las cuatro opciones, la descripción de cada una y el aviso de
+que se aplica al reiniciar. El valor se persiste al guardar; `applyWindowEffect`
+en `lib/theme.ts` escribe `<html data-window-effect="...">` al cargar el
+bootstrap, al guardar/importar y como vista previa al cambiar la opción.
+`index.css` añade reglas sin capa para `mica` (tinte rgba bajo, sin blur CSS),
+`acrylic` (blur + saturación) y `transparent` (paneles semitransparentes con
+borde sutil), usando tokens `--color-window-*` propios de cada tema; `solid` no
+activa ninguna regla.
+
+**Consecuencia**: el usuario previsualiza el efecto en el acto y la ventana
+nativa lo adopta completo tras reiniciar. Los fondos de `html`, `body`, shell,
+sidebar, barra de título, playerbar y panel lateral respetan tema oscuro/claro
+sin componer colores en el renderer. Los tests de `SettingsView` y `theme`
+cubren la persistencia y el atributo del documento.
+
+## ADR-030: guía de estilo propia de STEFANI
+
+**Contexto**: `docs/DESIGN_SYSTEM.md` se declaraba derivada de `DESIGN.md`, la
+referencia externa antigua, que además llevaba el nombre de un tercero y no
+describía la app ni su chrome ni los efectos de ventana.
+
+**Decisión**: reescribir `docs/DESIGN_SYSTEM.md` como guía propia: identidad y
+principios, tokens reales de `index.css`/`theme.ts` para oscuro y papel (incluida
+la familia de barra de título y efectos de ventana), forma, tipografía,
+espaciado, z-index, sombras, motion y `prefers-reduced-motion`, componentes
+base, barra de título integrada, los cuatro efectos de ventana y cuándo usarlos,
+qué es personalizable por el usuario frente a qué es estructural y las reglas
+para añadir tokens o secciones de Ajustes. Se deja una línea indicando que el
+origen externo antiguo se retiró; `DESIGN.md` deja de ser fuente de diseño.
+
+**Consecuencia**: cualquier vista nueva tiene una referencia única y en español,
+alineada con el código; las decisiones de tema, chrome y efecto de ventana se
+documentan sin depender de especificaciones de terceros.
