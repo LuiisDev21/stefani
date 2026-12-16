@@ -242,6 +242,21 @@ utilidades de Tailwind):
 - **Materiales**: la transparencia la da DWM; nunca se usa `backdrop-filter`
   sobre paneles o shell (coste alto en WebView2).
 
+### 5.2 Fondo del reproductor inmersivo
+
+- La portada se procesa una vez por pista en `coverArt.ts`: recorte cuadrado a
+  64×64, extracción del acento vívido por sectores de tono (con umbral de
+  presencia y grises neutros), tinte del 45 % en zonas oscuras hacia ese acento
+  y tres pasadas de desenfoque de caja.
+- WebGL dibuja una rejilla de 48×48 celdas en una sola llamada; el vertex shader
+  aplica un warp de dos octavas de ruido simplex y el fragment shader muestrea
+  la textura 64×64, añade viñeta, saturación, contraste, atenuación y dithering.
+- El lienzo interno se limita a 1920×1080 (sin multiplicar por DPR), se dibuja
+  a 30 fps y se detiene con la música en pausa, la pestaña oculta o
+  `prefers-reduced-motion`. Cambiar de pista hace fundido cruzado de 1,4 s.
+- Sin WebGL queda el respaldo 2D de 12×12 (lavado de color suave); en ambos
+  casos los degradados/oscurecido son estáticos y no hay desenfoque CSS.
+
 ## 6. Qué puede personalizar el usuario y qué no
 
 **Sí es personalizable (Ajustes):**

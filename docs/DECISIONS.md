@@ -526,3 +526,22 @@ proveedor sigue habilitado.
 **Consecuencia**: las 15 fuentes integradas se pueden ordenar y desactivar; las
 dos no integradas siguen listadas como disponibles. El karaoke usa los tiempos
 por palabra/silaba cuando la fuente elegida los trae.
+
+## ADR-034: fondo inmersivo animado con textura mínima
+
+**Contexto**: el fondo inmersivo era un canvas 2D de 12×12 escalado (lavado de
+color estático) más degradados; el usuario pide colores de la portada en
+movimiento y menor coste que un blur de portada.
+
+**Decisión**: procesar la portada una vez por pista (`coverArt.ts`) a 64×64 con
+acento por sectores de tono, tinte de zonas oscuras y blur de caja; subirla como
+textura y animarla en WebGL con un warp de ruido simplex por vértice sobre una
+rejilla 48×48, sampling en un solo draw, fundido cruzado entre pistas,
+resolución interna limitada a 1920×1080 y 30 fps. El movimiento se pausa con la
+reproducción, la pestaña oculta o `prefers-reduced-motion`; si WebGL falla se
+conserva el respaldo 2D 12×12. El scrim y los degradados siguen siendo estáticos
+y sin `backdrop-filter`.
+
+**Consecuencia**: fondo fluido con los colores reales de la carátula sin
+repintar blurs de CSS ni gastar GPU a resolución retina; se prueba en Chromium
+real (shader compilado y fotogramas distintos en el tiempo).

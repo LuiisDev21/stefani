@@ -83,7 +83,10 @@ export function ImmersiveView() {
         if (event.key === "Escape") setImmersive(false);
       }}
     >
-      <AmbientBackdrop url={current?.artworkUrl ? hiResArtwork(current.artworkUrl) : undefined} active />
+      <AmbientBackdrop
+        url={current?.artworkUrl ? hiResArtwork(current.artworkUrl) : undefined}
+        active={playing && Boolean(current)}
+      />
 
       <header
         className="relative z-10 h-10 shrink-0"
