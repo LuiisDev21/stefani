@@ -2,6 +2,7 @@ import { ArrowDown, LoaderCircle, Music4 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { clock, usePlaybackTime } from "../../player/clock";
 import { activeLineIndex } from "../../lib/timeline";
+import { useLyricPrefs } from "../../lib/lyricPrefs";
 import type { Line, Lyrics } from "../../lib/types";
 import { EmptyState } from "../ui/EmptyState";
 import { Button } from "../ui/Button";
@@ -69,6 +70,7 @@ export function LyricsView({
 
   const lines = lyrics?.lines ?? [];
   const activeIndex = useActiveLineIndex(lines, offsetMs);
+  const prefs = useLyricPrefs();
 
   const pauseAutoscroll = useCallback(() => {
     setManual(true);
@@ -189,6 +191,9 @@ export function LyricsView({
                     showIPA={showIPA}
                     showTranslation={showTranslation}
                     translation={translations?.[line.id]}
+                    lyricScale={prefs.scale}
+                    lyricGlow={prefs.glow}
+                    lyricAnimate={prefs.animate}
                     immersive={immersive}
                     onSeek={onSeek}
                   />
@@ -202,6 +207,9 @@ export function LyricsView({
                     showIPA={showIPA}
                     showTranslation={showTranslation}
                     translation={translations?.[line.id]}
+                    lyricScale={prefs.scale}
+                    lyricGlow={prefs.glow}
+                    lyricAnimate={prefs.animate}
                     immersive={immersive}
                     onSeek={onSeek}
                   />

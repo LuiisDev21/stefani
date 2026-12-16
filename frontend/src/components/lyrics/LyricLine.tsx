@@ -17,6 +17,12 @@ interface LyricLineProps {
   showTranslation: boolean;
   /** Machine translation of this line, used when the AI annotation has none. */
   translation?: string;
+  /** Text scale percentage (90..130); 100 leaves the sizes untouched. */
+  lyricScale?: number;
+  /** Whether the sung word emits a glow; off keeps the gradient only. */
+  lyricGlow?: boolean;
+  /** Whether the karaoke sweep and line scale animate; off renders static text. */
+  lyricAnimate?: boolean;
   immersive?: boolean;
   onSeek: (ms: number) => void;
 }
@@ -39,6 +45,9 @@ export const LyricLine = memo(function LyricLine({
   showIPA,
   showTranslation,
   translation,
+  lyricScale = 100,
+  lyricGlow = true,
+  lyricAnimate = true,
   immersive,
   onSeek,
 }: LyricLineProps) {
@@ -51,6 +60,8 @@ export const LyricLine = memo(function LyricLine({
     : active
       ? "text-[21px] leading-[1.35] font-semibold tracking-[-0.3px]"
       : "text-[16px] leading-[1.45]";
+  const scaleBase = immersive ? "clamp(20px, 2.05vw, 29px)" : active ? "21px" : "16px";
+  const textStyle = lyricScale !== 100 ? { fontSize: `calc(${scaleBase} * ${lyricScale / 100})` } : undefined;
 
   // [opacity, blur] by distance from the line being sung: readable, softly
   // out of focus. Only the two neighbours pay for a blur.
@@ -79,10 +90,16 @@ export const LyricLine = memo(function LyricLine({
         className="block w-full cursor-pointer text-left"
       >
         <span
-          data-line-scale={active ? "1" : "0.95"}
+          data-line-scale={lyricAnimate ? (active ? "1" : "0.95") : "1"}
+          style={textStyle}
           className={cn(
-            "block origin-left transition-[color,transform] duration-[166ms]",
-            active ? "scale-100" : "scale-95",
+            "block origin-left",
+            lyricAnimate
+              ? cn(
+                  "transition-[color,transform] duration-[166ms]",
+                  active ? "scale-100" : "scale-95",
+                )
+              : null,
             sizeClass,
           )}
         >
@@ -98,13 +115,16 @@ export const LyricLine = memo(function LyricLine({
                 const base = immersive ? "#ffc000" : "#1d1d1f";
                 const rest = immersive ? "#8a8a8e" : "#a1a1a6";
                 const glowRGB = immersive ? "255,192,0" : "255,255,255";
-                const fillStyle = active
+                const fillStyle = active && lyricAnimate
                   ? {
                       backgroundImage: `linear-gradient(to right, ${base} ${low}%, ${rest} ${low + 10}%)`,
                       WebkitBackgroundClip: "text",
                       backgroundClip: "text",
                       WebkitTextFillColor: "transparent",
-                      textShadow: glow > 0 ? `0 0 0.8em rgba(${glowRGB},${(0.55 * glow).toFixed(2)})` : undefined,
+                      textShadow:
+                        lyricGlow && glow > 0
+                          ? `0 0 0.8em rgba(${glowRGB},${(0.55 * glow).toFixed(2)})`
+                          : undefined,
                     }
                   : undefined;
                 return (
