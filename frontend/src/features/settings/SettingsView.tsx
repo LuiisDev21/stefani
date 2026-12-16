@@ -1,10 +1,11 @@
 import { AudioPanel } from "./AudioPanel";
-import { CheckCircle2, KeyRound, PlugZap, Trash2, UserRound } from "lucide-react";
+import { filterSections } from "./catalog";
+import { CheckCircle2, KeyRound, PlugZap, Search, Trash2, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { z } from "zod";
 import { useApp } from "../../stores/appStore";
 import { plural } from "../../lib/format";
-import type { Settings } from "../../lib/types";
+import type { Account, AppUpdate, Info, Settings } from "../../lib/types";
 import { Button } from "../../components/ui/Button";
 import { SectionTitle } from "../../components/ui/SectionTitle";
 import { LogoMark } from "../../components/ui/Logo";
@@ -63,6 +64,8 @@ export function SettingsView() {
   const [testing, setTesting] = useState(false);
   const [ytdlpBusy, setYtdlpBusy] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string; latencyMs: number } | null>(null);
+  const [activeSection, setActiveSection] = useState("cuenta");
+  const [query, setQuery] = useState("");
 
   useEffect(() => {
     void loadAppUpdate();
@@ -146,6 +149,19 @@ export function SettingsView() {
     }
   };
 
+  const checkAppUpdate = async () => {
+    setChecking(true);
+    await loadAppUpdate();
+    setChecking(false);
+  };
+
+  const sections = filterSections(query);
+  // When the search filters out the active section, show the first match so
+  // the right panel always reflects what the sidebar offers.
+  const current = sections.some((section) => section.id === activeSection)
+    ? activeSection
+    : (sections[0]?.id ?? "");
+
   return (
     <div className="min-h-0">
       <TopBar
@@ -157,356 +173,529 @@ export function SettingsView() {
         }
       />
 
-      <div className="mx-auto max-w-[820px] px-8 pb-24">
-        <section className="mb-10">
-          <SectionTitle title="Cuenta" />
-          <div className="mt-4 flex items-center gap-3 rounded-[10px] border border-line bg-elevated px-4 py-3">
-            {account?.connected && account.avatar ? (
-              <img
-                src={account.avatar}
-                alt=""
-                className="h-9 w-9 shrink-0 rounded-full border border-line object-cover"
+      <div className="mx-auto max-w-[1040px] px-8 pb-24">
+        <div className="grid items-start gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
+          <aside className="lg:sticky lg:top-4">
+            <label className="relative block">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint"
+                aria-hidden="true"
               />
-            ) : account?.connected ? (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-[13px] text-muted">
-                {account.name.slice(0, 1)}
-              </span>
-            ) : (
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-muted">
-                <UserRound className="h-4 w-4" />
-              </span>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] text-ink">
-                {account?.connected ? account.name : "YouTube Music"}
-              </p>
-              <p className="truncate text-[11.5px] text-muted">
-                {account?.connected
-                  ? account.playlists > 0
-                    ? plural(account.playlists, "playlist", "playlists")
-                    : "Sin playlists"
-                  : account?.locked
-                    ? "Termina el inicio de sesión en la ventana"
-                    : "Sin conectar"}
-              </p>
-            </div>
-            {account?.connected ? (
-              <Button size="sm" variant="ghost" onClick={() => void signOutAccount()}>
-                Cerrar sesión
-              </Button>
-            ) : account?.locked ? (
-              <Button size="sm" variant="primary" onClick={() => void finishAccount()}>
-                Listo
-              </Button>
-            ) : (
-              <Button size="sm" variant="primary" onClick={() => void connectAccount()}>
-                Conectar
-              </Button>
-            )}
-          </div>
-        </section>
-
-        <section>
-          <SectionTitle title="Proveedor de IA" />
-          <div className="mt-4">
-            <p className="text-[12px] font-semibold text-ink">Proveedor</p>
-            <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Presets de proveedor de IA">
-              {LLM_PRESETS.map((preset) => {
-                const active = activePreset?.id === preset.id;
+              <input
+                type="search"
+                role="searchbox"
+                aria-label="Buscar ajustes"
+                placeholder="Buscar ajustes"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                spellCheck={false}
+                className={`${inputClass} pl-9`}
+              />
+            </label>
+            <nav aria-label="Secciones de ajustes" className="mt-3 flex flex-col gap-0.5">
+              {sections.map((section) => {
+                const active = section.id === current;
                 return (
                   <button
-                    key={preset.id}
+                    key={section.id}
                     type="button"
-                    aria-pressed={active}
-                    onClick={() => applyPreset(preset)}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setActiveSection(section.id)}
                     className={
                       active
-                        ? "rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
-                        : "rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
+                        ? "rounded-[7px] bg-elevated px-3 py-1.5 text-left text-[13px] font-medium text-ink"
+                        : "rounded-[7px] px-3 py-1.5 text-left text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
                     }
                   >
-                    {preset.name}
+                    {section.title}
                   </button>
                 );
               })}
+            </nav>
+          </aside>
+
+          <div className="min-w-0">
+            {current === "cuenta" ? (
+              <AccountSection
+                account={account}
+                onConnect={() => void connectAccount()}
+                onFinish={() => void finishAccount()}
+                onSignOut={() => void signOutAccount()}
+              />
+            ) : null}
+
+            {current === "proveedor" ? (
+              <ProviderSection
+                form={form}
+                apiKey={apiKey}
+                errors={errors}
+                models={models}
+                modelsNotice={modelsNotice}
+                testing={testing}
+                testResult={testResult}
+                activePreset={activePreset}
+                onUpdate={update}
+                onApplyPreset={applyPreset}
+                onApiKeyChange={setApiKey}
+                onAccentChange={(value) => setForm({ ...form, accent: value })}
+                onTest={() => void runTest()}
+                onClearKey={() => void clearKey()}
+              />
+            ) : null}
+
+            {current === "musica" ? (
+              <MusicSection
+                youtubeMusic={form.features.youtubeMusic}
+                onYoutubeMusicChange={(value) =>
+                  setForm({ ...form, features: { ...form.features, youtubeMusic: value } })
+                }
+                info={info}
+                ytdlpBusy={ytdlpBusy}
+                onUpdateYtDlp={async () => {
+                  setYtdlpBusy(true);
+                  await updateYtDlp();
+                  setYtdlpBusy(false);
+                }}
+              />
+            ) : null}
+
+            {current === "letras" ? <ComingSoonSection title="Letras" /> : null}
+            {current === "apariencia" ? <ComingSoonSection title="Apariencia" /> : null}
+
+            {current === "acerca" ? (
+              <AboutSection
+                info={info}
+                appUpdate={appUpdate}
+                appUpdateBusy={appUpdateBusy}
+                checking={checking}
+                onCheck={() => void checkAppUpdate()}
+                onInstall={() => void installAppUpdate()}
+              />
+            ) : null}
+
+            {!current ? (
+              <p className="text-[12.5px] text-muted">Sin ajustes que coincidan con la búsqueda.</p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AccountSection({
+  account,
+  onConnect,
+  onFinish,
+  onSignOut,
+}: {
+  account: Account | null;
+  onConnect: () => void;
+  onFinish: () => void;
+  onSignOut: () => void;
+}) {
+  return (
+    <section>
+      <SectionTitle title="Cuenta" />
+      <div className="mt-4 flex items-center gap-3 rounded-[10px] border border-line bg-elevated px-4 py-3">
+        {account?.connected && account.avatar ? (
+          <img
+            src={account.avatar}
+            alt=""
+            className="h-9 w-9 shrink-0 rounded-full border border-line object-cover"
+          />
+        ) : account?.connected ? (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-[13px] text-muted">
+            {account.name.slice(0, 1)}
+          </span>
+        ) : (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-muted">
+            <UserRound className="h-4 w-4" />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] text-ink">{account?.connected ? account.name : "YouTube Music"}</p>
+          <p className="truncate text-[11.5px] text-muted">
+            {account?.connected
+              ? account.playlists > 0
+                ? plural(account.playlists, "playlist", "playlists")
+                : "Sin playlists"
+              : account?.locked
+                ? "Termina el inicio de sesión en la ventana"
+                : "Sin conectar"}
+          </p>
+          {account?.expired ? (
+            <p className="mt-1 text-[11.5px] text-faint">La sesión caducó. Vuelve a conectar tu cuenta.</p>
+          ) : null}
+        </div>
+        {account?.connected ? (
+          <Button size="sm" variant="ghost" onClick={onSignOut}>
+            Cerrar sesión
+          </Button>
+        ) : account?.locked ? (
+          <Button size="sm" variant="primary" onClick={onFinish}>
+            Listo
+          </Button>
+        ) : (
+          <Button size="sm" variant="primary" onClick={onConnect}>
+            Conectar
+          </Button>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ProviderSection({
+  form,
+  apiKey,
+  errors,
+  models,
+  modelsNotice,
+  testing,
+  testResult,
+  activePreset,
+  onUpdate,
+  onApplyPreset,
+  onApiKeyChange,
+  onAccentChange,
+  onTest,
+  onClearKey,
+}: {
+  form: Settings;
+  apiKey: string;
+  errors: string[];
+  models: string[];
+  modelsNotice: string;
+  testing: boolean;
+  testResult: { ok: boolean; message: string; latencyMs: number } | null;
+  activePreset: LLMPreset | undefined;
+  onUpdate: (patch: Partial<Settings["llm"]>) => void;
+  onApplyPreset: (preset: LLMPreset | undefined) => void;
+  onApiKeyChange: (value: string) => void;
+  onAccentChange: (value: string) => void;
+  onTest: () => void;
+  onClearKey: () => void;
+}) {
+  return (
+    <section>
+      <SectionTitle title="Proveedor de IA" />
+      <div className="mt-4">
+        <p className="text-[12px] font-semibold text-ink">Proveedor</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Presets de proveedor de IA">
+          {LLM_PRESETS.map((preset) => {
+            const active = activePreset?.id === preset.id;
+            return (
               <button
+                key={preset.id}
                 type="button"
-                aria-pressed={!activePreset}
-                onClick={() => applyPreset(undefined)}
+                aria-pressed={active}
+                onClick={() => onApplyPreset(preset)}
                 className={
-                  !activePreset
+                  active
                     ? "rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
                     : "rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
                 }
               >
-                Personalizado
+                {preset.name}
               </button>
-            </div>
-          </div>
+            );
+          })}
+          <button
+            type="button"
+            aria-pressed={!activePreset}
+            onClick={() => onApplyPreset(undefined)}
+            className={
+              !activePreset
+                ? "rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
+                : "rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
+            }
+          >
+            Personalizado
+          </button>
+        </div>
+      </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Field label="URL base">
-              <input
-                value={form.llm.baseUrl}
-                onChange={(event) => update({ baseUrl: event.target.value })}
-                placeholder="https://api.openai.com/v1"
-                className={inputClass}
-                spellCheck={false}
-              />
-            </Field>
-            <Field label="Modelo">
-              {models.length > 0 ? (
-                <select
-                  value={form.llm.model}
-                  onChange={(event) => update({ model: event.target.value })}
-                  className={inputClass}
-                  aria-label="Modelo disponible en el proveedor"
-                >
-                  <option value="" disabled>
-                    Elegir modelo…
-                  </option>
-                  {Array.from(new Set([...(form.llm.model ? [form.llm.model] : []), ...models])).map((model) => (
-                    <option key={model} value={model}>
-                      {model === form.llm.model ? `${model} (actual)` : model}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  list="llm-model-options"
-                  value={form.llm.model}
-                  onChange={(event) => update({ model: event.target.value })}
-                  placeholder={activePreset?.model ?? "nombre-del-modelo"}
-                  className={inputClass}
-                  spellCheck={false}
-                />
-              )}
-              <datalist id="llm-model-options">
-                {(activePreset?.models ?? []).map((model) => (
-                  <option key={model} value={model} />
-                ))}
-              </datalist>
-              {models.length > 0 ? (
-                <p className="mt-1 text-[11px] text-faint">{models.length} modelos descubiertos. Elige uno y pulsa Guardar cambios.</p>
-              ) : modelsNotice ? (
-                <p className="mt-1 text-[11px] text-faint">{modelsNotice}</p>
-              ) : (
-                <p className="mt-1 text-[11px] text-faint">
-                  Prueba la conexión para cargar los modelos reales del proveedor.
-                </p>
-              )}
-            </Field>
-            <Field label="Temperatura">
-              <input
-                type="number"
-                step="0.1"
-                min={0}
-                max={2}
-                value={form.llm.temperature}
-                onChange={(event) => update({ temperature: Number(event.target.value) })}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Timeout (segundos)">
-              <input
-                type="number"
-                min={5}
-                max={300}
-                value={form.llm.timeoutSeconds}
-                onChange={(event) => update({ timeoutSeconds: Number(event.target.value) })}
-                className={inputClass}
-              />
-            </Field>
-            <Field label="Reintentos">
-              <input
-                type="number"
-                min={0}
-                max={5}
-                value={form.llm.maxRetries}
-                onChange={(event) => update({ maxRetries: Number(event.target.value) })}
-                className={inputClass}
-              />
-            </Field>
-          </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Field label="URL base">
+          <input
+            value={form.llm.baseUrl}
+            onChange={(event) => onUpdate({ baseUrl: event.target.value })}
+            placeholder="https://api.openai.com/v1"
+            className={inputClass}
+            spellCheck={false}
+          />
+        </Field>
+        <Field label="Modelo">
+          {models.length > 0 ? (
+            <select
+              value={form.llm.model}
+              onChange={(event) => onUpdate({ model: event.target.value })}
+              className={inputClass}
+              aria-label="Modelo disponible en el proveedor"
+            >
+              <option value="" disabled>
+                Elegir modelo…
+              </option>
+              {Array.from(new Set([...(form.llm.model ? [form.llm.model] : []), ...models])).map((model) => (
+                <option key={model} value={model}>
+                  {model === form.llm.model ? `${model} (actual)` : model}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              list="llm-model-options"
+              value={form.llm.model}
+              onChange={(event) => onUpdate({ model: event.target.value })}
+              placeholder={activePreset?.model ?? "nombre-del-modelo"}
+              className={inputClass}
+              spellCheck={false}
+            />
+          )}
+          <datalist id="llm-model-options">
+            {(activePreset?.models ?? []).map((model) => (
+              <option key={model} value={model} />
+            ))}
+          </datalist>
+          {models.length > 0 ? (
+            <p className="mt-1 text-[11px] text-faint">{models.length} modelos descubiertos. Elige uno y pulsa Guardar cambios.</p>
+          ) : modelsNotice ? (
+            <p className="mt-1 text-[11px] text-faint">{modelsNotice}</p>
+          ) : (
+            <p className="mt-1 text-[11px] text-faint">
+              Prueba la conexión para cargar los modelos reales del proveedor.
+            </p>
+          )}
+        </Field>
+        <Field label="Temperatura">
+          <input
+            type="number"
+            step="0.1"
+            min={0}
+            max={2}
+            value={form.llm.temperature}
+            onChange={(event) => onUpdate({ temperature: Number(event.target.value) })}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Timeout (segundos)">
+          <input
+            type="number"
+            min={5}
+            max={300}
+            value={form.llm.timeoutSeconds}
+            onChange={(event) => onUpdate({ timeoutSeconds: Number(event.target.value) })}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Reintentos">
+          <input
+            type="number"
+            min={0}
+            max={5}
+            value={form.llm.maxRetries}
+            onChange={(event) => onUpdate({ maxRetries: Number(event.target.value) })}
+            className={inputClass}
+          />
+        </Field>
+      </div>
 
-          <div className="mt-4 border-t border-line-soft pt-4">
-            <Switch
-              checked={form.llm.jsonMode}
-              onChange={(value) => update({ jsonMode: value })}
-              label="Pedir respuesta JSON al proveedor"
-              description="Recomendado: la app valida la respuesta contra el esquema de anotación."
+      <div className="mt-4 border-t border-line-soft pt-4">
+        <Switch
+          checked={form.llm.jsonMode}
+          onChange={(value) => onUpdate({ jsonMode: value })}
+          label="Pedir respuesta JSON al proveedor"
+          description="Recomendado: la app valida la respuesta contra el esquema de anotación."
+        />
+      </div>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Field label={form.hasKey ? "Clave guardada (escribe otra para reemplazarla)" : "Clave de API"}>
+          <div className="relative">
+            <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
+            <input
+              type="password"
+              value={apiKey}
+              autoComplete="off"
+              onChange={(event) => onApiKeyChange(event.target.value)}
+              placeholder={form.hasKey ? "••••••••••••" : "sk-..."}
+              className={`${inputClass} pl-9`}
             />
           </div>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Field label={form.hasKey ? "Clave guardada (escribe otra para reemplazarla)" : "Clave de API"}>
-              <div className="relative">
-                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
-                <input
-                  type="password"
-                  value={apiKey}
-                  autoComplete="off"
-                  onChange={(event) => setApiKey(event.target.value)}
-                  placeholder={form.hasKey ? "••••••••••••" : "sk-..."}
-                  className={`${inputClass} pl-9`}
-                />
-              </div>
-            </Field>
-            <Field label="Variedad de inglés">
-              <select
-                value={form.accent}
-                onChange={(event) => setForm({ ...form, accent: event.target.value })}
-                className={inputClass}
-              >
-                <option value="en-US">Inglés estadounidense (en-US)</option>
-                <option value="en-GB">Inglés britanico (en-GB)</option>
-              </select>
-            </Field>
-          </div>
-
-          {errors.length > 0 ? (
-            <ul className="mt-3 space-y-1" role="alert">
-              {errors.map((message) => (
-                <li key={message} className="text-[12px] text-danger">
-                  {message}
-                </li>
-              ))}
-            </ul>
-          ) : null}
-
-          {form.keyStoreError ? (
-            <p className="mt-3 rounded-[7px] border border-danger/30 bg-danger/5 px-3 py-2 text-[11.5px] text-danger">
-              {form.keyStoreError}
-            </p>
-          ) : null}
-
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="subtle"
-              icon={<PlugZap className="h-3.5 w-3.5" />}
-              disabled={testing}
-              onClick={() => void runTest()}
-            >
-              {testing ? "Probando…" : "Probar y buscar modelos"}
-            </Button>
-            <Button
-              size="sm"
-              variant="danger"
-              icon={<Trash2 className="h-3.5 w-3.5" />}
-              disabled={!form.hasKey}
-              onClick={() => void clearKey()}
-            >
-              Eliminar clave
-            </Button>
-            <span className="text-[11px] text-faint">
-              {form.hasKey ? "Hay una clave guardada en el sistema" : "Sin clave guardada"}
-            </span>
-          </div>
-          {testResult ? (
-            <p
-              role="status"
-              className={
-                testResult.ok
-                  ? "mt-2 flex items-center gap-2 text-[13px] text-ink"
-                  : "mt-2 flex items-center gap-2 text-[13px] text-danger"
-              }
-            >
-              <CheckCircle2 className={testResult.ok ? "h-4 w-4 text-accent" : "h-4 w-4"} aria-hidden="true" />
-              {testResult.message}
-              <span className="text-[12px] text-faint tnum">{testResult.latencyMs} ms</span>
-            </p>
-          ) : null}
-        </section>
-
-        <div className="hairline my-8" />
-
-        <section>
-          <SectionTitle title="Música en linea" />
-          <Switch
-            checked={form.features.youtubeMusic}
-            onChange={(value) => setForm({ ...form, features: { ...form.features, youtubeMusic: value } })}
-            label="Buscar y reproducir desde YouTube Music"
-          />
-
-          <div className="mt-3 flex items-center justify-between gap-3 rounded-[9px] border border-line/70 px-3 py-2.5">
-            <div className="flex min-w-0 items-center gap-2">
-              <span
-                className="h-1.5 w-1.5 shrink-0 rounded-full"
-                style={{ background: info?.online.available ? "var(--color-ink)" : "var(--color-danger)" }}
-                aria-hidden
-              />
-              <p className="truncate text-[11.5px] text-muted">
-                {info?.online.available ? info.online.detail : "yt-dlp no está disponible"}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              variant="subtle"
-              disabled={ytdlpBusy}
-              onClick={async () => {
-                setYtdlpBusy(true);
-                await updateYtDlp();
-                setYtdlpBusy(false);
-              }}
-            >
-              {ytdlpBusy ? "Actualizando" : info?.online.available ? "Actualizar" : "Instalar"}
-            </Button>
-          </div>
-        </section>
-
-        <div className="hairline my-8" />
-
-        <AudioPanel />
-
-        <div className="hairline my-8" />
-
-        <section>
-          <SectionTitle title="Acerca de" />
-          <div className="mb-4 flex items-center gap-3">
-            <LogoMark size={34} className="text-ink" />
-            <div>
-              <p className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">STEFANI</p>
-              <p className="text-[11.5px] text-muted">{info ? info.version : "-"}</p>
-            </div>
-          </div>
-          <div className="mt-4 flex items-center justify-between gap-4 rounded-[10px] border border-line bg-elevated px-4 py-3">
-            <div className="min-w-0">
-              <p className="truncate text-[13px] text-ink">
-                {appUpdate?.storeManaged
-                  ? appUpdate.detail
-                  : appUpdate?.available
-                    ? `Versión ${appUpdate.latest} disponible`
-                    : appUpdate?.detail ?? "Comprobando la última versión"}
-              </p>
-              <p className="truncate text-[11.5px] text-muted">
-                {appUpdate?.available
-                  ? "Se descarga el instalador y la app se cierra para reemplazarse."
-                  : `Versión actual: ${appUpdate?.current ?? info?.version ?? "-"}`}
-              </p>
-            </div>
-            {appUpdate?.storeManaged ? null : appUpdate?.available ? (
-              <Button size="sm" disabled={appUpdateBusy} onClick={() => void installAppUpdate()}>
-                {appUpdateBusy ? "Descargando" : "Actualizar"}
-              </Button>
-            ) : (
-              <Button
-                size="sm"
-                variant="subtle"
-                disabled={checking}
-                onClick={async () => {
-                  setChecking(true);
-                  await loadAppUpdate();
-                  setChecking(false);
-                }}
-              >
-                {checking ? "Comprobando" : "Comprobar"}
-              </Button>
-            )}
-          </div>
-        </section>
+        </Field>
+        <Field label="Variedad de inglés">
+          <select value={form.accent} onChange={(event) => onAccentChange(event.target.value)} className={inputClass}>
+            <option value="en-US">Inglés estadounidense (en-US)</option>
+            <option value="en-GB">Inglés britanico (en-GB)</option>
+          </select>
+        </Field>
       </div>
-    </div>
+
+      {errors.length > 0 ? (
+        <ul className="mt-3 space-y-1" role="alert">
+          {errors.map((message) => (
+            <li key={message} className="text-[12px] text-danger">
+              {message}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {form.keyStoreError ? (
+        <p className="mt-3 rounded-[7px] border border-danger/30 bg-danger/5 px-3 py-2 text-[11.5px] text-danger">
+          {form.keyStoreError}
+        </p>
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="subtle"
+          icon={<PlugZap className="h-3.5 w-3.5" />}
+          disabled={testing}
+          onClick={onTest}
+        >
+          {testing ? "Probando…" : "Probar y buscar modelos"}
+        </Button>
+        <Button
+          size="sm"
+          variant="danger"
+          icon={<Trash2 className="h-3.5 w-3.5" />}
+          disabled={!form.hasKey}
+          onClick={onClearKey}
+        >
+          Eliminar clave
+        </Button>
+        <span className="text-[11px] text-faint">
+          {form.hasKey ? "Hay una clave guardada en el sistema" : "Sin clave guardada"}
+        </span>
+      </div>
+      {testResult ? (
+        <p
+          role="status"
+          className={
+            testResult.ok
+              ? "mt-2 flex items-center gap-2 text-[13px] text-ink"
+              : "mt-2 flex items-center gap-2 text-[13px] text-danger"
+          }
+        >
+          <CheckCircle2 className={testResult.ok ? "h-4 w-4 text-accent" : "h-4 w-4"} aria-hidden="true" />
+          {testResult.message}
+          <span className="text-[12px] text-faint tnum">{testResult.latencyMs} ms</span>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+function MusicSection({
+  youtubeMusic,
+  onYoutubeMusicChange,
+  info,
+  ytdlpBusy,
+  onUpdateYtDlp,
+}: {
+  youtubeMusic: boolean;
+  onYoutubeMusicChange: (value: boolean) => void;
+  info: Info | null;
+  ytdlpBusy: boolean;
+  onUpdateYtDlp: () => void;
+}) {
+  return (
+    <section>
+      <SectionTitle title="Música en línea" />
+      <Switch
+        checked={youtubeMusic}
+        onChange={onYoutubeMusicChange}
+        label="Buscar y reproducir desde YouTube Music"
+      />
+
+      <div className="mt-3 flex items-center justify-between gap-3 rounded-[9px] border border-line/70 px-3 py-2.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span
+            className="h-1.5 w-1.5 shrink-0 rounded-full"
+            style={{ background: info?.online.playable ? "var(--color-ink)" : "var(--color-danger)" }}
+            aria-hidden
+          />
+          <p className="truncate text-[11.5px] text-muted">
+            {info?.online.playable ? info.online.detail : "yt-dlp no está disponible"}
+          </p>
+        </div>
+        <Button size="sm" variant="subtle" disabled={ytdlpBusy} onClick={onUpdateYtDlp}>
+          {ytdlpBusy ? "Actualizando" : info?.online.playable ? "Actualizar" : "Instalar"}
+        </Button>
+      </div>
+
+      <div className="hairline my-8" />
+
+      <AudioPanel />
+    </section>
+  );
+}
+
+function ComingSoonSection({ title }: { title: string }) {
+  return (
+    <section>
+      <SectionTitle title={title} />
+      <p className="rounded-[10px] border border-line bg-elevated px-4 py-3 text-[12.5px] text-muted">
+        Próximamente.
+      </p>
+    </section>
+  );
+}
+
+function AboutSection({
+  info,
+  appUpdate,
+  appUpdateBusy,
+  checking,
+  onCheck,
+  onInstall,
+}: {
+  info: Info | null;
+  appUpdate: AppUpdate | null;
+  appUpdateBusy: boolean;
+  checking: boolean;
+  onCheck: () => void;
+  onInstall: () => void;
+}) {
+  return (
+    <section>
+      <SectionTitle title="Acerca de" />
+      <div className="mb-4 flex items-center gap-3">
+        <LogoMark size={34} className="text-ink" />
+        <div>
+          <p className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">STEFANI</p>
+          <p className="text-[11.5px] text-muted">{info ? info.version : "-"}</p>
+        </div>
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-4 rounded-[10px] border border-line bg-elevated px-4 py-3">
+        <div className="min-w-0">
+          <p className="truncate text-[13px] text-ink">
+            {appUpdate?.storeManaged
+              ? appUpdate.detail
+              : appUpdate?.available
+                ? `Versión ${appUpdate.latest} disponible`
+                : (appUpdate?.detail ?? "Comprobando la última versión")}
+          </p>
+          <p className="truncate text-[11.5px] text-muted">
+            {appUpdate?.available
+              ? "Se descarga el instalador y la app se cierra para reemplazarse."
+              : `Versión actual: ${appUpdate?.current ?? info?.version ?? "-"}`}
+          </p>
+        </div>
+        {appUpdate?.storeManaged ? null : appUpdate?.available ? (
+          <Button size="sm" disabled={appUpdateBusy} onClick={onInstall}>
+            {appUpdateBusy ? "Descargando" : "Actualizar"}
+          </Button>
+        ) : (
+          <Button size="sm" variant="subtle" disabled={checking} onClick={onCheck}>
+            {checking ? "Comprobando" : "Comprobar"}
+          </Button>
+        )}
+      </div>
+    </section>
   );
 }
 
