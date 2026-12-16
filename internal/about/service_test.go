@@ -373,6 +373,9 @@ func TestTrackFallsBackToTheArtistWhenThereIsNoSongArticle(t *testing.T) {
 	if res.Primary.Kind != "artist" {
 		t.Fatalf("primary = %+v, want the artist page as fallback", res.Primary)
 	}
+	if res.Subject != "artist" {
+		t.Fatalf("subject = %q, want artist so the panel can say what the text is about", res.Subject)
+	}
 	if res.Artist != nil {
 		t.Errorf("artist block = %+v; it would repeat the primary", res.Artist)
 	}

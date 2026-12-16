@@ -56,11 +56,11 @@ export const LyricLine = memo(function LyricLine({
   const annotation = line.annotation;
   const shownTranslation = annotation?.translation || translation || "";
   const sizeClass = immersive
-    ? "text-[clamp(20px,2.05vw,29px)] font-semibold leading-[1.34] tracking-[-0.3px]"
+    ? "text-[clamp(24px,2.7vw,39px)] font-semibold leading-[1.32] tracking-[-0.4px]"
     : active
       ? "text-[21px] leading-[1.35] font-semibold tracking-[-0.3px]"
       : "text-[16px] leading-[1.45]";
-  const scaleBase = immersive ? "clamp(20px, 2.05vw, 29px)" : active ? "21px" : "16px";
+  const scaleBase = immersive ? "clamp(24px, 2.7vw, 39px)" : active ? "21px" : "16px";
   const textStyle = lyricScale !== 100 ? { fontSize: `calc(${scaleBase} * ${lyricScale / 100})` } : undefined;
 
   // [opacity, blur] by distance from the line being sung: readable, softly
@@ -158,12 +158,12 @@ export const LyricLine = memo(function LyricLine({
           )}
         >
           {showIPA && annotation?.spanishApprox ? (
-            <p className={immersive ? "text-[14px] text-white/80" : "text-[14px] text-ink/75"}>
+            <p className={immersive ? "text-[16px] text-white/80" : "text-[14px] text-ink/75"}>
               {annotation.spanishApprox}
             </p>
           ) : null}
           {showTranslation && shownTranslation ? (
-            <p className={immersive ? "text-[13px] leading-[1.45] text-white/45" : "text-[14px] leading-[1.43] text-muted"}>
+            <p className={immersive ? "text-[15px] leading-[1.45] text-white/55" : "text-[14px] leading-[1.43] text-muted"}>
               {shownTranslation}
             </p>
           ) : null}
@@ -172,7 +172,7 @@ export const LyricLine = memo(function LyricLine({
               {(annotation.notes ?? []).map((note) => (
                 <li
                   key={note.text}
-                  className={immersive ? "text-[12.5px] leading-[1.45] text-white/40" : "text-[12.5px] leading-[1.45] text-faint"}
+                  className={immersive ? "text-[13.5px] leading-[1.45] text-white/50" : "text-[12.5px] leading-[1.45] text-faint"}
                 >
                   {note.text}
                 </li>

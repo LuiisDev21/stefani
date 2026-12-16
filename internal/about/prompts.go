@@ -46,6 +46,7 @@ Reglas obligatorias:
 6. "facts": hasta 4 pares "label" y "value" con datos concretos que aparezcan en las fuentes (fechas, cifras, posiciones en listas, premios). No los inventes.
 7. No agregues fechas, nombres, premios, anécdotas ni citas que no estén en las fuentes. Si las fuentes no lo dicen, no lo escribas.
 8. Si las fuentes están en inglés, escribe todo en español.
+9. El campo "subject" de la entrada dice de qué trata el artículo principal: "song" (la canción), "album" (el álbum) o "artist" (el artista). Si no es "song", el "summary" debe empezar aclarando que no hay un artículo sobre la canción y que el texto trata del álbum o del artista; escribe solo sobre ese tema y no atribuyas a la canción datos que las fuentes no den.
 `
 
 func systemPrompt() string { return systemPromptText }
@@ -69,6 +70,7 @@ type promptInput struct {
 	Track    promptTrack     `json:"track"`
 	Articles []promptArticle `json:"articles"`
 	Facts    []Fact          `json:"facts,omitempty"`
+	Subject  string          `json:"subject,omitempty"`
 }
 
 func promptArticleFrom(a Article) promptArticle {
@@ -105,6 +107,7 @@ func userPrompt(track domain.Track, material Material) string {
 		Track:    promptTrack{Title: track.Title, Artist: track.Artist, Album: track.Album},
 		Articles: articles,
 		Facts:    material.Facts,
+		Subject:  material.Primary.Kind,
 	}
 	encoded, err := json.Marshal(payload)
 	if err != nil {

@@ -283,6 +283,8 @@ export interface AboutArtist {
 /** "Acerca de esta canción": what the sources say plus the summary written from them. */
 export interface TrackAbout {
   trackId: string;
+  /** What the sources describe: the song, or the album/artist when there is no song article. */
+  subject: string;
   available: boolean;
   summary: string;
   sections: AboutSection[];

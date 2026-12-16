@@ -56,7 +56,6 @@ export function SettingsView() {
   const finishAccount = useApp((state) => state.finishAccount);
   const loadAccount = useApp((state) => state.loadAccount);
   const signOutAccount = useApp((state) => state.signOutAccount);
-  const updateYtDlp = useApp((state) => state.updateYtDlp);
 
   const [form, setForm] = useState<Settings | null>(settings);
   const [apiKey, setApiKey] = useState("");
@@ -66,7 +65,6 @@ export function SettingsView() {
   const [models, setModels] = useState<string[]>([]);
   const [modelsNotice, setModelsNotice] = useState("");
   const [testing, setTesting] = useState(false);
-  const [ytdlpBusy, setYtdlpBusy] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string; latencyMs: number } | null>(null);
   const [activeSection, setActiveSection] = useState("cuenta");
   const [query, setQuery] = useState("");
@@ -75,8 +73,10 @@ export function SettingsView() {
     void loadAppUpdate();
   }, [loadAppUpdate]);
 
+  // YouTube Music is no longer a choice: the app always searches and plays
+  // from it, so the form never carries a disabled flag that could be saved.
   useEffect(() => {
-    setForm(settings);
+    setForm(settings ? { ...settings, features: { ...settings.features, youtubeMusic: true } } : settings);
   }, [settings]);
 
   // The account refreshes itself whenever this screen opens.
@@ -254,21 +254,7 @@ export function SettingsView() {
               />
             ) : null}
 
-            {current === "musica" ? (
-              <MusicSection
-                youtubeMusic={form.features.youtubeMusic}
-                onYoutubeMusicChange={(value) =>
-                  setForm({ ...form, features: { ...form.features, youtubeMusic: value } })
-                }
-                info={info}
-                ytdlpBusy={ytdlpBusy}
-                onUpdateYtDlp={async () => {
-                  setYtdlpBusy(true);
-                  await updateYtDlp();
-                  setYtdlpBusy(false);
-                }}
-              />
-            ) : null}
+            {current === "musica" ? <MusicSection /> : null}
 
             {current === "letras" ? <LyricSettingsSection /> : null}
             {current === "apariencia" ? <AppearanceSection /> : null}
@@ -601,46 +587,12 @@ function ProviderSection({
   );
 }
 
-function MusicSection({
-  youtubeMusic,
-  onYoutubeMusicChange,
-  info,
-  ytdlpBusy,
-  onUpdateYtDlp,
-}: {
-  youtubeMusic: boolean;
-  onYoutubeMusicChange: (value: boolean) => void;
-  info: Info | null;
-  ytdlpBusy: boolean;
-  onUpdateYtDlp: () => void;
-}) {
+function MusicSection() {
+  // Online music is not an opt-in anymore and the resolver is an internal
+  // detail: this section carries only the audio controls.
   return (
     <section>
       <SectionTitle title="Música en línea" />
-      <Switch
-        checked={youtubeMusic}
-        onChange={onYoutubeMusicChange}
-        label="Buscar y reproducir desde YouTube Music"
-      />
-
-      <div className="mt-3 flex items-center justify-between gap-3 rounded-[9px] border border-line/70 px-3 py-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span
-            className="h-1.5 w-1.5 shrink-0 rounded-full"
-            style={{ background: info?.online.playable ? "var(--color-ink)" : "var(--color-danger)" }}
-            aria-hidden
-          />
-          <p className="truncate text-[11.5px] text-muted">
-            {info?.online.playable ? info.online.detail : "yt-dlp no está disponible"}
-          </p>
-        </div>
-        <Button size="sm" variant="subtle" disabled={ytdlpBusy} onClick={onUpdateYtDlp}>
-          {ytdlpBusy ? "Actualizando" : info?.online.playable ? "Actualizar" : "Instalar"}
-        </Button>
-      </div>
-
-      <div className="hairline my-8" />
-
       <AudioPanel />
     </section>
   );

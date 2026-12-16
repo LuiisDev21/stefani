@@ -115,6 +115,9 @@ func TestUserPromptCarriesOnlyWhatWasGathered(t *testing.T) {
 	if _, ok := first["body"]; !ok {
 		t.Fatal("the article body did not reach the prompt")
 	}
+	if payload["subject"] != "song" {
+		t.Fatalf("subject = %v, want the primary kind", payload["subject"])
+	}
 	// The model only needs ids: sources carry URLs and licences it cannot use.
 	if _, ok := payload["sources"]; ok {
 		t.Fatal("the prompt should not carry the full source list")
@@ -123,7 +126,7 @@ func TestUserPromptCarriesOnlyWhatWasGathered(t *testing.T) {
 
 func TestSystemPromptFixesTheContract(t *testing.T) {
 	prompt := systemPrompt()
-	for _, want := range []string{"SOLO", "summary", "sections", "origin", "meaning", "trivia", "legacy", "sources", "español"} {
+	for _, want := range []string{"SOLO", "summary", "sections", "origin", "meaning", "trivia", "legacy", "sources", "español", "subject"} {
 		if !strings.Contains(prompt, want) {
 			t.Errorf("system prompt is missing %q", want)
 		}

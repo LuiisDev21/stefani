@@ -161,7 +161,7 @@ export function LyricsView({
         }}
         aria-label="Letra sincronizada"
       >
-        <ol className={immersive ? "space-y-5 pb-40 pt-24" : "space-y-1 pb-24 pt-2"}>
+        <ol className={immersive ? "space-y-6 pb-40 pt-24" : "space-y-1 pb-24 pt-2"}>
           {lines.map((line, index) => {
             const isActive = index === activeIndex;
             const past = index < activeIndex;

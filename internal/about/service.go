@@ -236,6 +236,7 @@ func (s *Service) generate(ctx context.Context, track domain.Track, material Mat
 // without the model.
 func applyMaterial(res *Result, material Material) {
 	res.Primary = material.Primary
+	res.Subject = material.Primary.Kind
 	res.Artist = material.Artist
 	res.Sources = material.Sources
 	res.Facts = limitFacts(material.Facts, 5)

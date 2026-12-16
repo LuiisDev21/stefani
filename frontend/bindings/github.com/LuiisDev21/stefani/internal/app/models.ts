@@ -16,6 +16,13 @@ export interface AboutArtistDTO {
  */
 export interface AboutDTO {
     "trackId": string;
+
+    /**
+     * Subject is what the sources describe: song, album or artist. When the
+     * song has no article the backend falls back to the album or the artist,
+     * and the panel says so instead of pretending it is about the song.
+     */
+    "subject": string;
     "available": boolean;
     "summary": string;
     "sections": AboutSectionDTO[] | null;

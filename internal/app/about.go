@@ -41,7 +41,11 @@ type AboutArtistDTO struct {
 // AboutDTO is the "Acerca de esta canción" panel: what the real sources say
 // plus the summary the configured provider wrote from them.
 type AboutDTO struct {
-	TrackID    string            `json:"trackId"`
+	TrackID string `json:"trackId"`
+	// Subject is what the sources describe: song, album or artist. When the
+	// song has no article the backend falls back to the album or the artist,
+	// and the panel says so instead of pretending it is about the song.
+	Subject    string            `json:"subject"`
 	Available  bool              `json:"available"`
 	Summary    string            `json:"summary"`
 	Sections   []AboutSectionDTO `json:"sections"`
@@ -94,6 +98,7 @@ func (a *App) aboutPanel(trackID string, read func(ctx context.Context, track do
 func aboutDTO(trackID string, res about.Result) AboutDTO {
 	out := AboutDTO{
 		TrackID:    trackID,
+		Subject:    res.Subject,
 		Available:  res.Primary.Kind != "" || res.Summary != "",
 		Summary:    res.Summary,
 		Sections:   make([]AboutSectionDTO, 0, len(res.Sections)),

@@ -104,14 +104,17 @@ function ensureAudio(): HTMLAudioElement {
 
 function startFrames() {
   if (frame) return;
-  const tick = () => {
+  let last = 0;
+  const tick = (now: number) => {
     frame = requestAnimationFrame(tick);
     const el = audio;
     if (!el) return;
+    // 30 fps is plenty for word highlighting and halves the clock traffic:
+    // every subscriber paints from this position.
+    if (now - last < 30) return;
+    last = now;
     const timeMs = Math.round(el.currentTime * 1000);
-    let reported = timeMs;
-
-    clock.set({ timeMs: reported });
+    clock.set({ timeMs });
   };
   frame = requestAnimationFrame(tick);
 }

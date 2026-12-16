@@ -63,6 +63,11 @@ export function usePlaybackTime(): number {
   return useClockField((state) => state.timeMs, 0);
 }
 
+/** Subscribes to the position rounded to whole seconds (OS media session). */
+export function usePlaybackSecond(): number {
+  return useClockField((state) => Math.floor(state.timeMs / 1000), 0);
+}
+
 /** Subscribes to the duration only. */
 export function useDuration(): number {
   return useClockField((state) => state.durationMs, 0);

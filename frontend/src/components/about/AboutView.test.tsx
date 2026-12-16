@@ -39,6 +39,7 @@ const excerpt = "«Angels» es una power ballad.";
 
 const generated: TrackAbout = {
   trackId: "t1",
+  subject: "song",
   available: true,
   summary: "Angels convirtió a Robbie Williams en estrella.",
   sections: [
@@ -100,6 +101,15 @@ describe("AboutView", () => {
     expect(screen.getByText("Robbie Williams")).toBeInTheDocument();
     expect(aboutSource).toHaveBeenCalledWith("t1", false);
     expect(aboutTrack).not.toHaveBeenCalled();
+  });
+
+  it("says when the text is about the artist because the song has no article", async () => {
+    aboutSource.mockResolvedValue({ ...generated, subject: "artist" });
+    render(<AboutView track={track} />);
+
+    expect(
+      await screen.findByText("No hay un artículo sobre esta canción: este texto trata sobre el artista."),
+    ).toBeInTheDocument();
   });
 
   it("opens a cited source in the system browser", async () => {

@@ -155,19 +155,15 @@ describe("SettingsView", () => {
     expect(screen.getByText("La sesión caducó. Vuelve a conectar tu cuenta.")).toBeInTheDocument();
   });
 
-  it("reports online music as playable through the fast path", async () => {
-    renderSettings({
-      info: {
-        ...info,
-        online: { ...info.online, available: false, playable: true, detail: "InnerTube listo" },
-      },
-    });
+  it("keeps Música en línea to the audio controls: no online switch and no resolver status", async () => {
+    renderSettings();
 
     await user.click(screen.getByRole("button", { name: "Música en línea" }));
 
-    expect(screen.getByText("InnerTube listo")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Actualizar" })).toBeInTheDocument();
-    expect(screen.queryByText("yt-dlp no está disponible")).not.toBeInTheDocument();
+    expect(screen.getByTestId("audio-panel")).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /YouTube Music/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/yt-dlp/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Actualizar" })).not.toBeInTheDocument();
   });
 
   it("shows the lyric section and persists its controls", async () => {

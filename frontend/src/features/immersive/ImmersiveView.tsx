@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { formatTime } from "../../lib/format";
 import { useDuration, usePlaybackTime } from "../../player/clock";
+import type { Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { api } from "../../lib/api";
@@ -44,10 +45,6 @@ export function ImmersiveView() {
   const previous = usePlayer((state) => state.previous);
   const seekMs = usePlayer((state) => state.seekMs);
 
-  const timeMs = usePlaybackTime();
-  const durationMs = useDuration();
-  const totalMs = durationMs || current?.durationMs || 0;
-
   const desktop = useApp((state) => state.info?.desktop ?? true);
   const prefs = useLyricPrefs();
   const lines = lyrics?.lines ?? [];
@@ -89,8 +86,8 @@ export function ImmersiveView() {
         style={{ ["--wails-draggable" as string]: "drag" }}
       />
 
-      <main className="relative z-10 flex min-h-0 flex-1 items-center gap-[clamp(32px,6vw,96px)] px-[clamp(20px,6vw,110px)] py-6">
-        <section className="hidden w-[clamp(200px,26vw,460px)] shrink-0 self-center sm:block">
+      <main className="relative z-10 flex min-h-0 flex-1 items-center gap-[clamp(28px,4.5vw,88px)] px-[clamp(20px,5vw,96px)] py-6">
+        <section className="hidden w-[clamp(240px,31vw,560px)] shrink-0 self-center sm:block">
           <div className="aspect-square w-full overflow-hidden rounded-[12px] bg-white/[0.06] shadow-[var(--shadow-product)]">
             {current?.artworkUrl ? (
               <img src={hiResArtwork(current.artworkUrl)} alt="" className="h-full w-full object-cover" draggable={false} />
@@ -110,7 +107,10 @@ export function ImmersiveView() {
           </div>
         </section>
 
-        <section className="relative min-h-0 flex-1 self-stretch" aria-label="Letra">
+        <section
+          className="relative min-h-0 min-w-0 flex-1 self-stretch pl-[clamp(0px,2.5vw,56px)]"
+          aria-label="Letra"
+        >
           <LyricsView
             lyrics={lyrics}
             loading={loading}
@@ -149,18 +149,7 @@ export function ImmersiveView() {
           </IconButton>
         </div>
 
-        <span className="w-10 text-right text-[11px] text-white/40 tnum">{formatTime(timeMs)}</span>
-        <WavyProgress
-          valueMs={Math.min(timeMs, totalMs)}
-          totalMs={totalMs}
-          onSeek={seekMs}
-          seed={current?.id}
-          playing={playing}
-          tone="dark"
-          className="flex-1"
-          disabled={!current?.playable}
-        />
-        <span className="w-10 text-[11px] text-white/40 tnum">{formatTime(totalMs)}</span>
+        <ImmersiveProgress current={current} playing={playing} onSeek={seekMs} />
         <button
           type="button"
           onClick={() => setImmersive(false)}
@@ -172,5 +161,40 @@ export function ImmersiveView() {
         </button>
       </footer>
     </div>
+  );
+}
+
+/**
+ * Live position for the immersive footer. Only this little tree subscribes to
+ * the clock, so the artwork, the backdrop and the whole lyric list are not
+ * re-rendered sixty times a second.
+ */
+function ImmersiveProgress({
+  current,
+  playing,
+  onSeek,
+}: {
+  current: Track | null;
+  playing: boolean;
+  onSeek: (ms: number) => void;
+}) {
+  const timeMs = usePlaybackTime();
+  const durationMs = useDuration();
+  const totalMs = durationMs || current?.durationMs || 0;
+  return (
+    <>
+      <span className="w-10 text-right text-[11px] text-white/40 tnum">{formatTime(timeMs)}</span>
+      <WavyProgress
+        valueMs={Math.min(timeMs, totalMs)}
+        totalMs={totalMs}
+        onSeek={onSeek}
+        seed={current?.id}
+        playing={playing}
+        tone="dark"
+        className="min-w-0 flex-1"
+        disabled={!current?.playable}
+      />
+      <span className="w-10 text-[11px] text-white/40 tnum">{formatTime(totalMs)}</span>
+    </>
   );
 }

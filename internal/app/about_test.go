@@ -31,6 +31,7 @@ func TestAboutSourceOnAMissingTrackReportsItToo(t *testing.T) {
 
 func TestAboutDTOMapsAResolvedResultIntoFlatFields(t *testing.T) {
 	res := about.Result{
+		Subject: "song",
 		Primary: about.Article{
 			Kind:    "song",
 			Extract: "«Angels» es una power ballad.",
@@ -64,6 +65,9 @@ func TestAboutDTOMapsAResolvedResultIntoFlatFields(t *testing.T) {
 	}
 	if dto.Artist == nil || dto.Artist.Name != "Robbie Williams" {
 		t.Fatalf("artist = %+v", dto.Artist)
+	}
+	if dto.Subject != "song" {
+		t.Fatalf("subject = %q, want the primary kind", dto.Subject)
 	}
 }
 

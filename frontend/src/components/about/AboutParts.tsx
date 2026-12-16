@@ -73,6 +73,17 @@ export function AboutContent({
         </button>
       </div>
 
+      {about.subject === "artist" || about.subject === "album" ? (
+        <p
+          role="note"
+          className="mt-2 rounded-[10px] border border-line bg-elevated px-3 py-2 text-[11.5px] leading-[1.45] text-muted"
+        >
+          {about.subject === "artist"
+            ? "No hay un artículo sobre esta canción: este texto trata sobre el artista."
+            : "No hay un artículo sobre esta canción: este texto trata sobre el álbum."}
+        </p>
+      ) : null}
+
       <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1">
         {about.generated && about.summary ? (
           <SummaryBlocks about={about} />

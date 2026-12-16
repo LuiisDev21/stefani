@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useDuration, usePlaybackTime } from "../player/clock";
+import { useDuration, usePlaybackSecond } from "../player/clock";
 import { usePlayer } from "../stores/playerStore";
 import { clearSession, mediaSessionAvailable, syncMetadata, syncPosition } from "../lib/mediaSession";
 
@@ -14,7 +14,7 @@ import { clearSession, mediaSessionAvailable, syncMetadata, syncPosition } from 
 export function MediaSessionBridge() {
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
-  const timeMs = usePlaybackTime();
+  const timeSecond = usePlaybackSecond();
   const durationMs = useDuration();
   const totalMs = durationMs || current?.durationMs || 0;
 
@@ -41,8 +41,10 @@ export function MediaSessionBridge() {
 
   useEffect(() => {
     if (!mediaSessionAvailable() || !current) return;
-    syncPosition(timeMs, totalMs);
-  }, [timeMs, totalMs, current]);
+    // The OS only needs the position to the second; updating it every frame
+    // was sixty calls a second into the platform media session.
+    syncPosition(timeSecond * 1000, totalMs);
+  }, [timeSecond, totalMs, current]);
 
   return null;
 }

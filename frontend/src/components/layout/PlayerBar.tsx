@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { formatTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
+import type { Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
 import { PLAYBACK_RATES, usePlayer } from "../../stores/playerStore";
 import { capabilitiesFor } from "../../player/capabilities";
@@ -54,9 +55,6 @@ export function PlayerBar() {
   const setSidePanel = useApp((state) => state.setSidePanel);
   const setImmersive = useApp((state) => state.setImmersive);
 
-  const timeMs = usePlaybackTime();
-  const durationMs = useDuration();
-  const totalMs = durationMs || current?.durationMs || 0;
   const caps = capabilitiesFor(current);
 
   const cycleRate = () => {
@@ -151,19 +149,7 @@ export function PlayerBar() {
             </IconButton>
           </div>
 
-          <div className="flex w-full items-center gap-2">
-            <span className="w-9 text-right text-[11px] text-faint tnum">{formatTime(timeMs)}</span>
-            <WavyProgress
-              valueMs={Math.min(timeMs, totalMs)}
-              totalMs={totalMs}
-              onSeek={seekMs}
-              seed={current?.id}
-              playing={playing}
-              className="flex-1"
-              disabled={!current?.playable}
-            />
-            <span className="w-9 text-[11px] text-faint tnum">{formatTime(totalMs)}</span>
-          </div>
+          <PlayerProgress current={current} playing={playing} onSeek={seekMs} />
           {error ? (
             <p className="max-w-[52ch] truncate text-[11px] text-danger" role="status">
               {error}
@@ -230,5 +216,39 @@ export function PlayerBar() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/**
+ * Position readout for the transport. It is the only part of the bar that
+ * follows the clock, so the transport buttons, cover and volume slider stay
+ * untouched sixty times a second.
+ */
+function PlayerProgress({
+  current,
+  playing,
+  onSeek,
+}: {
+  current: Track | null;
+  playing: boolean;
+  onSeek: (ms: number) => void;
+}) {
+  const timeMs = usePlaybackTime();
+  const durationMs = useDuration();
+  const totalMs = durationMs || current?.durationMs || 0;
+  return (
+    <div className="flex w-full items-center gap-2">
+      <span className="w-9 text-right text-[11px] text-faint tnum">{formatTime(timeMs)}</span>
+      <WavyProgress
+        valueMs={Math.min(timeMs, totalMs)}
+        totalMs={totalMs}
+        onSeek={onSeek}
+        seed={current?.id}
+        playing={playing}
+        className="min-w-0 flex-1"
+        disabled={!current?.playable}
+      />
+      <span className="w-9 text-[11px] text-faint tnum">{formatTime(totalMs)}</span>
+    </div>
   );
 }

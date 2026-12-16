@@ -65,7 +65,11 @@ type Generation struct {
 
 // Result is what the panel shows.
 type Result struct {
-	Primary    Article
+	Primary Article
+	// Subject is what the primary article is about: song, album or artist.
+	// The panel labels the text when the sources only had an album or artist
+	// page, so an artist biography is never passed off as the song's story.
+	Subject    string
 	Artist     *Article
 	Sources    []Source
 	Summary    string
