@@ -51,6 +51,7 @@ const TOKEN_NAMES = [
   "--color-window-panel",
   "--color-window-titlebar",
   "--color-window-border",
+  "--color-window-frame",
 ];
 
 describe("theme presets", () => {

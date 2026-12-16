@@ -146,6 +146,20 @@ describe("displayWords", () => {
     const degenerate: Line = { ...empty, text: "x" };
     expect(displayWords(degenerate)[0].endMs).toBe(5000);
   });
+
+  it("caps synthetic word timings across a long instrumental gap", () => {
+    const gapped: Line = {
+      id: "l0",
+      index: 0,
+      text: "hola mundo",
+      startMs: 1000,
+      endMs: 10000,
+      words: [],
+      annotation: null,
+    };
+    const words = displayWords(gapped, 10000);
+    expect(words[1].endMs).toBeLessThan(4000);
+  });
 });
 
 describe("supportsKaraoke", () => {
@@ -178,18 +192,18 @@ describe("applyOffset", () => {
 
 describe("wordSweep", () => {
   const word = { text: "calma", startMs: 1000, endMs: 2000 };
-  it("starts 10% of the duration early and ends half a duration late", () => {
-    expect(wordSweep(word, 900)).toBe(-20); // -0.1 duration
-    expect(wordSweep(word, 1000)).toBe(-10);
-    expect(wordSweep(word, 1500)).toBe(40);
-    expect(wordSweep(word, 2000)).toBe(90);
-    expect(wordSweep(word, 2500)).toBe(140); // 1.5x duration
+  it("puts the sweep edge on the playhead", () => {
+    expect(wordSweep(word, 900)).toBe(-10);
+    expect(wordSweep(word, 1000)).toBe(0);
+    expect(wordSweep(word, 1500)).toBe(50);
+    expect(wordSweep(word, 2000)).toBe(100);
+    expect(wordSweep(word, 2500)).toBe(140); // clamped
     expect(wordSweep(word, 9000)).toBe(140); // clamped
   });
   it("treats a zero-length word as lit or unlit, never NaN", () => {
     const empty = { ...word, startMs: 1000, endMs: 1000 };
-    expect(wordSweep(empty, 999)).toBe(-20);
-    expect(wordSweep(empty, 1000)).toBe(140);
+    expect(wordSweep(empty, 999)).toBe(0);
+    expect(wordSweep(empty, 1000)).toBe(100);
   });
 });
 

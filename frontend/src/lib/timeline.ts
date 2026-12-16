@@ -84,7 +84,12 @@ export function displayWords(line: Line, lineEndMs?: number): WordTiming[] {
     ? lineEndMs
     : line.endMs;
   const end = Number.isFinite(candidate) && candidate > start ? candidate : start + 4000;
-  const span = end - start;
+  // A line with a long instrumental gap after it would otherwise stretch its
+  // synthetic word timings across the silence and feel late; cap only clearly
+  // paused lines so normal verses keep their natural pace.
+  const sung = Math.max(1200, tokens.join("").length * 95);
+  const effectiveEnd = end - start > sung * 2 + 2500 ? start + sung + 1000 : end;
+  const span = effectiveEnd - start;
   const total = tokens.length;
   return tokens.map((text, index) => {
     const wordStart = start + (span * index) / total;
@@ -95,15 +100,16 @@ export function displayWords(line: Line, lineEndMs?: number): WordTiming[] {
 
 /**
  * Where the karaoke sweep's lit edge is inside a word at `timeMs`, as a
- * percentage of the word's width: from -20 (10% of the duration before it
- * starts) to 140 (half its duration after it ends). The view paints the dim
- * colour 10 points after this edge, which is the soft border.
+ * percentage of the word's width. The edge sits on the playhead: 0 when the
+ * word starts and 100 when it ends, pushed slightly past either edge so the
+ * soft border never stalls. The view paints the dim colour 10 points after
+ * this edge.
  */
 export function wordSweep(word: WordTiming, timeMs: number): number {
   const span = word.endMs - word.startMs;
-  if (span <= 0) return timeMs >= word.startMs ? 140 : -20;
-  const low = ((timeMs - word.startMs) / span) * 100 - 10;
-  return Math.max(-20, Math.min(140, low));
+  if (span <= 0) return timeMs >= word.startMs ? 100 : 0;
+  const edge = ((timeMs - word.startMs) / span) * 100;
+  return Math.max(-20, Math.min(140, edge));
 }
 
 /**

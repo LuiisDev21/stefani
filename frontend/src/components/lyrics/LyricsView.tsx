@@ -36,11 +36,10 @@ function useActiveLineIndex(lines: Line[], offsetMs: number): number {
 /** The only line that follows the clock: the one being sung. */
 function ActiveLine(props: Omit<React.ComponentProps<typeof LyricLine>, "timeMs"> & { offsetMs: number }) {
   const { offsetMs, ...rest } = props;
-  // 30 fps: karaoke text is not readable faster, and half the paints is real
-  // headroom on the WebView2 renderer.
+  // Follow every animation frame: the sweep edge is computed from the exact
+  // position, so quantising here would delay the highlight behind the audio.
   const raw = usePlaybackTime();
-  const timeMs = Math.floor(raw / 33) * 33;
-  return <LyricLine {...rest} timeMs={Math.max(0, timeMs - offsetMs)} />;
+  return <LyricLine {...rest} timeMs={Math.max(0, raw - offsetMs)} />;
 }
 
 /**

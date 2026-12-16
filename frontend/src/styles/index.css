@@ -20,8 +20,8 @@
   #0d0d0d, #101111 and #121212, so depth comes from the ladder and not from
   shadows. Hairlines at #242728 draw every card edge. The only primary action
   is a white pill with black text; the amber accent is reserved for the lyric
-  line that is playing, exactly as in the immersive view. The title bar keeps
-  its own wine token family so the chrome reads as one piece in both themes.
+  line that is playing, exactly as in the immersive view. The title bar uses
+  neutral surface tokens and a single wine hairline frames the window.
 */
 @theme {
   --color-bg: #07080a;
@@ -45,19 +45,20 @@
   --color-danger: #ff6161;
   --color-amber: #ffc000;
 
-  --color-titlebar: #2a1216;
-  --color-titlebar-ink: #f5ecec;
-  --color-titlebar-muted: #c2a3a8;
-  --color-titlebar-line: #4b222a;
-  --color-titlebar-field: rgba(255, 255, 255, 0.08);
-  --color-titlebar-hover: rgba(255, 255, 255, 0.1);
+  --color-titlebar: #0b0c0e;
+  --color-titlebar-ink: #f4f4f6;
+  --color-titlebar-muted: #9a9a9d;
+  --color-titlebar-line: #242728;
+  --color-titlebar-field: rgba(255, 255, 255, 0.06);
+  --color-titlebar-hover: rgba(255, 255, 255, 0.08);
   --color-titlebar-close: #c42b1c;
   --color-titlebar-on-close: #ffffff;
 
   --color-window-shell: rgba(7, 8, 10, 0.35);
   --color-window-panel: rgba(13, 13, 13, 0.66);
-  --color-window-titlebar: rgba(42, 18, 22, 0.78);
+  --color-window-titlebar: rgba(11, 12, 14, 0.86);
   --color-window-border: rgba(255, 255, 255, 0.14);
+  --color-window-frame: rgba(178, 92, 106, 0.34);
 
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -144,6 +145,12 @@
 }
 
 @layer components {
+  /* The window frame is one hairline, wine tinted, around the whole shell:
+     the bar itself stays the same neutral surface as the rest of the app. */
+  .app-shell {
+    box-shadow: inset 0 0 0 1px var(--color-window-frame);
+  }
+
   /* Tabular numerals keep the clock and durations from jumping. */
   .tnum {
     font-variant-numeric: tabular-nums;

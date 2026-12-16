@@ -126,8 +126,8 @@ describe("LyricLine", () => {
     expect(words[0].getAttribute("data-word")).toBe("hola");
     const style = words[0].getAttribute("style") ?? "";
     expect(style).toContain("linear-gradient");
-    expect(style).toContain("40%");
     expect(style).toContain("50%");
+    expect(style).toContain("60%");
     expect(style).toContain("0 0");
     expect(style).toContain("0.55");
     const text = container.querySelector("[data-line-scale]");
@@ -271,8 +271,8 @@ describe("LyricLine", () => {
     expect(words.map((node) => node.getAttribute("data-word"))).toEqual(["hola", "mundo"]);
     const style = words[0].getAttribute("style") ?? "";
     expect(style).toContain("linear-gradient");
-    expect(style).toContain("40%");
     expect(style).toContain("50%");
+    expect(style).toContain("60%");
   });
 
   it("moves the sweep from 0% to 50% to 100% across a word", () => {
@@ -297,12 +297,12 @@ describe("LyricLine", () => {
       unmount();
       return style;
     };
-    expect(at(1000)).toContain("-10%");
-    expect(at(1000)).toContain("0%)");
-    expect(at(1500)).toContain("40%");
+    expect(at(1000)).toContain("0%");
+    expect(at(1000)).toContain("10%");
     expect(at(1500)).toContain("50%");
-    expect(at(2000)).toContain("90%");
+    expect(at(1500)).toContain("60%");
     expect(at(2000)).toContain("100%");
+    expect(at(2000)).toContain("110%");
   });
 
   it("uses theme tokens for the karaoke gradient so it works in light and dark themes", () => {

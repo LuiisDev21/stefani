@@ -5,8 +5,7 @@ import { useApp } from "../../stores/appStore";
 /**
  * Minimise, maximise and close for the frameless window. Only rendered inside
  * the desktop app; the browser build keeps the system chrome. The three
- * buttons share the title bar's wine tokens so the gear sits beside them as
- * one control cluster.
+ * buttons share neutral title bar tokens and sit beside the settings gear.
  */
 export function WindowControls() {
   // The server build still gets the Wails runtime, so the runtime alone does

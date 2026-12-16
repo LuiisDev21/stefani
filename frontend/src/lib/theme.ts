@@ -36,13 +36,6 @@ export const WINDOW_EFFECT_LABELS: Record<WindowEffect, string> = {
   transparent: "Transparente",
 };
 
-export const WINDOW_EFFECT_DESCRIPTIONS: Record<WindowEffect, string> = {
-  solid: "Superficie opaca con los colores del tema. Es el modo con más contraste y el más ligero.",
-  mica: "Deja ver el tema del escritorio con un tinte sutil. Sin desenfoque ni sombras CSS.",
-  acrylic: "Paneles translúcidos con desenfoque y saturación de lo que queda detrás de la ventana.",
-  transparent: "Ventana transparente con paneles semitransparentes del tema y un borde fino.",
-};
-
 /**
  * Token sets. stefani mirrors the values in styles/index.css exactly; papel
  * is a warm light paper surface with dark ink and the same token names.
@@ -66,18 +59,19 @@ export const THEME_TOKENS: Record<ThemeId, Record<string, string>> = {
     "--color-on-accent": "#000000",
     "--color-danger": "#ff6161",
     "--color-amber": "#ffc000",
-    "--color-titlebar": "#2a1216",
-    "--color-titlebar-ink": "#f5ecec",
-    "--color-titlebar-muted": "#c2a3a8",
-    "--color-titlebar-line": "#4b222a",
-    "--color-titlebar-field": "rgba(255, 255, 255, 0.08)",
-    "--color-titlebar-hover": "rgba(255, 255, 255, 0.1)",
+    "--color-titlebar": "#0b0c0e",
+    "--color-titlebar-ink": "#f4f4f6",
+    "--color-titlebar-muted": "#9a9a9d",
+    "--color-titlebar-line": "#242728",
+    "--color-titlebar-field": "rgba(255, 255, 255, 0.06)",
+    "--color-titlebar-hover": "rgba(255, 255, 255, 0.08)",
     "--color-titlebar-close": "#c42b1c",
     "--color-titlebar-on-close": "#ffffff",
     "--color-window-shell": "rgba(7, 8, 10, 0.35)",
     "--color-window-panel": "rgba(13, 13, 13, 0.66)",
-    "--color-window-titlebar": "rgba(42, 18, 22, 0.78)",
+    "--color-window-titlebar": "rgba(11, 12, 14, 0.86)",
     "--color-window-border": "rgba(255, 255, 255, 0.14)",
+    "--color-window-frame": "rgba(178, 92, 106, 0.34)",
   },
   papel: {
     "--color-bg": "#f5f1e8",
@@ -97,18 +91,19 @@ export const THEME_TOKENS: Record<ThemeId, Record<string, string>> = {
     "--color-on-accent": "#fbf8f1",
     "--color-danger": "#b63a2e",
     "--color-amber": "#a96500",
-    "--color-titlebar": "#3b1c22",
-    "--color-titlebar-ink": "#fbf1f0",
-    "--color-titlebar-muted": "#d6b9bd",
-    "--color-titlebar-line": "#5c2b34",
-    "--color-titlebar-field": "rgba(255, 255, 255, 0.1)",
-    "--color-titlebar-hover": "rgba(255, 255, 255, 0.12)",
+    "--color-titlebar": "#f1ece2",
+    "--color-titlebar-ink": "#1d1b17",
+    "--color-titlebar-muted": "#6b655b",
+    "--color-titlebar-line": "#d8d0c1",
+    "--color-titlebar-field": "rgba(29, 27, 23, 0.05)",
+    "--color-titlebar-hover": "rgba(29, 27, 23, 0.07)",
     "--color-titlebar-close": "#c42b1c",
     "--color-titlebar-on-close": "#ffffff",
     "--color-window-shell": "rgba(245, 241, 232, 0.55)",
     "--color-window-panel": "rgba(251, 248, 241, 0.78)",
-    "--color-window-titlebar": "rgba(59, 28, 34, 0.82)",
+    "--color-window-titlebar": "rgba(241, 236, 226, 0.88)",
     "--color-window-border": "rgba(29, 27, 23, 0.18)",
+    "--color-window-frame": "rgba(122, 54, 64, 0.30)",
   },
 };
 

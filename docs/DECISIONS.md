@@ -469,3 +469,21 @@ origen externo antiguo se retiró; `DESIGN.md` deja de ser fuente de diseño.
 **Consecuencia**: cualquier vista nueva tiene una referencia única y en español,
 alineada con el código; las decisiones de tema, chrome y efecto de ventana se
 documentan sin depender de especificaciones de terceros.
+
+## ADR-031: barra de título neutra y marco vino fino
+
+**Contexto**: el usuario aclaró que quería el borde de la ventana al estilo de
+referencia, con los controles y el engranaje integrados, no la barra de título
+entera pintada de rojo vino. También pidió quitar el exceso de descripciones en
+Ajustes > Apariencia.
+
+**Decisión**: la barra de título usa la superficie neutra del tema
+(`--color-titlebar` = `#0b0c0e` en oscuro, `#f1ece2` en papel) con tinta del
+tema; el único color vino es `--color-window-frame`, un hairline interior de
+1 px en `.app-shell`. `WindowControls` y el engranaje conservan sus tokens
+neutros. En Apariencia quedan tres grupos (Tema, Acento, Efecto de ventana) con
+píldoras y una sola nota «Se aplica al reiniciar.»; se retiran
+`WINDOW_EFFECT_DESCRIPTIONS` y las listas explicativas.
+
+**Consecuencia**: la ventana se siente integrada sin un bloque rojo dominante y
+Ajustes queda más limpio; el efecto de ventana sigue disponible.

@@ -15,10 +15,12 @@ de color y hairlines de 1 px, una sola acción primaria (píldora blanca con tex
 negro) y un único momento cromático reservado para el verso que suena en el modo
 inmersivo (`--color-amber`).
 
-La identidad de la ventana es una barra de título propia, delgada (42 px) y de
-color vino oscuro. Es la única zona con color de marca estable; el resto de la
-interfaz obedece al tema activo. El acento puede venir del tema o de la portada,
-pero nunca cambia la estructura, los radios ni la iconografía.
+La identidad de la ventana es una barra de título propia e integrada (42 px) con
+la superficie neutra del tema activo y un único marco de 1 px con tinte vino
+alrededor de todo el shell (`--color-window-frame`). La barra no va pintada de
+vino: el color de marca queda como borde fino. El resto de la interfaz obedece
+al tema activo; el acento puede venir del tema o de la portada, pero nunca cambia
+la estructura, los radios ni la iconografía.
 
 Principios:
 
@@ -72,18 +74,18 @@ Familia propia del chrome; no se usa en el cuerpo de la app.
 
 | Token | Oscuro (`stefani`) | Claro (`papel`) | Uso |
 |---|---|---|---|
-| `--color-titlebar` | `#2a1216` | `#3b1c22` | fondo de la barra de título (vino) |
-| `--color-titlebar-ink` | `#f5ecec` | `#fbf1f0` | marca, texto y campo de búsqueda |
-| `--color-titlebar-muted` | `#c2a3a8` | `#d6b9bd` | iconos y placeholder |
-| `--color-titlebar-line` | `#4b222a` | `#5c2b34` | hairline inferior y bordes de campos |
-| `--color-titlebar-field` | `rgba(255,255,255,0.08)` | `rgba(255,255,255,0.1)` | fondo del buscador y pill de actualización |
-| `--color-titlebar-hover` | `rgba(255,255,255,0.1)` | `rgba(255,255,255,0.12)` | hover de botones y estado activo del engranaje |
+| `--color-titlebar` | `#0b0c0e` | `#f1ece2` | fondo neutro de la barra de título |
+| `--color-titlebar-ink` | `#f4f4f6` | `#1d1b17` | marca, texto y campo de búsqueda |
+| `--color-titlebar-muted` | `#9a9a9d` | `#6b655b` | iconos y placeholder |
+| `--color-titlebar-line` | `#242728` | `#d8d0c1` | hairline inferior y bordes de campos |
+| `--color-titlebar-field` | `rgba(255,255,255,0.06)` | `rgba(29,27,23,0.05)` | fondo del buscador y pill de actualización |
+| `--color-titlebar-hover` | `rgba(255,255,255,0.08)` | `rgba(29,27,23,0.07)` | hover de botones y estado activo del engranaje |
 | `--color-titlebar-close` | `#c42b1c` | `#c42b1c` | hover del botón cerrar |
 | `--color-titlebar-on-close` | `#ffffff` | `#ffffff` | icono sobre el hover de cerrar |
+| `--color-window-frame` | `rgba(178,92,106,0.34)` | `rgba(122,54,64,0.30)` | borde de 1 px alrededor del shell (tinte vino) |
 
-Ambos temas usan vino oscuro con tinta clara: la barra conserva su identidad y
-el contraste se mantiene alto (15.1:1 en oscuro y 13.8:1 en papel para
-`titlebar-ink`; `titlebar-muted` queda en 7.6:1 y 8.4:1).
+La barra usa la superficie neutra del tema (no vino) y el texto mantiene
+contraste alto; el único acento vino es el marco fino del shell.
 
 ### 2.3 Efectos de ventana
 
@@ -94,7 +96,7 @@ Solo se aplican cuando `<html data-window-effect="...">` es `mica`, `acrylic` o
 |---|---|---|---|
 | `--color-window-shell` | `rgba(7,8,10,0.35)` | `rgba(245,241,232,0.55)` | fondo del shell en mica/acrílico |
 | `--color-window-panel` | `rgba(13,13,13,0.66)` | `rgba(251,248,241,0.78)` | sidebar, playerbar y panel lateral |
-| `--color-window-titlebar` | `rgba(42,18,22,0.78)` | `rgba(59,28,34,0.82)` | barra de título translúcida |
+| `--color-window-titlebar` | `rgba(11,12,14,0.86)` | `rgba(241,236,226,0.88)` | barra de título translúcida |
 | `--color-window-border` | `rgba(255,255,255,0.14)` | `rgba(29,27,23,0.18)` | borde sutil de paneles |
 
 ### 2.4 Forma, tipografía y espaciado
@@ -166,9 +168,11 @@ Solo se aplican cuando `<html data-window-effect="...">` es `mica`, `acrylic` o
 
 `TopNav` es la barra de título de la ventana sin marco:
 
-- Altura fija de **42 px**, `bg-titlebar`, texto `titlebar-ink`, hairline
-  inferior `titlebar-line`. Rejilla de tres columnas: marca a la izquierda,
-  búsqueda global centrada (`minmax(0, 520px)`), acciones a la derecha.
+- Altura fija de **42 px**, fondo neutro `bg-titlebar` (mismo tono que la app,
+  no vino), texto `titlebar-ink` y hairline inferior `titlebar-line`. El shell
+  completo lleva un marco interior de 1 px con `--color-window-frame` (tinte
+  vino sutil). Rejilla de tres columnas: marca a la izquierda, búsqueda global
+  centrada (`minmax(0, 520px)`), acciones a la derecha.
 - **Arrastre**: el `header` lleva `--wails-draggable: drag`. La marca, el menú
   móvil, el buscador y el bloque de acciones llevan `--wails-draggable:
   no-drag`, de modo que ningún botón ni campo mueve la ventana.
@@ -191,8 +195,11 @@ Solo se aplican cuando `<html data-window-effect="...">` es `mica`, `acrylic` o
 El efecto se elige en **Ajustes > Apariencia > Efecto de ventana**, se guarda en
 la configuración del backend (`SettingsDTO.windowEffect`) y el backend lo aplica
 **al crear la ventana** (Mica/Acrílico/transparente). Cambiarlo requiere
-reiniciar la aplicación; la interfaz lo avisa y, mientras tanto, refleja la
-elección en `<html data-window-effect="...">` como vista previa.
+reiniciar la aplicación; la interfaz lo avisa con una línea («Se aplica al
+reiniciar.») y, mientras tanto, refleja la elección en
+`<html data-window-effect="...">` como vista previa. En Ajustes > Apariencia no
+se listan descripciones largas por efecto: cada grupo es un título corto y sus
+píldoras (Tema, Acento, Efecto de ventana).
 
 | Efecto | Valor | Qué hace | Cuándo usarlo |
 |---|---|---|---|

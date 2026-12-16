@@ -13,7 +13,6 @@ import {
   THEME_IDS,
   THEME_LABELS,
   WINDOW_EFFECTS,
-  WINDOW_EFFECT_DESCRIPTIONS,
   WINDOW_EFFECT_LABELS,
   applyWindowEffect,
   normalizeWindowEffect,
@@ -631,102 +630,74 @@ function AppearanceSection({
   const setAccentMode = useThemeStore((state) => state.setAccentMode);
   const pillClass = (active: boolean) =>
     active
-      ? "rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
-      : "rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink";
+      ? "rounded-full border border-accent bg-accent/6 px-3 py-1.5 text-[12.5px] text-accent"
+      : "rounded-full border border-line px-3 py-1.5 text-[12.5px] text-muted transition-colors hover:bg-elevated hover:text-ink";
 
   return (
     <section>
       <SectionTitle title="Apariencia" />
 
-      <div>
-        <p className="text-[12px] font-semibold text-ink">Tema</p>
-        <p className="mt-1 text-[11.5px] text-muted">
-          STEFANI usa la superficie oscura original; Papel, un fondo claro cálido con tinta oscura.
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Tema">
-          {THEME_IDS.map((id) => {
-            const active = themeId === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setTheme(id)}
-                className={pillClass(active)}
-              >
-                {THEME_LABELS[id]}
-              </button>
-            );
-          })}
+      <div className="space-y-5">
+        <div>
+          <p className="text-[12px] font-semibold text-ink">Tema</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Tema">
+            {THEME_IDS.map((id) => {
+              const active = themeId === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setTheme(id)}
+                  className={pillClass(active)}
+                >
+                  {THEME_LABELS[id]}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      <div className="mt-5">
-        <p className="text-[12px] font-semibold text-ink">Acento</p>
-        <p className="mt-1 text-[11.5px] text-muted">
-          Del tema usa el acento del tema; De la portada toma un color dominante de la carátula actual.
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Acento">
-          {ACCENT_MODES.map((mode) => {
-            const active = accentMode === mode;
-            return (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setAccentMode(mode)}
-                className={pillClass(active)}
-              >
-                {ACCENT_LABELS[mode]}
-              </button>
-            );
-          })}
+        <div>
+          <p className="text-[12px] font-semibold text-ink">Acento</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Acento">
+            {ACCENT_MODES.map((mode) => {
+              const active = accentMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setAccentMode(mode)}
+                  className={pillClass(active)}
+                >
+                  {ACCENT_LABELS[mode]}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
 
-      <div className="mt-5">
-        <p className="text-[12px] font-semibold text-ink">Efecto de ventana</p>
-        <p className="mt-1 text-[11.5px] text-muted">
-          Qué se ve detrás de la interfaz: opaco, el fondo del escritorio o los paneles translúcidos.
-        </p>
-        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Efecto de ventana">
-          {WINDOW_EFFECTS.map((effect) => {
-            const active = windowEffect === effect;
-            return (
-              <button
-                key={effect}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onWindowEffectChange(effect)}
-                className={pillClass(active)}
-              >
-                {WINDOW_EFFECT_LABELS[effect]}
-              </button>
-            );
-          })}
+        <div>
+          <p className="text-[12px] font-semibold text-ink">Efecto de ventana</p>
+          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Efecto de ventana">
+            {WINDOW_EFFECTS.map((effect) => {
+              const active = windowEffect === effect;
+              return (
+                <button
+                  key={effect}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onWindowEffectChange(effect)}
+                  className={pillClass(active)}
+                >
+                  {WINDOW_EFFECT_LABELS[effect]}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-[11px] text-faint">Se aplica al reiniciar.</p>
         </div>
-        <ul className="mt-3 space-y-1.5" aria-label="Descripción de los efectos de ventana">
-          {WINDOW_EFFECTS.map((effect) => {
-            const active = windowEffect === effect;
-            return (
-              <li
-                key={effect}
-                className={
-                  active
-                    ? "text-[11.5px] leading-[1.45] text-ink"
-                    : "text-[11.5px] leading-[1.45] text-muted"
-                }
-              >
-                <span className="font-medium">{WINDOW_EFFECT_LABELS[effect]}:</span>{" "}
-                {WINDOW_EFFECT_DESCRIPTIONS[effect]}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="mt-3 rounded-[7px] border border-line-soft bg-elevated px-3 py-2 text-[11.5px] text-faint">
-          El efecto de ventana lo aplica el sistema al iniciar la aplicación: tras guardar, se verá
-          completo al reiniciar. Mientras tanto se previsualiza sobre la interfaz.
-        </p>
       </div>
     </section>
   );

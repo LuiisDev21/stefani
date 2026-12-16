@@ -16,10 +16,9 @@ interface TopNavProps {
 const MAX_RESULTS = 12;
 
 /**
- * Integrated title bar: thin wine chrome with the mark, global search and the
- * settings gear next to the window controls. Every other destination lives in
- * the sidebar, so the bar stays a command line rather than a second menu.
- * Results open under the field, so searching never costs a page.
+ * Integrated title bar: neutral app surface, brand mark, global search and the
+ * settings gear next to the window controls. The only wine accent is the thin
+ * frame around the shell; the bar itself follows the theme tokens.
  */
 export function TopNav({ onToggleNav }: TopNavProps) {
   const view = useApp((state) => state.view);
