@@ -5,7 +5,9 @@ import {
   activeWordIndex,
   applyOffset,
   supportsKaraoke,
+  wordGlow,
   wordProgress,
+  wordSweep,
 } from "./timeline";
 
 function line(index: number, start: number, end: number, words = false): Line {
@@ -112,5 +114,34 @@ describe("applyOffset", () => {
   it("clamps at zero and applies the shift", () => {
     expect(applyOffset(1000, 200)).toBe(1200);
     expect(applyOffset(100, -300)).toBe(0);
+  });
+});
+
+describe("wordSweep", () => {
+  const word = { text: "calma", startMs: 1000, endMs: 2000 };
+  it("starts 10% of the duration early and ends half a duration late", () => {
+    expect(wordSweep(word, 900)).toBe(-20); // -0.1 duration
+    expect(wordSweep(word, 1000)).toBe(-10);
+    expect(wordSweep(word, 1500)).toBe(40);
+    expect(wordSweep(word, 2000)).toBe(90);
+    expect(wordSweep(word, 2500)).toBe(140); // 1.5x duration
+    expect(wordSweep(word, 9000)).toBe(140); // clamped
+  });
+  it("treats a zero-length word as lit or unlit, never NaN", () => {
+    const empty = { ...word, startMs: 1000, endMs: 1000 };
+    expect(wordSweep(empty, 999)).toBe(-20);
+    expect(wordSweep(empty, 1000)).toBe(140);
+  });
+});
+
+describe("wordGlow", () => {
+  const word = { text: "calma", startMs: 1000, endMs: 2000 };
+  it("is full while the word is sung and decays over max(1.2x, 1.2s)", () => {
+    expect(wordGlow(word, 900)).toBe(0);
+    expect(wordGlow(word, 1500)).toBe(1);
+    expect(wordGlow(word, 2000)).toBe(1);
+    expect(wordGlow(word, 2600)).toBeCloseTo(0.25, 3); // half of 1200 ms → (1-0.5)^2
+    expect(wordGlow(word, 3200)).toBe(0);
+    expect(wordGlow(word, 9000)).toBe(0);
   });
 });

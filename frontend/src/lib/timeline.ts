@@ -66,3 +66,28 @@ export function applyOffset(timeMs: number, offsetMs: number): number {
 export function supportsKaraoke(lyrics: Lyrics | null): boolean {
   return Boolean(lyrics && lyrics.available && lyrics.hasWords);
 }
+
+/**
+ * Where the karaoke sweep's lit edge is inside a word at `timeMs`, as a
+ * percentage of the word's width: from -20 (10% of the duration before it
+ * starts) to 140 (half its duration after it ends). The view paints the dim
+ * colour 10 points after this edge, which is the soft border.
+ */
+export function wordSweep(word: WordTiming, timeMs: number): number {
+  const span = word.endMs - word.startMs;
+  if (span <= 0) return timeMs >= word.startMs ? 140 : -20;
+  const low = ((timeMs - word.startMs) / span) * 100 - 10;
+  return Math.max(-20, Math.min(140, low));
+}
+
+/**
+ * Glow left on a word: full while it is being sung, then eased down to zero
+ * over max(1.2x its duration, 1200 ms).
+ */
+export function wordGlow(word: WordTiming, timeMs: number): number {
+  if (timeMs < word.startMs) return 0;
+  if (timeMs <= word.endMs) return 1;
+  const span = Math.max(1200, (word.endMs - word.startMs) * 1.2);
+  const x = Math.min(1, (timeMs - word.endMs) / span);
+  return (1 - x) ** 2;
+}
