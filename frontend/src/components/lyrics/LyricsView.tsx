@@ -1,6 +1,6 @@
 import { ArrowDown, LoaderCircle, Music4 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { clock, usePlaybackTime } from "../../player/clock";
+import { clock, useDuration, usePlaybackTime } from "../../player/clock";
 import { activeLineIndex } from "../../lib/timeline";
 import { useLyricPrefs } from "../../lib/lyricPrefs";
 import type { Line, Lyrics } from "../../lib/types";
@@ -68,7 +68,15 @@ export function LyricsView({
 
   const lines = lyrics?.lines ?? [];
   const activeIndex = useActiveLineIndex(lines, offsetMs);
+  const durationMs = useDuration();
   const prefs = useLyricPrefs();
+
+  const lineEndFor = (index: number, line: Line): number | undefined => {
+    const next = lines[index + 1];
+    if (next && next.startMs > line.startMs) return next.startMs;
+    if (index === lines.length - 1 && durationMs > line.startMs) return durationMs;
+    return undefined;
+  };
 
   const pauseAutoscroll = useCallback(() => {
     setManual(true);
@@ -181,10 +189,13 @@ export function LyricsView({
                     past={false}
                     distance={0}
                     offsetMs={offsetMs}
+                    lineEndMs={lineEndFor(index, line)}
                     showIPA={showIPA}
                     showTranslation={showTranslation}
                     translation={translations?.[line.id]}
                     lyricScale={prefs.scale}
+                    lyricWeight={prefs.weight}
+                    translationScale={prefs.translationScale}
                     lyricGlow={prefs.glow}
                     lyricAnimate={prefs.animate}
                     immersive={immersive}
@@ -197,10 +208,13 @@ export function LyricsView({
                     past={past}
                     distance={distance}
                     near={distance === 1}
+                    lineEndMs={lineEndFor(index, line)}
                     showIPA={showIPA}
                     showTranslation={showTranslation}
                     translation={translations?.[line.id]}
                     lyricScale={prefs.scale}
+                    lyricWeight={prefs.weight}
+                    translationScale={prefs.translationScale}
                     lyricGlow={prefs.glow}
                     lyricAnimate={prefs.animate}
                     immersive={immersive}

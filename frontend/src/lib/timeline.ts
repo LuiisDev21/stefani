@@ -68,6 +68,32 @@ export function supportsKaraoke(lyrics: Lyrics | null): boolean {
 }
 
 /**
+ * Words used to paint one line.
+ *
+ * Enhanced LRC documents carry real word timings and those always win. Most
+ * providers only return line timestamps, so the line text is split into words
+ * and the line's span is handed out in equal shares.
+ * Without this fallback karaoke never started for regular synchronized lyrics.
+ */
+export function displayWords(line: Line, lineEndMs?: number): WordTiming[] {
+  if (line.words && line.words.length > 0) return line.words;
+  const tokens = line.text.trim().split(/\s+/).filter(Boolean);
+  if (tokens.length === 0) return [];
+  const start = line.startMs;
+  const candidate = lineEndMs !== undefined && Number.isFinite(lineEndMs) && lineEndMs > start
+    ? lineEndMs
+    : line.endMs;
+  const end = Number.isFinite(candidate) && candidate > start ? candidate : start + 4000;
+  const span = end - start;
+  const total = tokens.length;
+  return tokens.map((text, index) => {
+    const wordStart = start + (span * index) / total;
+    const wordEnd = start + (span * (index + 1)) / total;
+    return { text, startMs: wordStart, endMs: Math.max(wordStart + 1, wordEnd) };
+  });
+}
+
+/**
  * Where the karaoke sweep's lit edge is inside a word at `timeMs`, as a
  * percentage of the word's width: from -20 (10% of the duration before it
  * starts) to 140 (half its duration after it ends). The view paints the dim

@@ -1,8 +1,10 @@
 import { Mic } from "lucide-react";
 import { formatTime } from "../../lib/format";
+import { updateQueuePrefs, useQueuePrefs } from "../../lib/queuePrefs";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { Cover } from "../ui/Cover";
+import { Switch } from "../ui/Switch";
 
 /**
  * The right panel showing what plays next. Rows jump straight to a song, and
@@ -14,6 +16,7 @@ export function QueuePanel() {
   const current = usePlayer((state) => state.current);
   const openTrack = useApp((state) => state.openTrack);
   const setSidePanel = useApp((state) => state.setSidePanel);
+  const prefs = useQueuePrefs();
 
   const upcoming = queue.slice(index + 1);
 
@@ -31,6 +34,17 @@ export function QueuePanel() {
           <Mic size={15} strokeWidth={2} />
         </button>
       </header>
+
+      <div className="px-6 pt-2">
+        <div className="rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+          <Switch
+            checked={prefs.autoplay}
+            onChange={(autoplay) => updateQueuePrefs({ autoplay })}
+            label="Reproducción automática"
+            description="Añade canciones similares cuando la cola termina."
+          />
+        </div>
+      </div>
 
       <div className="scroll-area min-h-0 flex-1 px-6 pb-8">
         {current ? (

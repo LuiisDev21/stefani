@@ -1,9 +1,19 @@
+import { ChevronDown, ChevronUp } from "lucide-react";
 import {
   LYRIC_SCALE_MAX,
   LYRIC_SCALE_MIN,
   LYRIC_SCALE_STEP,
+  LYRIC_WEIGHT_MAX,
+  LYRIC_WEIGHT_MIN,
+  LYRIC_WEIGHT_STEP,
+  TRANSLATION_SCALE_MAX,
+  TRANSLATION_SCALE_MIN,
+  TRANSLATION_SCALE_STEP,
+  TRANSLATION_TARGETS,
   updateLyricPrefs,
   useLyricPrefs,
+  type TranslationProvider,
+  type TranslationTarget,
 } from "../../lib/lyricPrefs";
 import { useTrackOffset } from "../../lib/useTrackOffset";
 import { SectionTitle } from "../../components/ui/SectionTitle";
@@ -12,12 +22,37 @@ import { Button } from "../../components/ui/Button";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 
-/** Lyric section: size, karaoke effects, glosses, timing and reloading. */
+const TARGET_LABELS: Record<TranslationTarget, string> = {
+  es: "Español",
+  en: "Inglés",
+  fr: "Francés",
+  pt: "Portugués",
+  it: "Italiano",
+  de: "Alemán",
+  zh: "Chino",
+  ja: "Japonés",
+};
+
+const PROVIDER_LABELS: Record<TranslationProvider, string> = {
+  unison: "Unison",
+  google: "Google Translate",
+  chrome: "Google Dictionary",
+};
+
+/** Lyric section: size, weight, translation options, karaoke effects, timing and reloading. */
 export function LyricSettingsSection() {
   const prefs = useLyricPrefs();
   const current = usePlayer((state) => state.current);
   const loadLyrics = useApp((state) => state.loadLyrics);
   const { offsetMs, change, reset } = useTrackOffset(current?.id);
+
+  const moveProvider = (from: number, delta: -1 | 1) => {
+    const to = from + delta;
+    if (to < 0 || to >= prefs.providers.length) return;
+    const next = [...prefs.providers];
+    [next[from], next[to]] = [next[to], next[from]];
+    updateLyricPrefs({ providers: next });
+  };
 
   return (
     <section>
@@ -42,6 +77,25 @@ export function LyricSettingsSection() {
       </div>
 
       <div className="mt-3 rounded-[10px] border border-line bg-elevated px-4 py-3">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-[13px] text-ink">Grosor de la letra</p>
+          <span className="text-[12px] text-muted tnum" data-testid="lyric-weight-value">
+            {prefs.weight}
+          </span>
+        </div>
+        <input
+          type="range"
+          min={LYRIC_WEIGHT_MIN}
+          max={LYRIC_WEIGHT_MAX}
+          step={LYRIC_WEIGHT_STEP}
+          aria-label="Grosor de la letra"
+          value={prefs.weight}
+          onChange={(event) => updateLyricPrefs({ weight: Number(event.target.value) })}
+          className="mt-2 w-full accent-accent"
+        />
+      </div>
+
+      <div className="mt-3 rounded-[10px] border border-line bg-elevated px-4 py-3">
         <Switch
           checked={prefs.pronunciation}
           onChange={(pronunciation) => updateLyricPrefs({ pronunciation })}
@@ -57,6 +111,86 @@ export function LyricSettingsSection() {
           label="Mostrar traducción"
           description="Traducción de cada línea; se genera sin proveedor de IA."
         />
+        <div className="mt-3 border-t border-line pt-3">
+          <label htmlFor="lyric-translation-target" className="block text-[13px] text-ink">
+            Idioma de la traducción
+          </label>
+          <select
+            id="lyric-translation-target"
+            aria-label="Idioma de la traducción"
+            value={prefs.target}
+            onChange={(event) =>
+              updateLyricPrefs({ target: event.target.value as TranslationTarget })
+            }
+            className="mt-1.5 w-full rounded-[8px] border border-line bg-surface px-2.5 py-1.5 text-[12.5px] text-ink outline-none focus-visible:border-line-strong"
+          >
+            {TRANSLATION_TARGETS.map((target) => (
+              <option key={target} value={target}>
+                {TARGET_LABELS[target]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="mt-3 border-t border-line pt-3">
+          <div className="flex items-center justify-between gap-4">
+            <p className="text-[13px] text-ink">Tamaño de la traducción</p>
+            <span
+              className="text-[12px] text-muted tnum"
+              data-testid="lyric-translation-scale-value"
+            >
+              {prefs.translationScale}%
+            </span>
+          </div>
+          <input
+            type="range"
+            min={TRANSLATION_SCALE_MIN}
+            max={TRANSLATION_SCALE_MAX}
+            step={TRANSLATION_SCALE_STEP}
+            aria-label="Tamaño de la traducción"
+            value={prefs.translationScale}
+            onChange={(event) =>
+              updateLyricPrefs({ translationScale: Number(event.target.value) })
+            }
+            className="mt-2 w-full accent-accent"
+          />
+        </div>
+        <div className="mt-3 border-t border-line pt-3">
+          <p className="text-[13px] text-ink">Proveedores de traducción</p>
+          <p className="mt-0.5 text-[11.5px] text-muted">
+            Se usa el primero que responda. El orden se guarda en este equipo.
+          </p>
+          <ol className="mt-2 space-y-1" aria-label="Orden de proveedores de traducción">
+            {prefs.providers.map((provider, index) => (
+              <li
+                key={provider}
+                data-testid="lyric-provider"
+                className="flex items-center justify-between gap-2 rounded-full border border-line px-3 py-1"
+              >
+                <span className="text-[12px] text-body">{PROVIDER_LABELS[provider]}</span>
+                <span className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={`Subir ${PROVIDER_LABELS[provider]}`}
+                    disabled={index === 0}
+                    onClick={() => moveProvider(index, -1)}
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors hover:text-ink disabled:opacity-30 disabled:hover:text-muted"
+                  >
+                    <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Bajar ${PROVIDER_LABELS[provider]}`}
+                    disabled={index === prefs.providers.length - 1}
+                    onClick={() => moveProvider(index, 1)}
+                    className="flex h-6 w-6 items-center justify-center rounded-full text-muted transition-colors hover:text-ink disabled:opacity-30 disabled:hover:text-muted"
+                  >
+                    <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
 
       <div className="mt-3 rounded-[10px] border border-line bg-elevated px-4 py-3">
@@ -140,7 +274,7 @@ export function LyricSettingsSection() {
 
       <p className="mt-3 text-[11.5px] text-faint">
         Los cambios se aplican al instante y se guardan en este equipo. La traducción automática, sin
-        proveedor de IA, envía las líneas a Unison y Google Translate.
+        proveedor de IA, envía las líneas a los proveedores en el orden elegido.
       </p>
     </section>
   );

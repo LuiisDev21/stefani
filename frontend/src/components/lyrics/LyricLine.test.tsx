@@ -249,4 +249,101 @@ describe("LyricLine", () => {
     );
     expect(li.className).not.toContain("blur-[");
   });
+
+  it("sweeps proportional word timings when the line has no word data", () => {
+    const plain: Line = {
+      id: "l0",
+      index: 0,
+      text: "hola mundo",
+      startMs: 1000,
+      endMs: 3000,
+      words: [],
+      annotation: null,
+    };
+    const { container } = renderLine({
+      line: plain,
+      active: true,
+      timeMs: 1500,
+      showIPA: false,
+      showTranslation: false,
+    });
+    const words = Array.from(container.querySelectorAll("[data-word]"));
+    expect(words.map((node) => node.getAttribute("data-word"))).toEqual(["hola", "mundo"]);
+    const style = words[0].getAttribute("style") ?? "";
+    expect(style).toContain("linear-gradient");
+    expect(style).toContain("40%");
+    expect(style).toContain("50%");
+  });
+
+  it("moves the sweep from 0% to 50% to 100% across a word", () => {
+    const line: Line = {
+      id: "l0",
+      index: 0,
+      text: "hola",
+      startMs: 1000,
+      endMs: 2000,
+      words: [{ text: "hola", startMs: 1000, endMs: 2000 }],
+      annotation: null,
+    };
+    const at = (timeMs: number) => {
+      const { container, unmount } = renderLine({
+        line,
+        active: true,
+        timeMs,
+        showIPA: false,
+        showTranslation: false,
+      });
+      const style = container.querySelector('[data-word="hola"]')?.getAttribute("style") ?? "";
+      unmount();
+      return style;
+    };
+    expect(at(1000)).toContain("-10%");
+    expect(at(1000)).toContain("0%)");
+    expect(at(1500)).toContain("40%");
+    expect(at(1500)).toContain("50%");
+    expect(at(2000)).toContain("90%");
+    expect(at(2000)).toContain("100%");
+  });
+
+  it("uses theme tokens for the karaoke gradient so it works in light and dark themes", () => {
+    const { container } = renderLine({
+      timeMs: 10300,
+      showIPA: false,
+      showTranslation: false,
+    });
+    const style = container.querySelector('[data-word="Take"]')?.getAttribute("style") ?? "";
+    expect(style).toContain("var(--color-ink)");
+    expect(style).toContain("var(--color-muted)");
+  });
+
+  it("highlights the active word without a sweep when animation is off", () => {
+    const { container } = renderLine({
+      timeMs: 10800,
+      lyricAnimate: false,
+      showIPA: false,
+      showTranslation: false,
+    });
+    const words = Array.from(container.querySelectorAll("[data-word]"));
+    const active = words.find((node) => node.getAttribute("data-active-word") === "true");
+    expect(active?.getAttribute("data-word")).toBe("it");
+    expect(active?.getAttribute("style")).toBeNull();
+    expect(active?.className).toContain("text-ink");
+    const rest = words.find((node) => node.getAttribute("data-word") === "Take");
+    expect(rest?.className).toContain("text-muted");
+  });
+
+  it("applies the weight and the combined lyric and translation scales", () => {
+    const { container } = renderLine({
+      lyricWeight: 700,
+      lyricScale: 110,
+      translationScale: 120,
+      showIPA: false,
+      showTranslation: true,
+    });
+    const text = container.querySelector("[data-line-scale]") as HTMLElement;
+    expect(text.style.fontWeight).toBe("700");
+    const translation = screen.getByText("Tómatelo con calma") as HTMLElement;
+    // 14px * 1.1 * 1.2 = 18.48px
+    expect(translation.style.fontSize).toBe("18.48px");
+  });
 });

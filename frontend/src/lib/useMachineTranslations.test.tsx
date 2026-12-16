@@ -27,6 +27,7 @@ describe("useMachineTranslations", () => {
     await waitFor(() => expect(panel.result.current.translations).toEqual({ "l-1": "Hola" }));
     await waitFor(() => expect(immersive.result.current.translations).toEqual({ "l-1": "Hola" }));
     expect(translateLyrics).toHaveBeenCalledTimes(1);
+    expect(translateLyrics).toHaveBeenCalledWith("t1", "es", ["unison", "google", "chrome"]);
   });
 
   it("does not ask while translation is hidden or AI annotations exist", () => {
@@ -50,5 +51,44 @@ describe("useMachineTranslations", () => {
     const { result } = renderHook(() => useMachineTranslations("t3", true, false));
     await waitFor(() => expect(result.current.notice).toBe("No se pudo traducir la letra."));
     expect(result.current.translations).toEqual({});
+  });
+
+  it("discards the in-memory answer and asks again when target or providers change", async () => {
+    translateLyrics.mockImplementation(
+      (trackId: string, target: string, providers: string[]) =>
+        Promise.resolve({
+          trackId,
+          target,
+          lines: { "l-1": `${target}:${providers.join(">")}` },
+          source: "machine",
+          notice: "",
+        }),
+    );
+    const { result, rerender } = renderHook(
+      ({ target, providers }: { target: string; providers: string[] }) =>
+        useMachineTranslations("t4", true, false, target as never, providers as never),
+      {
+        initialProps: {
+          target: "es",
+          providers: ["unison", "google", "chrome"],
+        },
+      },
+    );
+    await waitFor(() =>
+      expect(result.current.translations).toEqual({ "l-1": "es:unison>google>chrome" }),
+    );
+
+    rerender({ target: "fr", providers: ["google", "chrome", "unison"] });
+    await waitFor(() =>
+      expect(result.current.translations).toEqual({ "l-1": "fr:google>chrome>unison" }),
+    );
+    expect(translateLyrics).toHaveBeenLastCalledWith("t4", "fr", ["google", "chrome", "unison"]);
+
+    // Going back to Spanish must request it again: the old answer was discarded.
+    rerender({ target: "es", providers: ["unison", "google", "chrome"] });
+    await waitFor(() => {
+      expect(translateLyrics).toHaveBeenCalledTimes(3);
+      expect(result.current.translations).toEqual({ "l-1": "es:unison>google>chrome" });
+    });
   });
 });

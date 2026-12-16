@@ -1,6 +1,14 @@
 import { audioEngine } from "../audio/engine";
 import { create } from "zustand";
 import { api } from "../lib/api";
+import {
+  AUTOPLAY_LIMIT,
+  appendAutoplayTracks,
+  isAutoplaySeed,
+  selectAutoplayTracks,
+  trackIdentity,
+} from "../lib/autoplay";
+import { readQueuePrefs } from "../lib/queuePrefs";
 import type { Track } from "../lib/types";
 import { clock } from "../player/clock";
 
@@ -127,6 +135,70 @@ function stopFrames() {
 }
 
 
+let autoplayInFlight = false;
+let autoplayExhaustedSeed: string | null = null;
+
+function stopPlayback() {
+  usePlayer.setState({ playing: false });
+  clock.set({ playing: false });
+  stopFrames();
+}
+
+/**
+ * Queue ran out with repeat off: when autoplay is enabled and the last track is
+ * a YouTube Music online song, ask the backend for its radio, append the new
+ * songs and start the first one. An in-flight guard and an exhausted seed stop
+ * it from asking twice or looping on an empty/error answer.
+ */
+async function continueWithSimilar(): Promise<void> {
+  const state = usePlayer.getState();
+  const seed = state.current;
+  if (autoplayInFlight) return;
+  if (!readQueuePrefs().autoplay) {
+    stopPlayback();
+    return;
+  }
+  if (state.repeat !== "off") {
+    stopPlayback();
+    return;
+  }
+  if (!isAutoplaySeed(seed)) {
+    stopPlayback();
+    return;
+  }
+  const seedIdentity = trackIdentity(seed);
+  if (autoplayExhaustedSeed === seedIdentity) {
+    stopPlayback();
+    return;
+  }
+  autoplayInFlight = true;
+  try {
+    const similar = await api.autoplayTracks(seed.id, AUTOPLAY_LIMIT);
+    const latest = usePlayer.getState();
+    if (latest.current?.id !== seed.id) return;
+    const additions = selectAutoplayTracks(similar ?? [], latest.queue, seed, AUTOPLAY_LIMIT);
+    if (additions.length === 0) {
+      autoplayExhaustedSeed = seedIdentity;
+      stopPlayback();
+      return;
+    }
+    const queue = appendAutoplayTracks(latest.queue, additions);
+    const startIndex = playableIndex(queue, latest.queue.length, 1);
+    if (startIndex === -1) {
+      autoplayExhaustedSeed = seedIdentity;
+      stopPlayback();
+      return;
+    }
+    usePlayer.setState({ queue, index: startIndex, current: queue[startIndex], error: null });
+    loadAndPlay(queue[startIndex], true);
+  } catch {
+    autoplayExhaustedSeed = seedIdentity;
+    stopPlayback();
+  } finally {
+    autoplayInFlight = false;
+  }
+}
+
 function handleEnded() {
   const state = usePlayer.getState();
   if (state.repeat === "one" && state.current) {
@@ -139,9 +211,7 @@ function handleEnded() {
     state.next();
     return;
   }
-  usePlayer.setState({ playing: false });
-  clock.set({ playing: false });
-  stopFrames();
+  void continueWithSimilar();
 }
 
 function describePlayError(error: unknown): string {
@@ -199,6 +269,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
 
   loadQueue: (tracks, startIndex = 0, autoplay = false) => {
     if (tracks.length === 0) return;
+    autoplayExhaustedSeed = null;
     const index = Math.min(Math.max(0, startIndex), tracks.length - 1);
     const track = tracks[index];
     set({ queue: tracks, index, current: track, error: null });
@@ -206,6 +277,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   playTrack: (track, queue) => {
+    autoplayExhaustedSeed = null;
     const existingIndex = queue?.findIndex((item) => item.id === track.id) ?? -1;
     if (queue && existingIndex >= 0) {
       set({ queue, index: existingIndex, current: track, error: null });
@@ -244,9 +316,12 @@ export const usePlayer = create<PlayerState>((set, get) => ({
         if (first === -1) return;
         set({ index: first, current: queue[first] });
         loadAndPlay(queue[first], true);
+      } else if (repeat === "off") {
+        void continueWithSimilar();
       }
       return;
     }
+    autoplayExhaustedSeed = null;
     set({ index: nextIndex, current: queue[nextIndex] });
     loadAndPlay(queue[nextIndex], true);
   },
@@ -294,6 +369,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   setRepeat: (mode) => {
+    autoplayExhaustedSeed = null;
     set({ repeat: mode });
   },
 
@@ -302,6 +378,8 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     ensureAudio().removeAttribute("src");
     stopFrames();
     clock.reset();
+    autoplayInFlight = false;
+    autoplayExhaustedSeed = null;
     set({ queue: [], index: -1, current: null, playing: false, loading: false, error: null });
   },
 }));

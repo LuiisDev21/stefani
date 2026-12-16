@@ -59,6 +59,8 @@ export function ImmersiveView() {
     current?.id,
     prefs.translation && lyricsReady,
     hasGeneratedAnnotations,
+    prefs.target,
+    prefs.providers,
   );
 
   useEffect(() => {

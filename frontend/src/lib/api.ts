@@ -7,6 +7,12 @@
  * ./types.ts, which mirror internal/app/dto.go.
  */
 import * as App from "../../bindings/github.com/LuiisDev21/stefani/internal/app/app.js";
+import {
+  DEFAULT_TRANSLATION_PROVIDERS,
+  DEFAULT_TRANSLATION_TARGET,
+  type TranslationProvider,
+  type TranslationTarget,
+} from "./lyricPrefs";
 import type {
   Account,
   AppUpdate,
@@ -16,7 +22,6 @@ import type {
   HistoryEntry,
   ImportResult,
   Info,
-  LineTranslation,
   Lyrics,
   OnlineStatus,
   Playlist,
@@ -28,6 +33,7 @@ import type {
   TestOutcome,
   Track,
   TrackAbout,
+  TranslationDTO,
 } from "./types";
 
 const as = <T,>(value: unknown): Promise<T> => value as Promise<T>;
@@ -91,13 +97,19 @@ export const api = {
   lyrics: (trackId: string, refresh = false) => as<Lyrics>(App.Lyrics(trackId, refresh)),
   importLyricsFile: (trackId: string) => as<Lyrics>(App.ImportLyricsFile(trackId)),
   annotateTrack: (trackId: string) => as<AnnotateOutcome>(App.AnnotateTrack(trackId)),
-  translateLyrics: (trackId: string, target = "es", providers: string[] | null = null) =>
-    as<LineTranslation>(App.TranslateLyrics(trackId, target, providers)),
+  translateLyrics: (
+    trackId: string,
+    target: TranslationTarget = DEFAULT_TRANSLATION_TARGET,
+    providers: TranslationProvider[] = DEFAULT_TRANSLATION_PROVIDERS,
+  ) => as<TranslationDTO>(App.TranslateLyrics(trackId, target, providers)),
+  autoplayTracks: (trackId: string, limit = 15): Promise<Track[]> =>
+    Promise.resolve(App.AutoplayTracks(trackId, limit)).then((tracks) => (tracks ?? []) as Track[]),
 
   history: (limit = 30) => as<HistoryEntry[]>(App.History(limit)),
 
   settings: () => as<Settings>(App.Settings()),
-  saveSettings: (input: SettingsInput) => as<Settings>(App.SaveSettings(input)),
+  saveSettings: (input: SettingsInput) =>
+    as<Settings>(App.SaveSettings(input as unknown as Parameters<typeof App.SaveSettings>[0])),
   exportSettings: () => as<string>(App.ExportSettings()),
   importSettings: (raw: string) => as<Settings>(App.ImportSettings(raw)),
   testLLM: () => as<TestOutcome>(App.TestLLM()),
