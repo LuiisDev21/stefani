@@ -39,6 +39,7 @@ export type {
     StoredCountsDTO,
     TestOutcome,
     TrackDTO,
+    TranslationDTO,
     WindowStateInput,
     WordTimingDTO
 } from "./models.js";

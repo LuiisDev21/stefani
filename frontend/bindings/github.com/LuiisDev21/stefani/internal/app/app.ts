@@ -433,6 +433,16 @@ export function TrackOffset(trackID: string): $CancellablePromise<number> {
 }
 
 /**
+ * TranslateLyrics translates the stored lyric lines of a track with no AI
+ * provider: the cached rows first, then Unison and Google's keyless endpoint
+ * for whatever is missing. Only a complete answer is written to
+ * line_translations, so a partial one is retried on the next open.
+ */
+export function TranslateLyrics(trackID: string): $CancellablePromise<$models.TranslationDTO> {
+    return $Call.ByID(238257636, trackID);
+}
+
+/**
  * UpdatePlaylist renames or re-describes a playlist.
  */
 export function UpdatePlaylist(id: string, name: string, description: string): $CancellablePromise<void> {

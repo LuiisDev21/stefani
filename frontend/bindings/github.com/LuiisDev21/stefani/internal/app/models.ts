@@ -412,6 +412,18 @@ export interface TrackDTO {
 }
 
 /**
+ * TranslationDTO is the machine translation of a track's lyric lines, keyed
+ * by line id. It needs no AI provider.
+ */
+export interface TranslationDTO {
+    "trackId": string;
+    "target": string;
+    "lines": { [_ in string]?: string } | null;
+    "source": string;
+    "notice": string;
+}
+
+/**
  * WindowStateInput is the geometry to persist.
  */
 export interface WindowStateInput {
