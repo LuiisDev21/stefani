@@ -37,6 +37,9 @@ tasks:
     internal: true
     deps:
       - task: common:go:mod:tidy
+      - task: common:stamp:version
+        vars:
+          VERSION: '{{.VERSION}}'
       - task: common:build:frontend
         vars:
           BUILD_FLAGS:

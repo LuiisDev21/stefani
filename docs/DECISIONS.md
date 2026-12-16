@@ -569,3 +569,25 @@ redimensionar.
 **Consecuencia**: cambio de estrofa y consumo de palabra suaves, sin ámbar y con
 contraste garantizado sobre carátulas claras; menos lecturas de layout y menos
 fragmentos por cuadro en el fondo.
+
+## ADR-036: una sola versión de release para todos los artefactos
+
+**Contexto**: el release `v0.1.60` publicó Linux y macOS con `0.1.0` interno, el
+instalador NSIS con `0.1.0`, el `.exe` con `1.0.2.0` y un MSIX `1.0.2.0` que la
+Store rechazaba por repetir la versión ya publicada. Cada canal tenía su propia
+fuente (`info.json`, `store.json`, `config.yml`, defaults del Taskfile), así que
+los números se desincronizaban.
+
+**Decisión**: la versión del release es la única fuente. El workflow usa
+`VERSION: v1.0.<run_number>` (arranca en `v1.0.61`, por encima de
+`1.0.2.0` ya en la Store y sube en cada release) y `cmd/stampversion` la escribe
+en `build/config.yml`, `build/windows/info.json`, `Info.plist`, `nfpm.yaml`, el
+NSIS y `frontend/package.json`; los tres Taskfiles nativos la inyectan además en
+`brand.Version` vía `-ldflags`. El MSIX usa `X.Y.Z.0`, el cuarto dígito que
+Windows exige, y `scripts/build-msix-store.ps1` recibe `-Version`; `store.json`
+solo guarda identidad. El script verifica que el manifiesto y `stefani.exe`
+dentro del paquete anuncian el mismo número.
+
+**Consecuencia**: un solo número (`v1.0.N` / `1.0.N.0` en MSIX y recursos Win32)
+para About, binarios, instalador, paquetes y MSIX; ningún archivo editado a mano
+en cada envío.

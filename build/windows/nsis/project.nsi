@@ -33,6 +33,7 @@ Unicode true
 ####
 ## Include the wails tools
 ####
+!define INFO_PRODUCTVERSION "1.0.61"
 !include "wails_tools.nsh"
 
 # The version information for this two must consist of 4 parts

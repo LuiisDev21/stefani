@@ -5,6 +5,7 @@
 | Capa | Comando | Resultado |
 |---|---|---|
 | Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **255 pruebas pasan, 12 paquetes** (248 de nivel superior + 7 subtests; 4 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
 | Go (raiz) | `go test . -count=1` | **1 prueba, main package** (flags del login) |
 | Go estatico | `go vet ./...` | sin hallazgos |
 | Frontend unitario | `pnpm test` (Vitest + Testing Library) | **199 pruebas, 25 archivos, todas pasan** |
@@ -17,6 +18,10 @@
 
 ### Go
 
+- **stampversion**: normaliza el tag del release (`v1.0.61` → `1.0.61` y
+  `1.0.61.0`), escribe `config.yml`, `info.json`, `Info.plist`, `nfpm.yaml`,
+  `project.nsi` y `package.json`, deja intactos los archivos ajenos y es
+  idempotente; `dev` no cambia metadatos.
 - **storage**: migraciones aplicadas una sola vez, claves foraneas activas, esquema
   `user_version` = 5, upsert
   de pistas, orden y reubicacion de playlists, borrado en cascada, acumulacion de

@@ -194,6 +194,12 @@ tasks:
     cmds:
       - wails3 generate bindings -f '{{.BUILD_FLAGS}}' -clean=true{{if eq .OBFUSCATED "true"}} -obfuscated{{end}} -ts -i
 
+  stamp:version:
+    summary: Writes VERSION into config.yml, Windows/Linux/macOS metadata, NSIS and MSIX
+    internal: true
+    cmds:
+      - go run ./cmd/stampversion -version "{{.VERSION}}"
+
   generate:icons:
     summary: Generates Windows `.ico` and Mac `.icns` from an image; on macOS, `-iconcomposerinput appicon.icon -macassetdir darwin` also produces `Assets.car` from a `.icon` file (skipped on other platforms).
     run: once

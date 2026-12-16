@@ -52,17 +52,20 @@ falle con `0x80080204`.
 
 ## 3. Construir el paquete
 ```powershell
-# 1. rellenar build\windows\msix\store.json con los tres valores del panel
-# 2. compilar, empaquetar y validar
+# 1. store.json solo guarda la identidad; la versión sale del release
+# 2. compilar, empaquetar y validar (VERSION es la del tag del release)
+$env:VERSION = "v1.0.61"
 powershell -NoProfile -File scripts\build-msix-store.ps1
 ```
 
 El script lee `store.json`, escribe `build\windows\msix\AppxManifest.xml`,
-compila con la versión de ese archivo, empaqueta con `wails3 tool msix`, añade
-`yt-dlp.exe` al paquete, lo vuelve a cerrar, firma y abre el resultado para
-comprobar que lleva `stefani.exe`, `yt-dlp.exe` y la identidad correcta.
-Sale `bin\STEFANI-<versión>-amd64.msix` (unos 30 MB: 20.5 del ejecutable y 22.5
-de `yt-dlp.exe`, comprimidos).
+sella la misma versión del release en `build/config.yml`, `info.json`,
+`Info.plist`, `nfpm.yaml` y el NSIS con `cmd/stampversion`, compila, empaqueta
+con `wails3 tool msix`, añade `yt-dlp.exe` al paquete, lo vuelve a cerrar, firma
+y abre el resultado para comprobar que lleva `stefani.exe`, `yt-dlp.exe`, la
+identidad correcta y el número de versión declarado. Sale
+`bin\STEFANI-<versión>.0-amd64.msix` (unos 30 MB: 20.5 del ejecutable y 22.5 de
+`yt-dlp.exe`, comprimidos); para `v1.0.61` es `STEFANI-1.0.61.0-amd64.msix`.
 
 **Firma.** Para la Store basta un certificado autofirmado cuyo *subject* sea
 exactamente el `Publisher` del panel: Microsoft re-firma el paquete antes de
@@ -88,7 +91,7 @@ la máquina, y eso pide una consola elevada (una sola vez):
 ```powershell
 # como administrador
 Import-Certificate -FilePath build\windows\store-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
-Add-AppxPackage -Path bin\STEFANI-1.0.2.0-amd64.msix
+Add-AppxPackage -Path bin\STEFANI-1.0.61.0-amd64.msix
 ```
 
 Después, abrir STEFANI desde el menú Inicio y comprobar:
@@ -182,12 +185,16 @@ la publicada.
 
 Cada envío posterior es más corto: el producto, la identidad y la ficha ya existen.
 
-1. **Sube la versión en un solo sitio**: `store.json` → `"version": "1.0.1.0"`. El
-   script propaga ese número al manifest, a `build/config.yml` y a
-   `build/windows/info.json`, y compila con `VERSION=v1.0.1`, así que el
-   ejecutable, el paquete y la pantalla de Ajustes dicen lo mismo.
-2. **Construye**: `powershell -NoProfile -File scripts\build-msix-store.ps1`.
-   Compila, empaqueta, firma y reabre el paquete para comprobar identidad.
+1. **No edites la versión en ningún archivo**: sale del release. El workflow
+   define `VERSION: v1.0.<run_number>` y `cmd/stampversion` la
+   escribe en `build/config.yml`, `build/windows/info.json`, `Info.plist`,
+   `nfpm.yaml`, el NSIS y `ldflags` de las tres plataformas. El MSIX usa esa
+   misma versión con el cuarto componente obligatorio en cero
+   (`v1.0.61` → `1.0.61.0`). Para construir a mano:
+   `$env:VERSION = "v1.0.61"; powershell -NoProfile -File scripts\build-msix-store.ps1`.
+2. **Construye**: el script compila, empaqueta, firma y reabre el paquete para
+   comprobar identidad y que el manifiesto y `stefani.exe` anuncian la misma
+   versión.
 3. **Pruébalo** instalando el MSIX nuevo (mismo `Add-AppxPackage`: actualiza
    sobre la versión anterior y conserva los datos).
 4. **En Partner Center**: producto → **Update** / **New submission**. La ficha se
@@ -199,8 +206,11 @@ Cada envío posterior es más corto: el producto, la identidad y la ficha ya exi
 
 Reglas que no se pueden saltar:
 
-- La versión **solo sube**. `1.0.1.0` después de `1.0.0.0`; nunca una igual ni
-  menor, y el cuarto dígito se queda en `0` salvo revisiones internas.
+- La versión **solo sube**. El esquema `v1.0.<run_number>` del release empieza
+  por encima del `1.0.2.0` que ya estaba publicado en la Store y sube en cada
+  release; el MSIX conserva la misma numeración con el cuarto dígito en `0`
+  (`v1.0.61` → `1.0.61.0`) porque Windows lo exige. Nunca se publica dos veces
+  la misma versión.
 - Un envío que llegó a certificación **no se reenvía**: se corrige y se sube una
   versión nueva.
 - Los dos canales son independientes. Quien instaló desde la Store se actualiza
@@ -210,9 +220,10 @@ Reglas que no se pueden saltar:
   versión.
 
 El job `msix` de `.github/workflows/release.yml` construye y firma el mismo
-paquete en cada release y lo publica como `STEFANI-*.msix`, junto a
-`SHA256SUMS.txt` y los binarios de Windows, Linux y macOS. El instalador NSIS y
-el portable se firman con ese mismo certificado.
+paquete en cada release con `-Version $env:VERSION` y lo publica como
+`STEFANI-<versión>.0-amd64.msix`, junto a `SHA256SUMS.txt` y los binarios de
+Windows, Linux y macOS. El instalador NSIS y el portable se firman con ese mismo
+certificado.
 
 ## 10. Orden recomendado
 

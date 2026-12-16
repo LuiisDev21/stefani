@@ -15,6 +15,7 @@ param(
     [string]$CertPath = "build\windows\store-test.pfx",
     [string]$CertPassword = "stefani-store",
     [string]$Arch = "amd64",
+    [string]$Version = $env:VERSION,
     [switch]$SkipBuild
 )
 
@@ -29,48 +30,41 @@ if (-not $config.identityName -or -not $config.publisher) {
 if ($config.publisher -notmatch "^CN=") {
     throw "publisher debe empezar por 'CN=' (el valor del panel ya lo trae; no lo recortes)."
 }
-if ($config.version -notmatch "^\d+\.\d+\.\d+\.\d+$") {
-    throw "version debe tener cuatro partes para MSIX, por ejemplo 1.0.0.0."
+$Version = "$Version".Trim()
+if (-not $Version) {
+    throw "Falta la versión del release: pasa -Version vX.Y.Z o define VERSION en el entorno."
 }
+$semver = $Version -replace "^v", ""
+if ($semver -notmatch "^\d+\.\d+\.\d+$") {
+    throw "Version debe ser la del release (vX.Y.Z), por ejemplo v1.0.61."
+}
+$packageVersion = "$semver.0"
 
 $manifest = Get-Content "build\windows\msix\app_manifest.template.xml" -Raw
 $manifest = $manifest.Replace("@IDENTITY_NAME@", $config.identityName)
 $manifest = $manifest.Replace("@PUBLISHER@", $config.publisher)
-$manifest = $manifest.Replace("@VERSION@", $config.version)
+$manifest = $manifest.Replace("@VERSION@", $packageVersion)
 $manifest = $manifest.Replace("@DISPLAY_NAME@", $config.displayName)
 $manifest = $manifest.Replace("@PUBLISHER_DISPLAY_NAME@", $config.publisherDisplayName)
 $manifest = $manifest.Replace("@DESCRIPTION@", $config.description)
 Set-Content "build\windows\msix\AppxManifest.xml" -Value $manifest -Encoding UTF8
-Write-Host "Manifest para $($config.identityName) $($config.version)"
+Write-Host "Manifest para $($config.identityName) $packageVersion"
 
-# La versión vive en cuatro sitios y tienen que coincidir: el manifest, la UI
-# (brand.Version, vía -ldflags), build/config.yml (Info del proyecto) y
-# build/windows/info.json (VersionInfo del .exe). Se derivan de store.json para
-# que un envío no lleve un ejecutable que se anuncia con otro número.
-$semver = $config.version -replace "\.(\d+)$", ""
-$cfg = Get-Content "build\config.yml" -Raw
-$cfg = [regex]::Replace($cfg, '(?m)^(\s+version:\s*)"[^"]+"', "`${1}`"$semver`"")
-Set-Content "build\config.yml" -Value $cfg -Encoding UTF8 -NoNewline
-
-$infoPath = "build\windows\info.json"
-$info = Get-Content $infoPath -Raw | ConvertFrom-Json
-$info.fixed.file_version = $config.version
-$info.fixed.product_version = $config.version
-$info.info.'0409'.FileVersion = $config.version
-$info.info.'0409'.ProductVersion = $config.version
-$infoJson = $info | ConvertTo-Json -Depth 6
-# Sin BOM: generate:syso lee este archivo y un BOM al inicio lo rompe.
-[System.IO.File]::WriteAllText((Resolve-Path $infoPath), $infoJson, (New-Object System.Text.UTF8Encoding($false)))
-Write-Host "Versión $($config.version) sincronizada en config.yml e info.json"
+# El número del release es la única fuente: cmd/stampversion lo escribe en
+# config.yml (Info), info.json (VersionInfo del .exe), Info.plist y NSIS. Así el
+# ejecutable, el instalador y el paquete no pueden anunciar números distintos.
+Write-Host "Versión $Version (MSIX $packageVersion)"
+& go run ./cmd/stampversion -version $Version
+if ($LASTEXITCODE -ne 0) { throw "stampversion falló." }
 
 if (-not $SkipBuild) {
-    Write-Host "Compilando v$semver"
-    $env:VERSION = "v$semver"
+    Write-Host "Compilando $Version"
+    $env:VERSION = $Version
     wails3 build
     if ($LASTEXITCODE -ne 0) { throw "wails3 build falló." }
 }
 
-$out = "bin\STEFANI-$($config.version)-$Arch.msix"
+$out = "bin\STEFANI-$packageVersion-$Arch.msix"
 
 # El paquete no puede pedirle nada a la máquina: yt-dlp viaja dentro, junto al
 # ejecutable. El zip y el instalador ya lo hacían; esto cierra el hueco que dejaba
@@ -88,7 +82,7 @@ $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\ma
     Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $makeappx) { throw "No se encontró makeappx.exe (Windows SDK)." }
 
-$staged = "bin\STEFANI-$($config.version)-$Arch.staged.msix"
+$staged = "bin\STEFANI-$packageVersion-$Arch.staged.msix"
 $args = @(
     "tool", "msix",
     "--config", "build/config.yml",
@@ -169,9 +163,16 @@ if ($makeappx) {
     & $makeappx.FullName unpack /p $out /d $check /o | Out-Null
     $exe = Join-Path $check "stefani.exe"
     if (-not (Test-Path $exe)) { throw "El paquete no contiene stefani.exe." }
+    $exeVersion = (Get-Item $exe).VersionInfo
+    if ($exeVersion.FileVersion -ne $packageVersion) {
+        throw "stefani.exe dentro del MSIX anuncia $($exeVersion.FileVersion), no $packageVersion."
+    }
     $packed = Get-Content (Join-Path $check "AppxManifest.xml") -Raw
     $m = [regex]::Match($packed, 'Name="([^"]+)"\s+Publisher="([^"]+)"\s+Version="([^"]+)"')
     if (-not $m.Success) { throw "No se pudo leer la identidad del paquete." }
+    if ($m.Groups[3].Value -ne $packageVersion) {
+        throw "El manifest empaquetado anuncia $($m.Groups[3].Value), no $packageVersion."
+    }
     Write-Host "Identity empaquetada: $($m.Value -replace '\s+', ' ')"
     Remove-Item $check -Recurse -Force
 }

@@ -46,6 +46,9 @@ jobs:
       - name: go test (internal packages)
         run: go test ./internal/... -count=1
 
+      - name: go test (build version stamp)
+        run: go test ./cmd/stampversion -count=1
+
       - name: go build (application)
         run: go build -o bin/stefani${{ runner.os == 'Windows' && '.exe' || '' }} .
 

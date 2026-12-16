@@ -28,7 +28,7 @@ jobs:
             name: macos-arm64
     runs-on: ${{ matrix.os }}
     env:
-      VERSION: v0.1.${{ github.run_number }}
+      VERSION: v1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
 
@@ -77,6 +77,10 @@ jobs:
         run: |
           go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Stamp release version
+        shell: bash
+        run: go run ./cmd/stampversion -version "$VERSION"
 
       - name: Build
         run: wails3 build
@@ -184,6 +188,8 @@ jobs:
   msix:
     needs: build
     runs-on: windows-latest
+    env:
+      VERSION: v1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v5
 
@@ -233,7 +239,7 @@ jobs:
         shell: pwsh
         env:
           PFX_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
-        run: ./scripts/build-msix-store.ps1 -CertPath build/windows/msix/store.pfx -CertPassword $env:PFX_PASSWORD
+        run: ./scripts/build-msix-store.ps1 -Version $env:VERSION -CertPath build/windows/msix/store.pfx -CertPassword $env:PFX_PASSWORD
 
       # El .pfx no puede quedarse en el runner para los pasos siguientes.
       - name: Remove the certificate
@@ -273,10 +279,11 @@ jobs:
       - name: Compose release notes
         shell: bash
         env:
-          VERSION: v0.1.${{ github.run_number }}
+          VERSION: v1.0.${{ github.run_number }}
         run: |
           set -euo pipefail
           current="$VERSION"
+          package_version="${VERSION#v}.0"
           previous=$(git tag --sort=-v:refname | grep -vx "$current" | head -n1 || true)
           {
             echo "## STEFANI ${current}"
@@ -296,7 +303,7 @@ jobs:
             echo "### Descargas"
             echo
             echo "- **Windows**: stefani-windows-amd64.zip (portable y instalador NSIS)"
-            echo "- **Microsoft Store**: STEFANI-*.msix"
+            echo "- **Microsoft Store**: STEFANI-${package_version}-amd64.msix"
             echo "- **Linux**: stefani-linux-amd64.tar.gz"
             echo "- **macOS (Apple silicon)**: stefani-macos-arm64.zip"
           } > release-notes.md
@@ -314,7 +321,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         if: steps.head.outputs.stale != 'true'
         with:
-          tag_name: v0.1.${{ github.run_number }}
-          name: STEFANI v0.1.${{ github.run_number }}
+          tag_name: v1.0.${{ github.run_number }}
+          name: STEFANI v1.0.${{ github.run_number }}
           body_path: release-notes.md
           files: artifacts/*

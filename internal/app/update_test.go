@@ -17,6 +17,8 @@ func TestIsNewer(t *testing.T) {
 	}{
 		{"v0.1.10", "v0.1.9", true},
 		{"v0.2.0", "v0.1.99", true},
+		{"v1.0.1", "v0.1.60", true},
+		{"v1.0.10", "v1.0.9", true},
 		{"v0.1.10", "v0.1.10", false},
 		{"v0.1.9", "v0.1.10", false},
 		{"v0.1.10", "dev", false},
