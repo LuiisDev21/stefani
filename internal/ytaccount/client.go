@@ -204,6 +204,9 @@ func (c *Client) call(ctx context.Context, path string, payload map[string]any) 
 	if err != nil {
 		return nil, fmt.Errorf("%w: leer la respuesta: %v", ErrUnavailable, err)
 	}
+	if res.StatusCode == http.StatusUnauthorized {
+		return nil, fmt.Errorf("%w: HTTP 401", ErrRevoked)
+	}
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%w: HTTP %d", ErrUnavailable, res.StatusCode)
 	}

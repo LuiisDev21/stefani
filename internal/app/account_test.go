@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/LuiisDev21/stefani/internal/ytaccount"
@@ -32,5 +33,14 @@ func TestAccountStatusWithoutALoginWindowReadsTheProfile(t *testing.T) {
 	}
 	if got.Connected {
 		t.Fatal("Connected = true without a profile")
+	}
+}
+
+func TestAccountErrorMapsARevokedSession(t *testing.T) {
+	if got := accountErrorDTO(ytaccount.ErrRevoked); !got.Expired || got.Connected {
+		t.Fatalf("dto = %+v", got)
+	}
+	if got := accountErrorDTO(errors.New("otra cosa")); got.Expired || got.Connected {
+		t.Fatalf("dto = %+v", got)
 	}
 }

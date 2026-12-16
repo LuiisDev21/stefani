@@ -3,6 +3,7 @@ package ytaccount
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -157,5 +158,22 @@ func TestCallWorksWithOnlyTheFirstPartySapisid(t *testing.T) {
 	}
 	if !strings.HasPrefix(auth, "SAPISID1PHASH ") || strings.Contains(auth, "other") {
 		t.Fatalf("Authorization = %q", auth)
+	}
+}
+
+func TestCallReportsARevokedSession(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			_, _ = w.Write([]byte(`"INNERTUBE_CLIENT_VERSION":"1.0"`))
+			return
+		}
+		http.Error(w, `{"error":{"status":"UNAUTHENTICATED"}}`, http.StatusUnauthorized)
+	}))
+	t.Cleanup(srv.Close)
+	c := testClientForServer(t, srv, []cookie{
+		{name: "SAPISID", value: "main", host: ".youtube.com", path: "/"},
+	})
+	if _, err := c.call(context.Background(), "browse", map[string]any{}); !errors.Is(err, ErrRevoked) {
+		t.Fatalf("err = %v, want ErrRevoked", err)
 	}
 }

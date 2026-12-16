@@ -35,6 +35,9 @@ func (a *App) AccountStatus() AccountDTO {
 	if errors.Is(err, ytaccount.ErrLocked) {
 		return AccountDTO{Locked: true}
 	}
+	if errors.Is(err, ytaccount.ErrRevoked) {
+		return accountErrorDTO(err)
+	}
 	if err != nil {
 		return AccountDTO{}
 	}
@@ -49,6 +52,14 @@ func (a *App) AccountStatus() AccountDTO {
 		Avatar:    account.Avatar,
 		Playlists: len(lists),
 	}
+}
+
+// accountErrorDTO maps the session errors the UI can explain by itself.
+func accountErrorDTO(err error) AccountDTO {
+	if errors.Is(err, ytaccount.ErrRevoked) {
+		return AccountDTO{Expired: true}
+	}
+	return AccountDTO{}
 }
 
 // ConnectAccount opens the Google login inside the app. It returns as soon as
