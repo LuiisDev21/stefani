@@ -40,8 +40,8 @@ Hay un solo `HTMLAudioElement` (creado de forma perezosa en
 `frontend/src/stores/playerStore.ts`). Un bucle `requestAnimationFrame` publica su
 posicion en un store externo (`frontend/src/player/clock.ts`) y el resto de la UI
 se suscribe por campo (`usePlaybackTime`, `useDuration`, `useIsPlaying`). Ningun
-componente mantiene su propio temporizador: la letra, la barra de progreso y el
-bucle A-B derivan todo del mismo valor, lo que elimina la deriva entre paneles.
+componente mantiene su propio temporizador: la letra y la barra de progreso
+derivan todo del mismo valor, lo que elimina la deriva entre paneles.
 
 ## Modelo de datos
 

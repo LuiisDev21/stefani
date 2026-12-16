@@ -55,8 +55,8 @@ export function activeWordIndex(words: WordTiming[], timeMs: number): number {
 
 /**
  * Offset (in ms) between the audio clock and the lyric document. Positive values
- * mean the lyrics should be shown earlier; the seek bar and A-B loop always use
- * raw audio time.
+ * mean the lyrics should be shown earlier; the seek bar always uses raw audio
+ * time.
  */
 export function applyOffset(timeMs: number, offsetMs: number): number {
   return Math.max(0, timeMs + offsetMs);

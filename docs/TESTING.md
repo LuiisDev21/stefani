@@ -64,7 +64,7 @@
 ### Frontend
 
 - **timeline**: linea activa (incluido el caso "antes del primer verso"), progreso
-  por palabra, palabra activa, limites A-B, offset, soporte de karaoke.
+  por palabra, palabra activa, offset, soporte de karaoke.
 - **format**: tiempos, duracion de estudio, fechas relativas, clamp.
 - **LyricLine**: cada palabra se renderiza una sola vez (sin duplicar el texto del
   karaoke), IPA/aproximacion/traduccion solo en el verso activo, toggles, click y
