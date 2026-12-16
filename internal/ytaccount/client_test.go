@@ -3,6 +3,7 @@ package ytaccount
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -95,5 +96,84 @@ func TestPlaylistsReadsTheGrid(t *testing.T) {
 	}
 	if list[0].ID != "PLabc" || list[0].Title != "Favoritas" || list[0].Subtitle != "12 canciones" || list[0].Cover != "https://img/1" {
 		t.Fatalf("unexpected first playlist: %+v", list[0])
+	}
+}
+
+func testClientForServer(t *testing.T, srv *httptest.Server, jar []cookie) *Client {
+	t.Helper()
+	c := New("unused")
+	c.origin = srv.URL
+	c.webURL = srv.URL + "/"
+	c.cookies = func() ([]cookie, error) { return jar, nil }
+	return c
+}
+
+// authServer serves the client version at the root and captures the
+// Authorization header of the InnerTube call under test.
+func authServer(t *testing.T, auth *string) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			_, _ = w.Write([]byte(`"INNERTUBE_CLIENT_VERSION":"1.0"`))
+			return
+		}
+		*auth = r.Header.Get("Authorization")
+		_, _ = w.Write([]byte(`{"responseContext":{}}`))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestCallSendsEverySapisidHashItHas(t *testing.T) {
+	var auth string
+	srv := authServer(t, &auth)
+	c := testClientForServer(t, srv, []cookie{
+		{name: "SAPISID", value: "main", host: ".youtube.com", path: "/"},
+		{name: "__Secure-1PAPISID", value: "one", host: ".youtube.com", path: "/"},
+		{name: "__Secure-3PAPISID", value: "three", host: ".youtube.com", path: "/"},
+	})
+	if _, err := c.call(context.Background(), "browse", map[string]any{}); err != nil {
+		t.Fatalf("call: %v", err)
+	}
+	parts := strings.Split(auth, " ")
+	if len(parts) != 6 {
+		t.Fatalf("Authorization = %q, want three scheme+hash pairs", auth)
+	}
+	for i, scheme := range []string{"SAPISIDHASH", "SAPISID1PHASH", "SAPISID3PHASH"} {
+		if parts[2*i] != scheme {
+			t.Fatalf("pair %d = %q, want %q (header %q)", i, parts[2*i], scheme, auth)
+		}
+	}
+}
+
+func TestCallWorksWithOnlyTheFirstPartySapisid(t *testing.T) {
+	var auth string
+	srv := authServer(t, &auth)
+	c := testClientForServer(t, srv, []cookie{
+		{name: "SAPISID", value: "other", host: ".google.com", path: "/"},
+		{name: "__Secure-1PAPISID", value: "one", host: ".youtube.com", path: "/"},
+	})
+	if _, err := c.call(context.Background(), "browse", map[string]any{}); err != nil {
+		t.Fatalf("call: %v", err)
+	}
+	if !strings.HasPrefix(auth, "SAPISID1PHASH ") || strings.Contains(auth, "other") {
+		t.Fatalf("Authorization = %q", auth)
+	}
+}
+
+func TestCallReportsARevokedSession(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			_, _ = w.Write([]byte(`"INNERTUBE_CLIENT_VERSION":"1.0"`))
+			return
+		}
+		http.Error(w, `{"error":{"status":"UNAUTHENTICATED"}}`, http.StatusUnauthorized)
+	}))
+	t.Cleanup(srv.Close)
+	c := testClientForServer(t, srv, []cookie{
+		{name: "SAPISID", value: "main", host: ".youtube.com", path: "/"},
+	})
+	if _, err := c.call(context.Background(), "browse", map[string]any{}); !errors.Is(err, ErrRevoked) {
+		t.Fatalf("err = %v, want ErrRevoked", err)
 	}
 }

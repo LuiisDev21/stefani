@@ -248,6 +248,7 @@ type AccountDTO struct {
 	Avatar    string `json:"avatar"`
 	Playlists int    `json:"playlists"`
 	Locked    bool   `json:"locked"`
+	Expired   bool   `json:"expired"`
 }
 
 // AccountPlaylistDTO is one playlist of the signed-in library.

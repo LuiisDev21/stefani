@@ -148,20 +148,14 @@ func (c *Client) call(ctx context.Context, path string, payload map[string]any) 
 	if err != nil {
 		return nil, err
 	}
-	sapisid := findOn(jar, "SAPISID", "youtube.com")
-	if sapisid == "" {
-		sapisid = findOn(jar, "__Secure-3PAPISID", "youtube.com")
-	}
-	if sapisid == "" {
+	auth, ok := authHeader(jar, c.origin, time.Now())
+	if !ok {
 		return nil, ErrNotSignedIn
 	}
 	version, err := c.clientVersion(ctx)
 	if err != nil {
 		return nil, err
 	}
-
-	ts := time.Now().Unix()
-	sum := sha1.Sum([]byte(fmt.Sprintf("%d %s %s", ts, sapisid, c.origin)))
 
 	body, err := json.Marshal(map[string]any{
 		"context": map[string]any{
@@ -199,7 +193,7 @@ func (c *Client) call(ctx context.Context, path string, payload map[string]any) 
 	req.Header.Set("X-Goog-AuthUser", "0")
 	req.Header.Set("X-Origin", c.origin)
 	req.Header.Set("Cookie", cookieHeader(jar))
-	req.Header.Set("Authorization", fmt.Sprintf("SAPISIDHASH %d_%x", ts, sum))
+	req.Header.Set("Authorization", auth)
 	req.Header.Set("User-Agent", userAgent)
 	res, err := c.http.Do(req)
 	if err != nil {
@@ -209,6 +203,9 @@ func (c *Client) call(ctx context.Context, path string, payload map[string]any) 
 	raw, err := io.ReadAll(io.LimitReader(res.Body, 16<<20))
 	if err != nil {
 		return nil, fmt.Errorf("%w: leer la respuesta: %v", ErrUnavailable, err)
+	}
+	if res.StatusCode == http.StatusUnauthorized {
+		return nil, fmt.Errorf("%w: HTTP 401", ErrRevoked)
 	}
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%w: HTTP %d", ErrUnavailable, res.StatusCode)
@@ -298,6 +295,30 @@ func cookieHeader(jar []cookie) string {
 		}
 	}
 	return strings.Join(parts, "; ")
+}
+
+// authHeader builds the SAPISIDHASH authorization as the YouTube web client
+// sends it: one hash per first-party SAPISID cookie the session carries.
+func authHeader(jar []cookie, origin string, now time.Time) (string, bool) {
+	ts := now.Unix()
+	schemes := []struct{ scheme, name string }{
+		{"SAPISIDHASH", "SAPISID"},
+		{"SAPISID1PHASH", "__Secure-1PAPISID"},
+		{"SAPISID3PHASH", "__Secure-3PAPISID"},
+	}
+	parts := make([]string, 0, 3)
+	for _, s := range schemes {
+		value := findOn(jar, s.name, "youtube.com")
+		if value == "" {
+			continue
+		}
+		sum := sha1.Sum([]byte(fmt.Sprintf("%d %s %s", ts, value, origin)))
+		parts = append(parts, fmt.Sprintf("%s %d_%x", s.scheme, ts, sum))
+	}
+	if len(parts) == 0 {
+		return "", false
+	}
+	return strings.Join(parts, " "), true
 }
 
 // findOn returns the value of a cookie for a domain, ignoring the leading dot.
