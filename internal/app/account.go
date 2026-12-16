@@ -62,22 +62,25 @@ func accountErrorDTO(err error) AccountDTO {
 	return AccountDTO{}
 }
 
-// ConnectAccount opens the Google login inside the app. It returns as soon as
-// the window is up; FinishAccount is what imports the session.
-func (a *App) ConnectAccount() error {
+// openLoginPage opens one Google page in the login window. The session is
+// imported afterwards by FinishAccount.
+func (a *App) openLoginPage(url string) error {
 	if a.openLogin == nil {
 		return errors.New("el inicio de sesión no está disponible en este entorno")
 	}
-	return a.openLogin(loginURL)
+	return a.openLogin(url)
+}
+
+// ConnectAccount opens the Google login inside the app. It returns as soon as
+// the window is up; FinishAccount is what imports the session.
+func (a *App) ConnectAccount() error {
+	return a.openLoginPage(loginURL)
 }
 
 // SignOutAccount opens Google's logout page in the login window; FinishAccount
 // then sees a profile without a session.
 func (a *App) SignOutAccount() error {
-	if a.openLogin == nil {
-		return errors.New("el inicio de sesión no está disponible en este entorno")
-	}
-	return a.openLogin(logoutURL)
+	return a.openLoginPage(logoutURL)
 }
 
 // FinishAccount closes the login window and waits for the resulting session.
