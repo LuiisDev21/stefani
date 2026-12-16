@@ -442,9 +442,13 @@ func runsJoin(value any) string {
 	return strings.TrimSpace(strings.Join(parts, ""))
 }
 
+const accountPlaylistLimit = 1000
+
 // PlaylistTracks reads a playlist with the signed-in session. Unlike the
 // anonymous catalog, this resolves the private lists of the user's library and
-// keeps the songs YouTube will not serve, flagged as unavailable.
+// keeps the songs YouTube will not serve, flagged as unavailable. InnerTube
+// returns only the first ~100 rows per browse response, so this follows the
+// continuation tokens until the playlist ends or the safety cap is reached.
 func (c *Client) PlaylistTracks(ctx context.Context, playlistID string) ([]domain.Track, error) {
 	id := strings.TrimPrefix(strings.TrimSpace(playlistID), "VL")
 	if id == "" {
@@ -459,25 +463,78 @@ func (c *Client) PlaylistTracks(ctx context.Context, playlistID string) ([]domai
 	if err != nil {
 		return nil, err
 	}
-	rows := collectPlaylistRows(res)
-	out := make([]domain.Track, 0, len(rows))
-	seen := make(map[string]bool, len(rows))
-	for _, row := range rows {
+	out := make([]domain.Track, 0, 100)
+	out = appendPlaylistRows(out, res)
+	seenTokens := map[string]bool{}
+	for token := nextPlaylistToken(res); token != "" && len(out) < accountPlaylistLimit; token = nextPlaylistToken(res) {
+		if seenTokens[token] {
+			break
+		}
+		seenTokens[token] = true
+		res, err = c.call(ctx, "browse", map[string]any{"continuation": token})
+		if err != nil {
+			// Do not silently return only the first page: the caller would
+			// import ~100 tracks and the user would think the rest vanished.
+			return nil, fmt.Errorf("playlist continuation: %w", err)
+		}
+		out = appendPlaylistRows(out, res)
+	}
+	return out, nil
+}
+
+func appendPlaylistRows(out []domain.Track, res map[string]any) []domain.Track {
+	for _, row := range collectPlaylistRows(res) {
+		if len(out) >= accountPlaylistLimit {
+			break
+		}
 		track, ok := playlistTrack(row)
 		if !ok {
 			continue
 		}
-		key := track.ProviderID
-		if key == "" {
-			key = "na:" + track.Title + "|" + track.Artist
-		}
-		if seen[key] {
-			continue
-		}
-		seen[key] = true
+		// A playlist is a sequence: the same song can legitimately appear
+		// twice, and dropping duplicates would make the imported list shorter
+		// than the one YouTube Music shows. SaveTrack dedupes the track row
+		// itself; AddToPlaylist keeps every position.
 		out = append(out, track)
 	}
-	return out, nil
+	return out
+}
+
+// nextPlaylistToken finds the continuation token of the next page. InnerTube
+// has used continuationCommand in recent browse responses and
+// nextContinuationData in older ones; walk the tree so either shape works.
+func nextPlaylistToken(node any) string {
+	var token string
+	var walk func(any)
+	walk = func(n any) {
+		if token != "" {
+			return
+		}
+		switch v := n.(type) {
+		case map[string]any:
+			if command, ok := v["continuationCommand"].(map[string]any); ok {
+				if value, ok := command["token"].(string); ok && value != "" {
+					token = value
+					return
+				}
+			}
+			if next, ok := v["nextContinuationData"].(map[string]any); ok {
+				if value, ok := next["continuation"].(string); ok && value != "" {
+					token = value
+					return
+				}
+			}
+			for _, child := range v {
+				walk(child)
+			}
+		case []any:
+			for _, child := range v {
+				walk(child)
+			}
+		}
+	}
+	walk(node)
+	return token
 }
 
 // collectPlaylistRows walks the response tree instead of binding the exact

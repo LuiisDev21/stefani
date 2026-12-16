@@ -5,6 +5,7 @@ import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { Cover } from "../ui/Cover";
 import { Switch } from "../ui/Switch";
+import { SidePanel } from "./SidePanel";
 
 /**
  * The right panel showing what plays next. Rows jump straight to a song, and
@@ -21,7 +22,7 @@ export function QueuePanel() {
   const upcoming = queue.slice(index + 1);
 
   return (
-    <aside className="flex h-full w-[340px] shrink-0 flex-col border-l border-line" aria-label="Cola">
+    <SidePanel label="Cola" resizeLabel="Cambiar el ancho del panel de la cola">
       <header className="flex items-center justify-between px-6 pt-5 pb-2">
         <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Cola</p>
         <button
@@ -89,6 +90,6 @@ export function QueuePanel() {
           <p className="mt-2 text-[12.5px] text-faint">Reproduce una canción para ver la cola.</p>
         )}
       </div>
-    </aside>
+    </SidePanel>
   );
 }

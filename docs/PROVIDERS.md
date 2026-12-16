@@ -158,6 +158,16 @@ presentes; funciona también si solo está la variante de primera parte. Un HTTP
 de InnerTube se reporta como `ErrRevoked`, que se convierte en `AccountDTO.Expired`
 y en el aviso «La sesión caducó» de Ajustes.
 
+La importación de una lista de la cuenta usa `ytaccount.Client.PlaylistTracks`:
+hace `browse` con `VL<id>` y sigue cada `continuationCommand.token` (o
+`nextContinuationData.continuation`) con `{"continuation": token}` hasta agotar la
+lista (tope de seguridad 1000). El primer `browse` solo devuelve ~100 filas; si
+no se sigue la continuación, la lista importada se queda en 100 aunque la cuenta
+muestre 373. Se conservan las posiciones duplicadas: una lista es una secuencia,
+`SaveTrack` reutiliza la fila de la canción y `AddToPlaylist` guarda cada
+posición. El camino anónimo (`internal/music/playlist_pages.go`) mantiene su
+propia paginación para enlaces públicos.
+
 ## Traducción automática de letras (sin IA)
 
 `internal/translator.Client` traduce las líneas de una letra sin clave ni

@@ -658,3 +658,40 @@ pistas ya cacheadas y regenera el resumen una vez.
 **Consecuencia**: la pista de Radiohead muestra su foto, cuatro fotos de gira en
 la galería y datos de significado en español; la fuente y la licencia de cada
 foto quedan enlazadas y verificadas contra las APIs reales.
+
+## ADR-041: importación de listas de la cuenta con todas sus páginas
+
+**Contexto**: la importación desde Listas > De tu cuenta se quedaba en unas 100
+pistas aunque YouTube Music mostrara 195 o 373. `music.browsePages` ya seguía
+continuaciones para el catálogo anónimo, pero `ytaccount.Client.PlaylistTracks`
+(llamado primero cuando hay sesión) hacía un solo `browse` y devolvía solo la
+primera página.
+
+**Decisión**: `PlaylistTracks` sigue cada `continuationCommand.token` (o
+`nextContinuationData.continuation`) con `{"continuation": token}` en el mismo
+endpoint autenticado, deduplica tokens para no ciclar y limita a 1000 pistas. No
+deduplica canciones dentro de la lista: una playlist es una secuencia y YouTube
+puede repetir una canción; `SaveTrack` reutiliza la pista y `AddToPlaylist`
+guarda cada posición. Un fallo en una continuación devuelve error en vez de
+importar silenciosamente solo la primera página.
+
+**Consecuencia**: verificado en vivo contra la cuenta: «Luis» importa 195/195 y
+«Library Songs» 373/373 posiciones (355 canciones únicas + 18 repetidas).
+
+## ADR-042: panel lateral único y redimensionable para letras, About y cola
+
+**Contexto**: solo el panel de letras (`StudyPanel`) tenía borde arrastrable y
+ancho persistido; About y Cola tenían anchos fijos (400 y 340 px) y repetían su
+propio `<aside>`, así que cambiar de pestaña movía el layout.
+
+**Decisión**: `SidePanel` (`components/layout/SidePanel.tsx`) concentra el
+`<aside>`, el separador accesible (`role="separator"`, flechas, Inicio y doble
+clic), los límites 320–1100 px y la persistencia en `stefani.lyrics.width`. Los
+tres paneles lo usan como hijo directo de `.app-side-panel` (los efectos de
+ventana siguen aplicando a `> aside`) y conservan solo su contenido y cabecera.
+El ancho es compartido: estirar cualquiera deja el mismo ancho para los otros
+dos al cambiar de pestaña.
+
+**Consecuencia**: se eliminó la lógica de arrastre duplicada de `StudyPanel` y
+los anchos fijos de About/Cola; tests de `SidePanel` y `QueuePanel` cubren
+persistencia, reutilización, reset y límites.

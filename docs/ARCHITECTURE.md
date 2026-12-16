@@ -232,8 +232,10 @@ archivo JSON.
 
 El panel de letras solo muestra el título, el aviso de traducción automática y la
 letra: los botones de recargar, importar `.lrc`, "Generar" con IA, Pronunciación,
-Traducción, Acerca de y Desfase salieron de ahí. Su ancho se arrastra entre 320 y
-1100 px y se guarda en `stefani.lyrics.width`; el sidebar se pliega a 64 px con
+Traducción, Acerca de y Desfase salieron de ahí. Letras, «Acerca de esta canción»
+y Cola comparten el mismo `SidePanel` (`components/layout/SidePanel.tsx`): su
+ancho se arrastra entre 320 y 1100 px, se guarda en `stefani.lyrics.width` y se
+reutiliza al cambiar de pestaña; el sidebar se pliega a 64 px con
 solo iconos y su ancho (180 a 320 px) vive en `stefani.sidebar.width`. Pronunciación,
 traducción, tamaño, brillo, animación y el desfase por canción están en Ajustes >
 Letras (`LyricPrefs`, localStorage `stefani.lyrics`). "Acerca de esta canción" se

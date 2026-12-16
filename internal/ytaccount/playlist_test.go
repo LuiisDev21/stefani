@@ -1,7 +1,11 @@
 package ytaccount
 
 import (
+	"context"
 	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
 	"testing"
 )
 
@@ -88,6 +92,72 @@ func TestPlaylistTracksKeepsUnavailableRows(t *testing.T) {
 	}
 	if second.ExternalURL != "" {
 		t.Errorf("unavailable row must not link out, got %q", second.ExternalURL)
+	}
+}
+
+func playlistRowJSON(videoID, title, subtitle string) string {
+	item := ""
+	if videoID != "" {
+		item = fmt.Sprintf(`"playlistItemData":{"videoId":%q},`, videoID)
+	}
+	return fmt.Sprintf(`{
+		"musicResponsiveListItemRenderer": {
+			%s
+			"flexColumns": [
+				{"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": %q}]}}},
+				{"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": %q}]}}}
+			]
+		}
+	}`, item, title, subtitle)
+}
+
+func TestPlaylistTracksFollowsEveryContinuationPage(t *testing.T) {
+	var calls int
+	client := testClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			_, _ = io.WriteString(w, `"INNERTUBE_CLIENT_VERSION":"1.0"`)
+			return
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		calls++
+		switch {
+		case body["browseId"] == "VLPLthings":
+			_, _ = fmt.Fprintf(w, `{"contents":{"musicPlaylistShelfRenderer":{"contents":[%s,%s],"continuations":[{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"page-2"}}}}]}}}`,
+				playlistRowJSON("vid11111111", "First Song", "Artist A • Album A • 3:00"),
+				playlistRowJSON("", "Private Song", "Artist B • Album B • 4:00"))
+		case body["continuation"] == "page-2":
+			_, _ = fmt.Fprintf(w, `{"continuationContents":{"musicPlaylistShelfContinuation":{"contents":[%s,%s]}}}`,
+				playlistRowJSON("vid33333333", "Third Song", "Artist C • Album C • 2:30"),
+				playlistRowJSON("vid11111111", "First Song", "Artist A • Album A • 3:00"))
+		default:
+			http.Error(w, "unexpected request", http.StatusBadRequest)
+		}
+	}))
+
+	tracks, err := client.PlaylistTracks(context.Background(), "PLthings")
+	if err != nil {
+		t.Fatalf("PlaylistTracks: %v", err)
+	}
+	if calls != 2 {
+		t.Fatalf("browse calls = %d, want 2", calls)
+	}
+	if len(tracks) != 4 {
+		t.Fatalf("tracks = %d, want 4 (duplicates belong to the sequence): %+v", len(tracks), tracks)
+	}
+	if tracks[0].ProviderID != "vid11111111" || tracks[0].Title != "First Song" {
+		t.Fatalf("first = %+v", tracks[0])
+	}
+	if tracks[1].ProviderID != "" || tracks[1].Title != "Private Song" {
+		t.Fatalf("unavailable row = %+v", tracks[1])
+	}
+	if tracks[2].ProviderID != "vid33333333" || tracks[2].Title != "Third Song" || tracks[2].DurationMs != 150000 {
+		t.Fatalf("continuation track = %+v", tracks[2])
+	}
+	if tracks[3].ProviderID != "vid11111111" || tracks[3].Title != "First Song" {
+		t.Fatalf("duplicate position = %+v", tracks[3])
 	}
 }
 

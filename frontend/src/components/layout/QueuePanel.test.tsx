@@ -55,4 +55,11 @@ describe("QueuePanel autoplay toggle", () => {
       autoplay: false,
     });
   });
+
+  it("uses the shared resizable side panel shell", () => {
+    render(<QueuePanel />);
+    expect(
+      screen.getByRole("separator", { name: "Cambiar el ancho del panel de la cola" }),
+    ).toHaveAttribute("aria-valuenow", "400");
+  });
 });

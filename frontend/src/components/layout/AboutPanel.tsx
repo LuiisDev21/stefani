@@ -3,6 +3,7 @@ import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { AboutView } from "../about/AboutView";
 import { IconButton } from "../ui/IconButton";
+import { SidePanel } from "./SidePanel";
 
 /**
  * Right panel with the "About this song" view. It opens from the info button
@@ -13,7 +14,7 @@ export function AboutPanel() {
   const setSidePanel = useApp((state) => state.setSidePanel);
 
   return (
-    <aside className="flex h-full w-[400px] shrink-0 flex-col bg-bg" aria-label="Acerca de esta canción">
+    <SidePanel label="Acerca de esta canción" resizeLabel="Cambiar el ancho del panel de información">
       <div className="px-6 pt-5">
         <div className="flex items-start justify-between gap-2">
           <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Acerca de esta canción</p>
@@ -25,6 +26,6 @@ export function AboutPanel() {
       <div className="mt-4 min-h-0 flex-1 px-6">
         <AboutView track={current} />
       </div>
-    </aside>
+    </SidePanel>
   );
 }
