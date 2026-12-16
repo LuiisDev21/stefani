@@ -39,6 +39,7 @@ const settings: Settings = {
   },
   features: { youtubeMusic: false },
   accent: "en-US",
+  windowEffect: "solid",
   hasKey: false,
   keyStoreAvailable: true,
   configPath: "",
@@ -113,6 +114,7 @@ beforeEach(() => {
   installMemoryStorage();
   resetLyricPrefsForTests();
   document.documentElement.removeAttribute("style");
+  document.documentElement.removeAttribute("data-window-effect");
   useThemeStore.setState({ themeId: "stefani", accentMode: "theme", coverAccent: null });
   user = userEvent.setup();
 });
@@ -254,6 +256,28 @@ describe("SettingsView", () => {
     await user.click(screen.getByRole("button", { name: "De la portada" }));
     expect(screen.getByRole("button", { name: "De la portada" })).toHaveAttribute("aria-pressed", "true");
     expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBe("cover");
+  });
+
+  it("previews and persists the window effect from Apariencia", async () => {
+    const state = makeState();
+    useApp.mockImplementation((selector: (value: typeof state) => unknown) => selector(state));
+    usePlayer.mockImplementation((selector: (value: { current: null }) => unknown) => selector({ current: null }));
+    render(<SettingsView />);
+
+    await user.click(screen.getByRole("button", { name: "Apariencia" }));
+    expect(screen.getByRole("button", { name: "Sólida" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Mica" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Acrílico" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Transparente" })).toBeInTheDocument();
+    expect(screen.getByText(/al reiniciar/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Mica" }));
+    expect(screen.getByRole("button", { name: "Mica" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.documentElement.getAttribute("data-window-effect")).toBe("mica");
+
+    await user.click(screen.getByRole("button", { name: "Guardar cambios" }));
+    await waitFor(() => expect(state.saveSettings).toHaveBeenCalledTimes(1));
+    expect(state.saveSettings.mock.calls[0][0]).toMatchObject({ windowEffect: "mica" });
   });
 
   it("exports settings as a JSON download", async () => {

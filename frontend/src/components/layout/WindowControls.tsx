@@ -4,7 +4,9 @@ import { useApp } from "../../stores/appStore";
 
 /**
  * Minimise, maximise and close for the frameless window. Only rendered inside
- * the desktop app; the browser build keeps the system chrome.
+ * the desktop app; the browser build keeps the system chrome. The three
+ * buttons share the title bar's wine tokens so the gear sits beside them as
+ * one control cluster.
  */
 export function WindowControls() {
   // The server build still gets the Wails runtime, so the runtime alone does
@@ -13,32 +15,35 @@ export function WindowControls() {
   if (!desktop) return null;
   return (
     <div
-      className="ml-1 flex items-center"
+      className="flex items-center"
       style={{ ["--wails-draggable" as string]: "no-drag" }}
     >
       <button
         type="button"
         aria-label="Minimizar"
+        title="Minimizar"
         onClick={() => void api.windowMinimise()}
-        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-surface hover:text-ink"
+        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-titlebar-muted transition-colors hover:bg-titlebar-hover hover:text-titlebar-ink"
       >
-        <Minus className="h-4 w-4" />
+        <Minus className="h-4 w-4" aria-hidden="true" />
       </button>
       <button
         type="button"
         aria-label="Maximizar"
+        title="Maximizar"
         onClick={() => void api.windowToggleMaximise()}
-        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-surface hover:text-ink"
+        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-titlebar-muted transition-colors hover:bg-titlebar-hover hover:text-titlebar-ink"
       >
-        <Square className="h-3 w-3" />
+        <Square className="h-3 w-3" aria-hidden="true" />
       </button>
       <button
         type="button"
         aria-label="Cerrar"
+        title="Cerrar"
         onClick={() => void api.windowClose()}
-        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-[#c42b1c] hover:text-white"
+        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-titlebar-muted transition-colors hover:bg-titlebar-close hover:text-titlebar-on-close"
       >
-        <X className="h-4 w-4" />
+        <X className="h-4 w-4" aria-hidden="true" />
       </button>
     </div>
   );

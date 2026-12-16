@@ -100,7 +100,7 @@ export default function App() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      <div className="flex h-full flex-col bg-bg">
+      <div className="app-shell flex h-full flex-col bg-bg">
         <TopNav onToggleNav={() => setNavOpen((open) => !open)} />
         <div className="flex min-h-0 flex-1">
           <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
@@ -112,7 +112,7 @@ export default function App() {
             {view === "playlists" && <PlaylistsView />}
             {view === "settings" && <SettingsView />}
           </main>
-          <div className="hidden border-l border-line lg:flex">
+          <div className="app-side-panel hidden border-l border-line lg:flex">
             {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
           </div>
         </div>

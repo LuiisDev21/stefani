@@ -16,10 +16,10 @@ interface TopNavProps {
 const MAX_RESULTS = 12;
 
 /**
- * Application chrome: the mark, one global search field and settings. Every
- * other destination lives in the sidebar, so the bar stays a command line
- * rather than a second menu. Results open under the field, so searching never
- * costs a page.
+ * Integrated title bar: thin wine chrome with the mark, global search and the
+ * settings gear next to the window controls. Every other destination lives in
+ * the sidebar, so the bar stays a command line rather than a second menu.
+ * Results open under the field, so searching never costs a page.
  */
 export function TopNav({ onToggleNav }: TopNavProps) {
   const view = useApp((state) => state.view);
@@ -147,26 +147,29 @@ export function TopNav({ onToggleNav }: TopNavProps) {
 
   return (
     <header
-      className="grid h-[52px] shrink-0 grid-cols-[1fr_minmax(0,520px)_1fr] items-center gap-4 border-b border-line bg-bg px-4 sm:px-6"
+      className="app-titlebar grid h-[42px] shrink-0 grid-cols-[1fr_minmax(0,520px)_1fr] items-center gap-3 border-b border-titlebar-line bg-titlebar px-3 text-titlebar-ink sm:px-4"
       style={{ ["--wails-draggable" as string]: "drag" }}
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div
+        className="flex min-w-0 items-center gap-2"
+        style={{ ["--wails-draggable" as string]: "no-drag" }}
+      >
         <button
           type="button"
           onClick={onToggleNav}
           aria-label="Abrir navegación"
-          className="flex h-8 w-8 items-center justify-center rounded-[6px] text-muted transition-colors hover:bg-surface hover:text-ink lg:hidden"
+          className="flex h-7 w-7 items-center justify-center rounded-[6px] text-titlebar-muted transition-colors hover:bg-titlebar-hover hover:text-titlebar-ink lg:hidden"
         >
           <Menu className="h-4 w-4" />
         </button>
         <button
           type="button"
           onClick={() => go("home")}
-          className="flex shrink-0 items-center gap-2 text-ink transition-opacity hover:opacity-80"
+          className="flex shrink-0 items-center gap-2 text-titlebar-ink transition-opacity hover:opacity-80"
           aria-label="STEFANI, ir al inicio"
         >
-          <LogoMark size={21} />
-          <span className="font-display text-[15px] font-semibold tracking-[-0.03em]">STEFANI</span>
+          <LogoMark size={19} />
+          <span className="font-display text-[14px] font-semibold tracking-[-0.03em]">STEFANI</span>
         </button>
       </div>
 
@@ -181,7 +184,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
           className="relative"
         >
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint"
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-titlebar-muted"
             aria-hidden="true"
           />
           <input
@@ -200,13 +203,15 @@ export function TopNav({ onToggleNav }: TopNavProps) {
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
             placeholder="Buscar canciones, artistas o álbumes"
-            className="h-8 w-full rounded-[6px] border border-line bg-elevated pl-9 pr-16 text-[13px] text-ink placeholder:text-faint focus:border-line-strong"
+            className="h-8 w-full rounded-[6px] border border-titlebar-line bg-titlebar-field pl-9 pr-16 text-[13px] text-titlebar-ink placeholder:text-titlebar-muted focus:border-titlebar-muted"
           />
           <span className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center gap-1 sm:flex">
             {searching ? (
-              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-faint" aria-hidden="true" />
+              <LoaderCircle className="h-3.5 w-3.5 animate-spin text-titlebar-muted" aria-hidden="true" />
             ) : (
-              <kbd className="rounded-[3px] border border-line px-1 py-[1px] text-[10px] text-ash">Ctrl K</kbd>
+              <kbd className="rounded-[3px] border border-titlebar-line px-1 py-[1px] text-[10px] text-titlebar-muted">
+                Ctrl K
+              </kbd>
             )}
           </span>
         </form>
@@ -216,7 +221,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
             id="global-search-results"
             role="listbox"
             aria-label="Resultados de búsqueda"
-            className="absolute left-0 right-0 top-[calc(100%+12px)] z-50 max-h-[420px] overflow-y-auto rounded-[12px] border border-line bg-elevated p-1"
+            className="absolute left-0 right-0 top-[calc(100%+10px)] z-50 max-h-[420px] overflow-y-auto rounded-[12px] border border-line bg-elevated p-1"
           >
             {searching && items.length === 0 ? (
               <div className="space-y-1 p-1" aria-busy="true">
@@ -265,27 +270,33 @@ export function TopNav({ onToggleNav }: TopNavProps) {
           <button
             type="button"
             onClick={() => go("settings")}
-            className="flex h-8 items-center gap-2 rounded-[6px] px-2 text-accent transition-colors hover:bg-surface"
+            className="flex h-8 items-center gap-2 rounded-[6px] border border-titlebar-line bg-titlebar-field px-2 text-[12px] text-titlebar-ink transition-colors hover:bg-titlebar-hover"
             title={`Nueva versión: ${appUpdate.latest}`}
             aria-label={`Nueva versión: ${appUpdate.latest}`}
           >
             <Download className="h-4 w-4" />
-            <span className="text-[12px] font-medium">Nueva versión: {appUpdate.latest}</span>
+            <span className="hidden font-medium md:inline">Nueva versión: {appUpdate.latest}</span>
           </button>
         ) : null}
-        <button
-          type="button"
-          onClick={() => go("settings")}
-          aria-label="Ajustes"
-          aria-current={view === "settings" ? "page" : undefined}
-          className={cn(
-            "flex h-8 w-8 items-center justify-center rounded-[6px] transition-colors",
-            view === "settings" ? "bg-card text-ink" : "text-muted hover:bg-surface hover:text-ink",
-          )}
-        >
-          <Settings className="h-4 w-4" />
-        </button>
-        <WindowControls />
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            data-testid="titlebar-settings"
+            onClick={() => go("settings")}
+            title="Ajustes"
+            aria-label="Ajustes"
+            aria-current={view === "settings" ? "page" : undefined}
+            className={cn(
+              "flex h-8 w-[42px] items-center justify-center rounded-[6px] transition-colors",
+              view === "settings"
+                ? "bg-titlebar-hover text-titlebar-ink"
+                : "text-titlebar-muted hover:bg-titlebar-hover hover:text-titlebar-ink",
+            )}
+          >
+            <Settings className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <WindowControls />
+        </div>
       </div>
     </header>
   );

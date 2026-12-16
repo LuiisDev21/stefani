@@ -1,85 +1,277 @@
-# Sistema de diseno
+# Guía de estilo de STEFANI
 
-Derivado de `DESIGN.md` (el sistema de Raycast) y vigente desde el rediseno de
-la version 0.1. Sustituye al sistema claro basado en `apple.design.md`.
+Esta guía es la fuente de verdad del diseño de STEFANI. Describe la identidad,
+los tokens reales de `frontend/src/styles/index.css`, los componentes base, la
+barra de título integrada y los efectos de ventana. El origen externo antiguo
+(la referencia de terceros que vivía en `DESIGN.md`) se retiró y ya no rige
+ninguna decisión.
 
-## Diales
+## 1. Identidad y propósito
 
-- **ENERGIA 2**: superficie oscura unica, cero decoracion, el unico momento
-  cromatico es la linea de letra que suena en el modo inmersivo.
-- **RITMO 2**: el inicio es un dashboard de reproductor (hero, accesos rapidos,
-  estanteria de portadas, listas); las demas vistas son listas densas.
-- **MOVIMIENTO 1**: transiciones de 150 ms en color y opacidad; sin bucles, sin
-  pulsos, sin animaciones de entrada.
+STEFANI es un reproductor de música de escritorio para escuchar con la letra
+sincronizada, la pronunciación y la traducción a la vista. La interfaz es un
+instrumento de lectura: superficie oscura de bajo ruido, jerarquía por escalones
+de color y hairlines de 1 px, una sola acción primaria (píldora blanca con texto
+negro) y un único momento cromático reservado para el verso que suena en el modo
+inmersivo (`--color-amber`).
 
-## Paleta
+La identidad de la ventana es una barra de título propia, delgada (42 px) y de
+color vino oscuro. Es la única zona con color de marca estable; el resto de la
+interfaz obedece al tema activo. El acento puede venir del tema o de la portada,
+pero nunca cambia la estructura, los radios ni la iconografía.
 
-| Token | Valor | Uso |
-|---|---|---|
-| `bg` | `#07080a` | lienzo |
-| `elevated` | `#0d0d0d` | tarjetas y hero |
-| `surface` | `#101111` | filas activas, inputs |
-| `card` | `#121212` | modales, tooltips, portada tipografica |
-| `ink` | `#f4f4f6` | texto principal (18.2:1) |
-| `body` | `#cdcdcd` | texto de lectura (12.6:1) |
-| `muted` | `#a9a9ab` | metadatos (8.5:1) |
-| `faint` | `#909193` | metadatos menores (6.3:1) |
-| `ash` | `#7c7d80` | iconos inactivos (4.9:1) |
-| `line` | `#242728` | hairline de toda tarjeta |
-| `accent` | `#ffffff` | unica accion primaria y enlaces |
-| `on-accent` | `#000000` | texto sobre la accion primaria |
-| `danger` | `#ff6161` | errores |
+Principios:
 
-La escalera de superficies es la que da profundidad: **no hay sombras**. La
-unica excepcion es la portada del modo inmersivo, que conserva
-`--shadow-product` porque esa vista se diseno aparte y su referencia lo pide.
+1. **Silencio visual**: nada decora; cada línea, tarjeta y borde separa o indica
+   estado.
+2. **Un solo primario**: la acción principal es blanca (oscuro) o tinta (papel);
+   el resto son superficies calladas.
+3. **La letra manda**: los paneles de contenido no compiten con el verso activo.
+4. **Tokens primero**: ningún componente escribe colores literales fuera de
+   `index.css`/`theme.ts`; los fallbacks solo se aceptan si están justificados en
+   el mismo archivo que los declara.
+5. **Accesible por defecto**: foco visible, nombres accesibles obligatorios en
+   iconos y contraste AA en texto y controles.
 
-El ambar `#ffc000` no pertenece a este sistema: vive solo en el modo inmersivo,
-donde marca el verso que suena. No se usa en el resto de la interfaz.
+## 2. Tokens
 
-## Tipografia
+Los tokens viven en `@theme` de `frontend/src/styles/index.css` (tema oscuro por
+defecto) y se duplican completos en `THEME_TOKENS` de
+`frontend/src/lib/theme.ts` para el tema `papel`. `applyTheme` escribe todos los
+tokens en `<html>` al cambiar de tema; un componente nunca necesita saber qué
+tema está activo.
 
-Inter variable local, con `font-feature-settings: "calt", "kern", "liga",
-"ss03"`. La escala:
+### 2.1 Superficie y texto
 
-- Titulo de vista: 40 px / 600 / -0.035em.
-- Hero: 36-44 px / 600 / -0.04em.
-- Seccion: 20 px / 500.
-- Cuerpo: 14 px / 400, `body`.
-- Metadatos: 12-13 px / 400, `muted` o `faint`.
-- Etiquetas de accion: 13-14 px / 500.
+| Token | Oscuro (`stefani`) | Claro (`papel`) | Uso |
+|---|---|---|---|
+| `--color-bg` | `#07080a` | `#f5f1e8` | lienzo del shell y paneles |
+| `--color-elevated` | `#0d0d0d` | `#fbf8f1` | tarjetas, hero, barra del reproductor |
+| `--color-surface` | `#101111` | `#f0ebe0` | filas activas, hover de controles |
+| `--color-card` | `#121212` | `#ebe5d8` | modales, tooltips, portada tipográfica |
+| `--color-ink` | `#f4f4f6` | `#1d1b17` | texto principal |
+| `--color-body` | `#cdcdcd` | `#3b3832` | texto de lectura |
+| `--color-muted` | `#a9a9ab` | `#5f5a51` | metadatos |
+| `--color-faint` | `#909193` | `#756e62` | metadatos menores |
+| `--color-ash` | `#7c7d80` | `#8f8779` | iconos inactivos |
+| `--color-line` | `#242728` | `#d8d0c1` | hairline de tarjetas, inputs y divisores |
+| `--color-line-soft` | `rgba(255,255,255,0.07)` | `rgba(29,27,23,0.08)` | divisores interiores |
+| `--color-line-strong` | `rgba(255,255,255,0.16)` | `rgba(29,27,23,0.2)` | bordes en foco/hover y pistas |
+| `--color-accent` | `#ffffff` | `#1d1b17` | única acción primaria, enlace, foco |
+| `--color-accent-focus` | `#e8e8e8` | `#3a362e` | hover de la acción primaria |
+| `--color-on-accent` | `#000000` | `#fbf8f1` | texto sobre el acento |
+| `--color-danger` | `#ff6161` | `#b63a2e` | errores |
+| `--color-amber` | `#ffc000` | `#a96500` | solo verso activo en inmersivo |
 
-Nada de mayusculas con tracking amplio: las etiquetas van en caja normal.
+Cuando el acento es "De la portada", `applyTheme` reemplaza `--color-accent` y
+calcula `--color-on-accent` legible (`inkOn`). El resto de tokens no cambia.
 
-## Forma
+### 2.2 Chrome de ventana (barra de título)
 
-- Radios: 6 px (filas y chips), 8 px (botones e inputs), 10 px (tarjetas,
-  portadas), 16 px (paneles y modales), 9999 px solo para la pildora del
-  reproductor y los avatares.
-- Bordes: 1 px `line` en toda tarjeta, input y separador. No hay bordes de 2 px
+Familia propia del chrome; no se usa en el cuerpo de la app.
+
+| Token | Oscuro (`stefani`) | Claro (`papel`) | Uso |
+|---|---|---|---|
+| `--color-titlebar` | `#2a1216` | `#3b1c22` | fondo de la barra de título (vino) |
+| `--color-titlebar-ink` | `#f5ecec` | `#fbf1f0` | marca, texto y campo de búsqueda |
+| `--color-titlebar-muted` | `#c2a3a8` | `#d6b9bd` | iconos y placeholder |
+| `--color-titlebar-line` | `#4b222a` | `#5c2b34` | hairline inferior y bordes de campos |
+| `--color-titlebar-field` | `rgba(255,255,255,0.08)` | `rgba(255,255,255,0.1)` | fondo del buscador y pill de actualización |
+| `--color-titlebar-hover` | `rgba(255,255,255,0.1)` | `rgba(255,255,255,0.12)` | hover de botones y estado activo del engranaje |
+| `--color-titlebar-close` | `#c42b1c` | `#c42b1c` | hover del botón cerrar |
+| `--color-titlebar-on-close` | `#ffffff` | `#ffffff` | icono sobre el hover de cerrar |
+
+Ambos temas usan vino oscuro con tinta clara: la barra conserva su identidad y
+el contraste se mantiene alto (15.1:1 en oscuro y 13.8:1 en papel para
+`titlebar-ink`; `titlebar-muted` queda en 7.6:1 y 8.4:1).
+
+### 2.3 Efectos de ventana
+
+Solo se aplican cuando `<html data-window-effect="...">` es `mica`, `acrylic` o
+`transparent`; en `solid` no existen reglas activas y el shell es opaco.
+
+| Token | Oscuro (`stefani`) | Claro (`papel`) | Uso |
+|---|---|---|---|
+| `--color-window-shell` | `rgba(7,8,10,0.35)` | `rgba(245,241,232,0.55)` | fondo del shell en mica/acrílico |
+| `--color-window-panel` | `rgba(13,13,13,0.66)` | `rgba(251,248,241,0.78)` | sidebar, playerbar y panel lateral |
+| `--color-window-titlebar` | `rgba(42,18,22,0.78)` | `rgba(59,28,34,0.82)` | barra de título translúcida |
+| `--color-window-border` | `rgba(255,255,255,0.14)` | `rgba(29,27,23,0.18)` | borde sutil de paneles |
+
+### 2.4 Forma, tipografía y espaciado
+
+- **Radios**: `--radius-chip: 9999px` (píldoras y avatar), `8px`
+  (`--radius-control`, botones e inputs), `10px` (tarjetas y portadas), `16px`
+  (`--radius-panel`, paneles y modales), `6px` para filas, chips y controles de
+  ventana. El foco usa `2px` de radio extra en el anillo.
+- **Bordes**: siempre `1px` con `line`, `line-soft` o `line-strong`; nunca 2 px
   ni degradados decorativos.
-- Foco: anillo blanco de 2 px con 2 px de separacion.
+- **Tipografía**: Inter variable local (`/inter-variable.woff2`, licencia OFL,
+  sin CDN) con `font-feature-settings: "calt","kern","liga","ss03"`.
+  - Título de vista (`TopBar`): 40 px / 600 / -0.035em.
+  - Hero: 36–44 px / 600 / -0.04em.
+  - Sección: 20 px / 500.
+  - Cuerpo: 14 px / 400; cuerpo de lectura 15 px / 1.47.
+  - Metadatos: 11.5–13 px / 400 en `muted` o `faint`.
+  - Etiquetas y botones: 13–14 px / 500. Sin mayúsculas con tracking amplio.
+- **Espaciado**: base de 4 px (escala Tailwind: `1`=4, `2`=8, `3`=12, `4`=16,
+  `5`=20, `6`=24, `8`=32). Padding horizontal de vista 32 px (`px-8`), gap de
+  rejillas 12–24 px, altura de control 32 px (`sm`), 36 px (`md`), 40 px (`lg`).
+- **Z-index**: contenido 0–10; divisor de sidebar 10; velo móvil 30; sidebar
+  móvil 40; tooltips, dropdown de búsqueda y modales 50. No se inventan valores
+  fuera de esa escalera.
+- **Sombras**: ninguna en la interfaz. Única excepción: `--shadow-product:
+  3px 5px 30px rgba(0,0,0,0.18)` en la portada del modo inmersivo. La
+  profundidad normal sale del escalón de superficies.
+- **Motion**: transiciones de 120–200 ms en color, opacidad y transformación;
+  entrada del inmersivo 260 ms `cubic-bezier(0.22,0.61,0.36,1)`; karaoke 166 ms;
+  `active:scale-[0.98]` en botones. Sin bucles ni animaciones de entrada.
+  `prefers-reduced-motion: reduce` reduce animaciones y transiciones a 0.001 ms
+  y desactiva scroll suave; los switches de brillo/animación de letra respetan
+  esa preferencia por defecto.
+- **Foco**: `:focus-visible` con anillo de 2 px en `--color-accent` y offset de
+  2 px, radio 6 px.
 
-## Componentes
+## 3. Componentes base
 
-- **Boton primario**: fondo blanco, texto negro, radio 8, alto 36, peso 500. Es
-  la unica accion blanca de la pantalla.
-- **Boton secundario**: transparente con hairline; al pasar, borde mas claro y
-  superficie `surface`.
-- **Nav superior**: 52 px, `bg`, hairline inferior, destino activo sobre `card`.
-- **Hero de inicio**: tarjeta de 16 px con portada de 220, titulo 44, una accion
-  primaria y tres contadores reales (practica, versos, pistas).
-- **Estanteria**: tarjetas de portada cuadradas con radio 10; el boton de play
-  aparece al pasar o al enfocar.
-- **Reproductor**: barra solida `elevated` con hairline superior; sin blur.
-- **Panel de letra**: 400 px, `bg`, hairline izquierdo.
-- **Inmersivo**: sin cambios. Negro `#0b0b0c`, letra blanca, verso activo
-  ambar, portada con la unica sombra del sistema.
+- **Botón primario** (`Button variant="primary"`): `bg-accent`,
+  `text-on-accent`, radio 8 px, alto 32/36/40 px, peso 500. Es la única acción
+  de acento en la pantalla (por ejemplo "Guardar cambios").
+- **Botón secundario / callado** (`subtle`, `ghost`, `danger`): transparente
+  con hairline o sin borde; hover sobre `surface` y `line-strong`; `danger` usa
+  borde y texto `danger`.
+- **Píldoras de opción**: `rounded-full border px-3.5 py-1.5 text-[13px]`; la
+  activa lleva `border-accent bg-accent/6 text-accent` y `aria-pressed="true"`.
+  Se usan en grupos con `role="group"` y `aria-label` (Tema, Acento, Efecto de
+  ventana, presets de proveedor).
+- **Iconos**: `lucide-react` importado como componente React, trazo 1.5–2 px,
+  14–16 px en chrome y 16–18 px en contenido. Nada de CDN, fuentes de iconos ni
+  SVG remotos. Todo botón solo-icono lleva `aria-label` (y `title` cuando
+  aporta ayuda); los decorativos llevan `aria-hidden="true"`.
+- **Controles de ventana** (`WindowControls`): Minimizar, Maximizar y Cerrar,
+  cada uno de 32 × 42 px, radio 6 px, icono 14–16 px, `aria-label` en español.
+  Usan `--color-titlebar-*`: hover neutro `titlebar-hover` y hover de cerrar
+  `titlebar-close` con icono `titlebar-on-close`. Solo se renderizan cuando el
+  backend informa `desktop: true`; el build de navegador conserva el chrome del
+  sistema.
+- **Barra del reproductor**: `footer` sólido con `bg-elevated` y hairline
+  superior; sin blur en modo sólido.
+- **Sidebar**: `aside` con `bg-bg`, hairline derecho, ancho 180–320 px y modo
+  plegado de 64 px solo con iconos.
+- **Panel de letra**: columna con `bg-bg` y hairline izquierdo; ancho
+  arrastrable 320–1100 px.
+- **Inmersivo**: superficie propia negra `#0b0b0c`, letra blanca, verso activo
+  ámbar y la única sombra del sistema.
 
-## Desviaciones conscientes
+## 4. Barra de título integrada
 
-- `ash` se subio de `#6a6b6c` a `#7c7d80` para que los metadatos de 11-12 px
-  cumplan AA (4.9:1). Raycast lo usa mas apagado.
-- El modo inmersivo conserva su paleta y su sombra: es una superficie aparte,
-  pedida por el usuario, y no se toca en este rediseno.
-- La portada sin arte es una funda tipografica, no un album inventado.
+`TopNav` es la barra de título de la ventana sin marco:
+
+- Altura fija de **42 px**, `bg-titlebar`, texto `titlebar-ink`, hairline
+  inferior `titlebar-line`. Rejilla de tres columnas: marca a la izquierda,
+  búsqueda global centrada (`minmax(0, 520px)`), acciones a la derecha.
+- **Arrastre**: el `header` lleva `--wails-draggable: drag`. La marca, el menú
+  móvil, el buscador y el bloque de acciones llevan `--wails-draggable:
+  no-drag`, de modo que ningún botón ni campo mueve la ventana.
+- **Búsqueda**: input de 32 px con fondo `titlebar-field`, borde
+  `titlebar-line`, icono `Search` a la izquierda y `Ctrl K` a la derecha. Los
+  resultados se abren debajo como `listbox` con los tokens del tema (no del
+  chrome) para que se lean igual sobre cualquier superficie.
+- **Acciones a la derecha**: pill de actualización (si existe), y a
+  continuación el **engranaje de Ajustes inmediatamente pegado a los controles
+  de ventana**, sin separador ni hueco visual: comparte altura (32 px), ancho
+  (42 px), radio 6 px y tokens con ellos. El engranaje tiene
+  `data-testid="titlebar-settings"`, `aria-label="Ajustes"`, `title="Ajustes"` y
+  `aria-current="page"` cuando Ajustes está abierto. No hay foto de perfil en
+  la ventana: la cuenta vive en Ajustes > Cuenta.
+- Los controles de ventana son los propios (la ventana es sin marco); no se
+  dibujan dobles controles nativos.
+
+## 5. Efectos de ventana
+
+El efecto se elige en **Ajustes > Apariencia > Efecto de ventana**, se guarda en
+la configuración del backend (`SettingsDTO.windowEffect`) y el backend lo aplica
+**al crear la ventana** (Mica/Acrílico/transparente). Cambiarlo requiere
+reiniciar la aplicación; la interfaz lo avisa y, mientras tanto, refleja la
+elección en `<html data-window-effect="...">` como vista previa.
+
+| Efecto | Valor | Qué hace | Cuándo usarlo |
+|---|---|---|---|
+| Sólida | `solid` | Shell opaco con los tokens `bg`/`elevated`; comportamiento por defecto | Uso diario, máximo contraste, menor consumo; único modo garantizado en cualquier SO |
+| Mica | `mica` | El backend pinta el fondo Mica de Windows; el shell usa `--color-window-shell` (rgba bajo) y paneles `--color-window-panel`, **sin** `backdrop-filter` | Quien quiere ver el tema del escritorio sin renunciar a legibilidad |
+| Acrílico | `acrylic` | Igual que Mica más `backdrop-filter: blur(24–30px) saturate(130–140%)` en shell y paneles | Quien quiere profundidad tipo cristal; cuesta más GPU |
+| Transparente | `transparent` | Ventana transparente; shell sin fondo y paneles semitransparentes con borde `--color-window-border` | Escritorios con fondo propio o widgets; puede reducir el contraste del contenido |
+
+Reglas CSS (en `frontend/src/styles/index.css`, sin capa para vencer a las
+utilidades de Tailwind):
+
+- `mica`/`acrylic`/`transparent` hacen transparente el fondo de `html` y `body`;
+  el resto de tokens no cambia.
+- `mica` no usa blur CSS; deja ver el material del sistema.
+- `acrylic` añade blur y saturación al shell y a los paneles.
+- `transparent` no usa blur y marca los bordes de los paneles con
+  `--color-window-border`.
+- El tema claro (`papel`) usa sus propios tokens de efecto, así que las reglas
+  no asumen fondo oscuro.
+- `solid` no activa ninguna regla: el DOM y los estilos quedan como antes.
+
+## 6. Qué puede personalizar el usuario y qué no
+
+**Sí es personalizable (Ajustes):**
+
+- Tema: `STEFANI` (oscuro) o `Papel` (claro cálido).
+- Acento: del tema o calculado de la portada actual.
+- Efecto de ventana: sólida, mica, acrílico o transparente (se aplica al
+  reiniciar).
+- Preferencias de letras (`stefani.lyrics`): tamaño 90–130 %, brillo,
+  animación, pronunciación y traducción.
+- Preferencias de audio, proveedor de IA y cuenta.
+- Ancho/plegado de paneles (localStorage) y exportación/importación portátil de
+  ajustes.
+
+**No es personalizable:**
+
+- Los tokens estructurales de superficie, tinta, línea, peligro y ámbar.
+- El contraste mínimo AA de texto y controles.
+- La iconografía (Lucide inline, sin CDN ni fuentes de iconos).
+- Los radios, la altura de controles y la escalera de z-index.
+- El chrome de la ventana: altura de la barra de título (42 px), familia vino,
+  posición del engranaje junto a los controles y ausencia de controles nativos
+  duplicados.
+- La tipografía base (Inter local con `ss03`).
+
+## 7. Reglas de extensión
+
+**Añadir un token**
+
+1. Declara el valor por defecto en `@theme` de `frontend/src/styles/index.css`
+   con el prefijo `--color-`, `--radius-`, `--font-` o `--shadow-`.
+2. Añade el mismo nombre con su valor a **ambos** presets de `THEME_TOKENS` en
+   `frontend/src/lib/theme.ts` (`stefani` y `papel`) y a la lista `TOKEN_NAMES`
+   de `theme.test.ts`.
+3. Úsalo por la utilidad de Tailwind (`bg-*`, `text-*`, `border-*`) o con
+   `var(--token)` en CSS. No escribas literales en componentes.
+4. Si el token es de chrome (solo barra de título o ventana), prefíjalo
+   `titlebar-`/`window-` y documéntalo en esta guía.
+
+**Añadir una sección de Ajustes**
+
+1. Añade la entrada a `SETTINGS_SECTIONS` en
+   `frontend/src/features/settings/catalog.ts` con `id`, `title` y `terms`
+   (sinónimos en minúsculas para la búsqueda).
+2. Crea un componente de sección con `SectionTitle` y campos con los tokens del
+   tema; los controles de opción usan el patrón de píldoras con
+   `aria-pressed`.
+3. Persiste en `Settings`/`SettingsInput` (`lib/types.ts`) si es configuración
+   del backend, o en `localStorage` con clave `stefani.*` si es preferencia del
+   equipo (documenta cuál y por qué).
+4. Si requiere reinicio, dilo en la propia sección, como hace Efecto de ventana.
+5. Añade pruebas en `SettingsView.test.tsx` y actualiza los mocks de
+   `Settings`; si tocas tokens o el DOM, actualiza también los tests de
+   `lib/theme.test.ts`.
+
+**Añadir un componente**
+
+- Reutiliza `Button`, `IconButton`, `Switch`, `SectionTitle`, `Cover`, `TopBar`
+  y los tokens existentes antes de crear uno nuevo.
+- Todo control interactivo debe tener nombre accesible y foco visible; los
+  `data-testid` estables se conservan si ya los usa el e2e.

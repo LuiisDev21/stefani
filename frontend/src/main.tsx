@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { applyWindowEffect } from "./lib/theme";
 import { useThemeStore } from "./stores/themeStore";
 import "./styles/index.css";
 
@@ -54,6 +55,8 @@ class Boundary extends React.Component<{ children: React.ReactNode }, { error: s
 
 // Apply the saved theme before the first paint so no frame flashes the default.
 useThemeStore.getState().initTheme();
+// Settings arrive with bootstrap; solid is the safe default until then.
+applyWindowEffect("solid");
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

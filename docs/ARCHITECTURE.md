@@ -199,6 +199,17 @@ documento y `dominantAccent` toma un acento dominante de la portada dibujándola
 un canvas de 16 x 16, con `themeStore` como estado. El modo de acento puede ser
 del tema o de la portada.
 
+La barra de título integrada (`frontend/src/components/layout/TopNav.tsx`, 42 px,
+tokens `titlebar-*`) lleva la marca, la búsqueda global y, a la derecha, el
+engranaje de Ajustes pegado a `WindowControls` (minimizar, maximizar, cerrar).
+El arrastre de ventana usa `--wails-draggable: drag` en la barra y `no-drag` en
+sus controles. Apariencia incluye además el efecto de ventana (`windowEffect`:
+`solid`, `mica`, `acrylic`, `transparent`): se guarda en la configuración, el
+backend lo aplica al crear la ventana y el frontend lo refleja en
+`<html data-window-effect="...">` con `applyWindowEffect` para la vista previa y
+las reglas translúcidas de `styles/index.css`. `docs/DESIGN_SYSTEM.md` es la guía
+de estilo propia vigente.
+
 El backend expone `ExportSettings` e `ImportSettings` en
 `internal/app/settings_export.go`. El documento es
 `{app:"stefani-settings", version:1, llm, features, accent}`; nunca incluye la
