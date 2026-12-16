@@ -7,7 +7,7 @@
 | Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **240 pruebas pasan, 12 paquetes** (233 de nivel superior + 7 subtests; 3 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (raiz) | `go test . -count=1` | **1 prueba, main package** (flags del login) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **142 pruebas, 16 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **143 pruebas, 16 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
 | E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
@@ -108,7 +108,8 @@
   correccion, clampa a +/-3 s, `reset` escribe cero y una lectura fallida no
   rompe el panel.
 - **AboutView**: muestra resumen, bloques con su fuente, chips y bloque de
-  artista; pide primero `aboutSource`, pinta la fuente y reemplaza por el resumen
+  artista; avisa cuando el texto trata del artista o del album porque la
+  cancion no tiene articulo propio; pide primero `aboutSource`, pinta la fuente y reemplaza por el resumen
   cuando llega de `aboutTrack` ("Redactando el resumen con IA…" mientras tanto,
   sin perder el texto si el modelo falla); pide actualizar con `refresh`, cae al
   texto original sin clave, ofrece buscar en Wikipedia si no hay fuentes y

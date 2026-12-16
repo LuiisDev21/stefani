@@ -75,7 +75,11 @@ ultimo paso completo. El esquema actual es `user_version` = 5.
 
 `internal/about` resuelve primero las fuentes y despues, si hay proveedor de IA,
 redacta. La busqueda intenta el articulo de la cancion en espanol y en ingles,
-cae al del album y al del artista si no existe. Un candidato solo cuenta si el
+cae al del album y al del artista si no existe. El `AboutDTO` expone `subject`
+(`song`, `album` o `artist`) con el tipo del articulo primario: el panel lo usa
+para avisar («No hay un articulo sobre esta cancion: este texto trata sobre el
+artista o el album») y el prompt recibe el mismo campo para no atribuir a la
+cancion datos que las fuentes no dan. Un candidato solo cuenta si el
 titulo normalizado coincide y la descripcion o el arranque mencionan al artista,
 asi que una cancion homonima de otro no se acepta. Del articulo aceptado se
 guardan la entradilla y los apartados utiles (composicion, letra, historia,
@@ -217,6 +221,17 @@ lateral `about`. `useMachineTranslations` es la única fuente de traducción
 automática y la comparte el panel de letras con el modo inmersivo. La barra de
 progreso del tema de la app usa `--color-ink` y `--color-line-strong`, de modo que
 el tema claro (papel) también la muestra.
+
+El modo inmersivo tiene letras más grandes (`clamp(24px, 2.7vw, 39px)`), la
+columna de letra desplazada a la derecha y una portada mayor
+(`clamp(240px, 31vw, 560px)`). El reloj de reproducción se publica a 30 fps y
+solo lo consumen los nodos pequeños que lo necesitan: la línea activa, el pie
+del inmersivo (`ImmersiveProgress`), la barra del reproductor (`PlayerProgress`)
+y la sesión de medios del sistema (una vez por segundo). Antes el inmersivo
+entero, portada y lista de letras incluidas, se re-renderizaba en cada frame.
+En Ajustes > Música en línea solo queda el panel de audio: el interruptor de
+YouTube Music desapareció (siempre está activo) y el estado del resolvedor
+(`yt-dlp listo`, botón de actualizar) ya no se muestra al usuario.
 
 ## Contratos del servicio
 

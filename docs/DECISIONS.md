@@ -375,3 +375,27 @@ claro.
 **Consecuencia**: la letra queda como lectura y el resto se configura una vez;
 el bug de traducción en inmersivo desaparece; el tema papel muestra una barra de
 progreso legible. El binding `ImportLyrics` del backend queda sin uso en la UI.
+
+## ADR-027: «Acerca de» honesto cuando no hay articulo de la cancion, inmersivo fluido y Ajustes de musica sin resolvedor
+
+**Contexto**: muchas canciones no tienen articulo propio en Wikipedia, asi que
+`about.resolve` cae al album o al artista; el panel lo presentaba igual que la
+historia de la cancion. En el inmersivo, `ImmersiveView` y la barra del
+reproductor se suscribian al reloj completo y se re-renderizaban 60 veces por
+segundo (portada, fondo y todas las lineas incluidas). Ajustes > Musica en linea
+ofrecia desactivar YouTube Music (que ya es la fuente permanente) y mostraba el
+estado de `yt-dlp` con un boton de actualizar que no aportaba al usuario.
+
+**Decision**: `about.Result` y `AboutDTO` llevan `subject` (song, album o
+artist); el prompt lo recibe y el panel avisa cuando el texto trata del album o
+del artista. El reloj se publica a 30 fps; solo `ActiveLine`, `ImmersiveProgress`
+y `PlayerProgress` lo consumen, y `MediaSessionBridge` escucha el reloj en
+segundos. El inmersivo agranda letras (`clamp(24px, 2.7vw, 39px)`) y portada
+(`clamp(240px, 31vw, 560px)`) y desplaza la columna de letra a la derecha. La
+seccion Musica en linea queda solo con el panel de audio; el formulario fuerza
+`features.youtubeMusic` a verdadero al cargar y guardar.
+
+**Consecuencia**: el lector entiende cuando la fuente habla del artista o del
+album; el inmersivo y la barra dejan de recalcular decenas de nodos por frame;
+Ajustes no promete opciones que ya no existen. El flag interno
+`features.youtubeMusic` se conserva para pruebas y compatibilidad de config.
