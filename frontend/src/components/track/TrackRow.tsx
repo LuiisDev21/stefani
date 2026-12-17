@@ -1,7 +1,8 @@
-import { ExternalLink, Heart, ListPlus, LoaderCircle, Pause, Play } from "lucide-react";
+import { ExternalLink, ListPlus, LoaderCircle, Pause, Play } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { formatTime } from "../../lib/format";
 import type { Track } from "../../lib/types";
+import { FavoriteButton } from "./FavoriteButton";
 import { QueueAddButton } from "./QueueAddButton";
 import { Cover } from "../ui/Cover";
 import { IconButton } from "../ui/IconButton";
@@ -13,7 +14,6 @@ interface TrackRowProps {
   playing: boolean;
   loading?: boolean;
   onPlay: () => void;
-  onFavorite: () => void;
   onAdd?: () => void;
   queueAction?: boolean;
   onExternal?: () => void;
@@ -31,7 +31,6 @@ export function TrackRow({
   playing,
   loading,
   onPlay,
-  onFavorite,
   onAdd,
   queueAction,
   onExternal,
@@ -120,14 +119,7 @@ export function TrackRow({
             <ExternalLink className="h-3.5 w-3.5" />
           </IconButton>
         ) : null}
-        <IconButton
-          label={track.favorite ? "Quitar de favoritos" : "Guardar en favoritos"}
-          size="sm"
-          onClick={onFavorite}
-          className={cn(!track.favorite && "text-muted", track.favorite && "text-ink")}
-        >
-          <Heart className={cn("h-3.5 w-3.5", track.favorite && "fill-current")} />
-        </IconButton>
+        <FavoriteButton track={track} />
       </div>
     </li>
   );

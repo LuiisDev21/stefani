@@ -135,12 +135,12 @@ export const LyricLine = memo(function LyricLine({
             <span className="flex flex-wrap items-baseline gap-x-[0.26em] gap-y-1">
               {words.map((word, index) => {
                 const sweep = wordSweep(word, renderTime);
-                const glow = active ? wordGlow(word, timeMs) : 0;
+                const glow = active && lyricGlow && lyricAnimate ? wordGlow(word, timeMs) : 0;
                 const isActiveWord = active && index === activeWord;
                 const sweepOn = active && lyricAnimate;
                 const wordStyle = {
                   "--sweep-edge": `${sweep.toFixed(2)}%`,
-                  ...(sweepOn && lyricGlow && glow > 0
+                  ...(glow > 0
                     ? { "--lyric-glow": glow.toFixed(3) }
                     : {}),
                   ...(active && !lyricAnimate && isActiveWord
@@ -153,6 +153,7 @@ export const LyricLine = memo(function LyricLine({
                     data-word={word.text}
                     data-active-word={isActiveWord ? "true" : undefined}
                     data-sweep={sweepOn ? "on" : "off"}
+                    data-halo={glow > 0 ? "" : undefined}
                     style={wordStyle}
                     className="lyric-word"
                   >

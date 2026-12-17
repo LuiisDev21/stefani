@@ -371,3 +371,79 @@ test("adds and moves queue entries without interrupting playback; opens the queu
   await queue.getByRole("button", { name: "Volver a la letra" }).click();
   await expect(queue).toHaveCount(0);
 });
+
+test("paints the first lyric halo beyond the text without clipping its sweep", async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("stefani.lyrics", JSON.stringify({ glow: true, animate: true }));
+    localStorage.setItem("stefani:immersive-scene:v1", "classic");
+  });
+  await waitForApp(page);
+  await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+  await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
+  const scene = page.getByRole("dialog", { name: "Modo inmersivo" });
+  await expect(scene).toHaveAttribute("data-immersive-scene", "classic");
+  await scene.getByRole("button", { name: "Pausar", exact: true }).click();
+  const line = scene.getByRole("button", { name: "Ir a: We folded words into a boat" });
+  await line.click();
+  const word = line.locator('[data-word="We"]');
+  await expect(word).toHaveAttribute("data-halo", "");
+  const paint = await word.evaluate((el) => {
+    const scroll = el.closest(".lyric-scroll")!;
+    return {
+      bleed: el.getBoundingClientRect().left - scroll.getBoundingClientRect().left,
+      shadow: getComputedStyle(el, "::before").textShadow,
+      sweepShadow: getComputedStyle(el, "::after").textShadow,
+    };
+  });
+  expect(paint.bleed).toBeGreaterThan(20);
+  expect(paint.shadow).not.toBe("none");
+  expect(paint.sweepShadow).toBe("none");
+  await page.screenshot({ path: testInfo.outputPath("halo-clasico.png"), animations: "disabled" });
+});
+
+test("updates the same favorite in the player, library and on reload", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  const row = page.locator("#main-content .record-tracks > li").filter({ has: page.getByText("Paper Boats", { exact: true }) });
+  await row.getByRole("button", { name: "Reproducir Paper Boats", exact: true }).click();
+  const bar = page.locator(".app-playerbar").locator(".favorite-button");
+  const heart = row.locator(".favorite-button");
+  const initial = await bar.getAttribute("aria-pressed");
+  const next = initial === "true" ? "false" : "true";
+  await bar.click();
+  await expect(bar).toHaveAttribute("aria-pressed", next);
+  await expect(heart).toHaveAttribute("aria-pressed", next);
+  await expect(bar).not.toHaveAttribute("aria-disabled", "true");
+  await page.reload();
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  await expect(heart).toHaveAttribute("aria-pressed", next);
+  await expect(bar).toHaveAttribute("aria-pressed", next);
+  await heart.click();
+  await expect(bar).toHaveAttribute("aria-pressed", initial!);
+  await expect(heart).not.toHaveAttribute("aria-disabled", "true");
+});
+
+test("shuffles the upcoming queue and restores its order without restarting the song", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  const library = page.locator("#main-content").getByRole("list", { name: "Canciones" });
+  await library.getByRole("button", { name: /^Reproducir / }).first().click();
+  const audio = page.locator("audio[data-stefani-player]");
+  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
+  const before = await audio.evaluate((el: HTMLAudioElement) => ({ src: el.currentSrc, time: el.currentTime }));
+  await page.getByRole("button", { name: "Cola de reproducción" }).click();
+  const queue = page.getByRole("complementary", { name: "Cola", exact: true });
+  const rows = queue.locator("[data-queue-key]");
+  await expect(rows).toHaveCount(2);
+  const first = await rows.first().getAttribute("data-queue-key");
+  const second = await rows.last().getAttribute("data-queue-key");
+  await page.getByRole("button", { name: "Activar reproducción aleatoria" }).click();
+  await expect(page.getByRole("button", { name: "Desactivar reproducción aleatoria" })).toHaveAttribute("aria-pressed", "true");
+  await expect(rows.first()).toHaveAttribute("data-queue-key", second!);
+  await page.getByRole("button", { name: "Desactivar reproducción aleatoria" }).click();
+  await expect(rows.first()).toHaveAttribute("data-queue-key", first!);
+  const after = await audio.evaluate((el: HTMLAudioElement) => ({ src: el.currentSrc, time: el.currentTime, paused: el.paused }));
+  expect(after.src).toBe(before.src);
+  expect(after.time).toBeGreaterThanOrEqual(before.time);
+  expect(after.paused).toBe(false);
+});

@@ -1,3 +1,4 @@
+import { restoreTail, shuffleTail } from "../lib/shuffleQueue";
 import { audioEngine } from "../audio/engine";
 import { create } from "zustand";
 import { api } from "../lib/api";
@@ -35,6 +36,8 @@ interface PlayerState {
   muted: boolean;
   rate: number;
   repeat: RepeatMode;
+  /** Original IDs for the active queue; null means shuffle is off. */
+  shuffleOrder: string[] | null;
   error: string | null;
 
   loadQueue: (tracks: Track[], startIndex?: number, autoplay?: boolean) => void;
@@ -50,6 +53,7 @@ interface PlayerState {
   toggleMute: () => void;
   setRate: (value: number) => void;
   setRepeat: (mode: RepeatMode) => void;
+  toggleShuffle: () => void;
   restoreSession: () => Promise<void>;
   clear: () => void;
 }
@@ -69,11 +73,11 @@ let savedAt = 0;
 const SESSION_KEY = "stefani:playback-session:v1";
 
 function saveSession(force = false) {
-  const { current, index, queue } = usePlayer.getState();
+  const { current, index, queue, shuffleOrder } = usePlayer.getState();
   if (!current?.playable || index < 0 || audio?.ended || (!force && Date.now() - savedAt < 4000)) return;
   const ms = pendingMs ?? Math.round((audio?.currentTime ?? 0) * 1000);
   try {
-    window.localStorage.setItem(SESSION_KEY, JSON.stringify({ ids: queue.map(t => t.id), index, ms }));
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify({ ids: queue.map(t => t.id), index, ms, ...(shuffleOrder ? { shuffleOrder } : {}) }));
     savedAt = Date.now();
   } catch { /* Storage is optional. */ }
 }
@@ -357,6 +361,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   muted: false,
   rate: 1,
   repeat: "off",
+  shuffleOrder: null,
   error: null,
 
   loadQueue: (tracks, startIndex = 0, autoplay = false) => {
@@ -364,19 +369,24 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     autoplayExhaustedSeed = null;
     const index = Math.min(Math.max(0, startIndex), tracks.length - 1);
     const track = tracks[index];
-    set({ queue: tracks, index, current: track, error: null });
+    const state = get();
+    const newShuffleOrder = state.shuffleOrder && tracks !== state.queue ? tracks.map((item) => item.id) : null;
+    set({
+      queue: newShuffleOrder ? shuffleTail(tracks, index) : tracks,
+      shuffleOrder: newShuffleOrder ?? state.shuffleOrder,
+      index, current: track, error: null,
+    });
     loadAndPlay(track, autoplay);
   },
 
   playTrack: (track, queue) => {
-    autoplayExhaustedSeed = null;
     const existingIndex = queue?.findIndex((item) => item.id === track.id) ?? -1;
-    if (queue && existingIndex >= 0) {
-      set({ queue, index: existingIndex, current: track, error: null });
-    } else {
-      set({ queue: [track], index: 0, current: track, error: null });
+    if (!queue || existingIndex < 0) {
+      get().loadQueue([track], 0, true);
+      return;
     }
-    loadAndPlay(track, true);
+    const tracks = queue[existingIndex] === track ? queue : queue.map((item, i) => i === existingIndex ? track : item);
+    get().loadQueue(tracks, existingIndex, true);
   },
 
   enqueue: (track) => {
@@ -496,13 +506,22 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ repeat: mode });
   },
 
+  toggleShuffle: () => {
+    const { queue, index, shuffleOrder } = get();
+    if (index < 0 || !queue.length) return;
+    set(shuffleOrder
+      ? { queue: restoreTail(queue, index, shuffleOrder), shuffleOrder: null }
+      : { queue: shuffleTail(queue, index), shuffleOrder: queue.map((track) => track.id) });
+    saveSession(true);
+  },
+
   restoreSession: async () => {
     if (get().current) return;
     const seq = loadSeq;
     try {
       const raw = window.localStorage.getItem(SESSION_KEY);
       if (!raw) return;
-      const { ids, index, ms } = JSON.parse(raw);
+      const { ids, index, ms, shuffleOrder } = JSON.parse(raw);
       if (!Array.isArray(ids) || !Number.isInteger(index) || index < 0 || index >= ids.length
         || typeof ms !== "number" || !Number.isFinite(ms) || ms < 0
         || !ids.every(id => typeof id === "string" && id.length > 0)) return;
@@ -528,7 +547,10 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       const current = queue[restoredIndex];
       loadSeq++;
       pendingMs = current.durationMs > 0 && ms >= current.durationMs ? 0 : ms;
-      set({ queue, current, index: restoredIndex, playing: false, restored: true, loading: false, error: null });
+      const original = Array.isArray(shuffleOrder) && shuffleOrder.every((id) => typeof id === "string")
+        ? shuffleOrder as string[]
+        : null;
+      set({ queue, current, index: restoredIndex, shuffleOrder: original, playing: false, restored: true, loading: false, error: null });
       clock.set({ timeMs: pendingMs, durationMs: current.durationMs, playing: false });
     } catch { /* A bad local session cannot block startup. */ }
   },
@@ -546,7 +568,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     clock.reset();
     autoplayInFlight = false;
     autoplayExhaustedSeed = null;
-    set({ queue: [], index: -1, current: null, playing: false, restored: false, loading: false, error: null });
+    set({ queue: [], index: -1, current: null, shuffleOrder: null, playing: false, restored: false, loading: false, error: null });
     ensureAudio().removeAttribute("src");
   },
 }));

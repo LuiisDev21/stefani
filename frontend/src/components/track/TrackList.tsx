@@ -31,7 +31,6 @@ const WiredTrackRow = memo(function WiredTrackRow({ track, index, tracks, onAdd,
   const phase = usePlayer((state) => state.current?.id !== track.id ? "idle"
     : state.loading ? "loading" : state.playing ? "playing" : "paused");
   const toggle = usePlayer((state) => state.toggle);
-  const toggleFavorite = useApp((state) => state.toggleFavorite);
   const openTrack = useApp((state) => state.openTrack);
 
   return (
@@ -42,7 +41,6 @@ const WiredTrackRow = memo(function WiredTrackRow({ track, index, tracks, onAdd,
         if (phase !== "idle") toggle();
         else void openTrack(track, tracks, index);
       }}
-      onFavorite={() => void toggleFavorite(track)}
       onAdd={onAdd ? () => onAdd(track) : undefined}
       onExternal={onExternal ? () => onExternal(track) : track.externalUrl
         ? () => void api.openExternal(track.externalUrl).catch(() => undefined) : undefined}

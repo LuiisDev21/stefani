@@ -49,6 +49,8 @@ interface AppState {
   recently: Track[];
   library: Track[];
   favorites: Track[];
+  favoriteById: Record<string, boolean>;
+  favoritePending: Record<string, boolean>;
   playlists: Playlist[];
   homeFeed: Shelf[];
   collection: Collection | null;
@@ -131,6 +133,7 @@ interface AppState {
 }
 
 let toastId = 0;
+let libraryRequest = 0;
 
 function applyBootstrap(data: Bootstrap) {
   return {
@@ -156,6 +159,8 @@ export const useApp = create<AppState>((set, get) => ({
   recently: [],
   library: [],
   favorites: [],
+  favoriteById: {},
+  favoritePending: {},
   playlists: [],
   homeFeed: [],
   collection: null,
@@ -219,8 +224,9 @@ export const useApp = create<AppState>((set, get) => ({
     }
     // Ask for the next songs while this one plays: yt-dlp takes seconds, and
     // spending them here is what keeps the next press instant.
-    const upcoming = (queue ?? usePlayer.getState().queue)
-      .slice(usePlayer.getState().index + 1, usePlayer.getState().index + 3)
+    const player = usePlayer.getState();
+    const upcoming = player.queue
+      .slice(player.index + 1, player.index + 3)
       .map((item) => item.providerId)
       .filter(Boolean);
     if (upcoming.length > 0) void api.warmTracks(upcoming);
@@ -270,6 +276,7 @@ export const useApp = create<AppState>((set, get) => ({
   toggleLibrary: async (track) => {
     try {
       const updated = await api.setInLibrary(track.id, !track.inLibrary);
+      set((state) => ({ favoriteById: { ...state.favoriteById, [track.id]: updated.favorite } }));
       get().notify("ok", updated.inLibrary ? "Guardada en tu biblioteca" : "Quitada de la biblioteca");
       await get().refreshLibrary();
     } catch (error) {
@@ -278,10 +285,27 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   toggleFavorite: async (track) => {
+    const id = track.id;
+    if (get().favoritePending[id]) return;
+    const previous = get().favoriteById[id] ?? track.favorite;
+    const wanted = !previous;
+    libraryRequest++;
+    set((state) => ({
+      favoriteById: { ...state.favoriteById, [id]: wanted },
+      favoritePending: { ...state.favoritePending, [id]: true },
+    }));
     try {
-      await api.setFavorite(track.id, !track.favorite);
+      const updated = await api.setFavorite(id, wanted);
+      set((state) => ({
+        favoriteById: { ...state.favoriteById, [id]: updated.favorite },
+        favoritePending: { ...state.favoritePending, [id]: false },
+      }));
       await get().refreshLibrary();
     } catch (error) {
+      set((state) => ({
+        favoriteById: { ...state.favoriteById, [id]: previous },
+        favoritePending: { ...state.favoritePending, [id]: false },
+      }));
       get().notify("error", errorMessage(error));
     }
   },
@@ -597,8 +621,16 @@ export const useApp = create<AppState>((set, get) => ({
 
   refreshLibrary: async () => {
     try {
-      const [library, favorites] = await Promise.all([api.library(), api.favorites()]);
-      set({ library, favorites });
+      const request = ++libraryRequest;
+      const [saved, loved] = await Promise.all([api.library(), api.favorites()]);
+      if (request !== libraryRequest) return;
+      const library = saved ?? [];
+      const favorites = loved ?? [];
+      set((state) => ({
+        library,
+        favorites,
+        counts: state.counts ? { ...state.counts, libraryTracks: library.length, favorites: favorites.length } : null,
+      }));
     } catch (error) {
       get().notify("error", errorMessage(error));
     }

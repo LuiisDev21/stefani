@@ -126,6 +126,8 @@ describe("LyricLine", () => {
     expect(words[0].getAttribute("data-word")).toBe("hola");
     expect(words[0].getAttribute("data-sweep")).toBe("on");
     expect(words[0].className).toContain("lyric-word");
+    expect(words[0]).toHaveAttribute("data-halo");
+    expect(words[1]).not.toHaveAttribute("data-halo");
     const style = words[0].getAttribute("style") ?? "";
     expect(style).toContain("--sweep-edge: 40.00%");
     expect(style).toContain("--lyric-glow: 1.000");
@@ -172,6 +174,7 @@ describe("LyricLine", () => {
     const style = active?.getAttribute("style") ?? "";
     expect(active?.getAttribute("data-sweep")).toBe("on");
     expect(style).toContain("--sweep-edge");
+    expect(active).not.toHaveAttribute("data-halo");
     expect(style).not.toContain("--lyric-glow");
   });
 

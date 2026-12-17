@@ -1,5 +1,4 @@
 import {
-  Heart,
   Maximize2,
   LoaderCircle,
   Pause,
@@ -8,6 +7,7 @@ import {
   Repeat1,
   SkipBack,
   SkipForward,
+  Shuffle,
   Volume1,
   Volume2,
   VolumeX,
@@ -22,6 +22,7 @@ import { useApp } from "../../stores/appStore";
 import { PLAYBACK_RATES, usePlayer } from "../../stores/playerStore";
 import { capabilitiesFor } from "../../player/capabilities";
 import { useDuration, usePlaybackTime } from "../../player/clock";
+import { FavoriteButton } from "../track/FavoriteButton";
 import { TransportCover } from "./TransportCover";
 import { IconButton } from "../ui/IconButton";
 import { Slider } from "../ui/Slider";
@@ -39,6 +40,8 @@ export function PlayerBar() {
   const muted = usePlayer((state) => state.muted);
   const rate = usePlayer((state) => state.rate);
   const repeat = usePlayer((state) => state.repeat);
+  const shuffle = usePlayer((state) => state.shuffleOrder !== null);
+  const toggleShuffle = usePlayer((state) => state.toggleShuffle);
   const error = usePlayer((state) => state.error);
   const toggle = usePlayer((state) => state.toggle);
   const next = usePlayer((state) => state.next);
@@ -49,7 +52,6 @@ export function PlayerBar() {
   const setRate = usePlayer((state) => state.setRate);
   const setRepeat = usePlayer((state) => state.setRepeat);
 
-  const toggleFavorite = useApp((state) => state.toggleFavorite);
   const openArtist = useApp((state) => state.openArtist);
   const sidePanel = useApp((state) => state.sidePanel);
   const setSidePanel = useApp((state) => state.setSidePanel);
@@ -93,14 +95,7 @@ export function PlayerBar() {
                   {!current.playable ? " · sin reproducción" : ""}
                 </p>
               </div>
-              <IconButton
-                label={current.favorite ? "Quitar de favoritos" : "Guardar en favoritos"}
-                size="sm"
-                onClick={() => void toggleFavorite(current)}
-                className={cn("ml-1", current.favorite && "text-amber hover:text-amber")}
-              >
-                <Heart className={cn("h-4 w-4", current.favorite && "fill-current")} />
-              </IconButton>
+              <FavoriteButton key={current.id} track={current} className="ml-1" />
             </>
           ) : (
             <p className="text-[13px] text-faint">Elige una canción para empezar</p>
@@ -110,6 +105,11 @@ export function PlayerBar() {
         {/* Transport */}
         <div className="transport-main flex min-w-0 flex-col items-center gap-1">
           <div className="flex items-center gap-1">
+            <IconButton label={shuffle ? "Desactivar reproducción aleatoria" : "Activar reproducción aleatoria"}
+              active={shuffle} size="sm" disabled={!current} onClick={toggleShuffle}
+              className={shuffle ? "bg-surface ring-1 ring-inset ring-line-strong" : "disabled:opacity-40"}>
+              <Shuffle className="h-3.5 w-3.5" />
+            </IconButton>
             <IconButton label="Anterior" onClick={previous} disabled={!current}>
               <SkipBack className="h-4 w-4" />
             </IconButton>

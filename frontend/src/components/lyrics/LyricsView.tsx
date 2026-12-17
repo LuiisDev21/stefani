@@ -268,7 +268,7 @@ export function LyricsView({
       ) : null}
       <div
         ref={containerRef}
-        className={immersive ? "scroll-area scrollbar-hidden h-full pr-2" : "scroll-area h-full pr-2"}
+        className={immersive ? "lyric-scroll lyric-scroll-immersive scroll-area scrollbar-hidden h-full" : "lyric-scroll scroll-area h-full"}
         tabIndex={0}
         onKeyDown={handleScrollKey}
         onWheel={pauseAutoscroll}

@@ -297,6 +297,16 @@
   height: 0;
 }
 
+/* Vertical scrolling also clips paint horizontally. Extend the scrollport
+   into the surrounding space, then return the inset so text does not move. */
+.lyric-scroll {
+  --lyric-halo-bleed: 12px;
+  margin-inline: calc(-1 * var(--lyric-halo-bleed));
+  padding-inline: var(--lyric-halo-bleed) calc(var(--lyric-halo-bleed) + .5rem);
+}
+
+.lyric-scroll-immersive { --lyric-halo-bleed: clamp(15px, 1.8vw, 28px); }
+
 /* Lyric karaoke: base text stays muted grey; an overlay copy clipped to the
    emphasis colour sweeps left to right with a soft feather. The overlay fades
    out when the line stops being active, so emphasis lands and leaves smoothly.
@@ -326,9 +336,29 @@
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  text-shadow: 0 0 0.8em rgba(var(--lyric-glow-rgb, 255, 255, 255), var(--lyric-glow, 0));
   opacity: 0;
   transition: opacity 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* Keep the halo outside the gradient-clipped glyph layer. A restrained
+   near glow preserves the letter shape; the outer pass diffuses the edge. */
+.lyric-word[data-halo]::before {
+  content: attr(data-word);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  white-space: pre;
+  pointer-events: none;
+  user-select: none;
+  text-shadow:
+    0 0 .16em rgba(var(--lyric-glow-rgb, 255, 255, 255), calc(var(--lyric-glow, 0) * .25)),
+    0 0 .38em rgba(var(--lyric-glow-rgb, 255, 255, 255), calc(var(--lyric-glow, 0) * .34));
+  animation: lyric-halo-appear 105ms ease-out both;
+}
+
+@keyframes lyric-halo-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .lyric-word[data-sweep="on"]::after {
@@ -638,3 +668,9 @@ html[data-window-effect="transparent"] #main-content {
   content-visibility: auto;
   contain-intrinsic-block-size: auto 52px;
 }
+
+.favorite-button { color: var(--color-muted); }
+.favorite-button[data-favorite="on"] { color: var(--color-accent); }
+.favorite-icon { width: 15px; height: 15px; fill: transparent; transition: fill 140ms ease; }
+.favorite-button[data-favorite="on"] .favorite-icon { fill: currentColor; }
+.favorite-button:active .favorite-icon { transform: scale(.86); }

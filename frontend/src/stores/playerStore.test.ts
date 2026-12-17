@@ -295,3 +295,16 @@ describe("editable playback queue", () => {
     expect(usePlayer.getState()).toMatchObject({ queue: [first, last, next], index: 0, current: first, playing: true });
   });
 });
+
+describe("shuffled playback order", () => {
+  it("keeps the current track and history, then restores the remaining order", () => {
+    const queue = ["past", "current", "first", "second"].map((id) => track("local", id));
+    usePlayer.setState({ current: queue[1], queue, index: 1, playing: true });
+    usePlayer.getState().toggleShuffle();
+    expect(usePlayer.getState()).toMatchObject({ current: queue[1], index: 1, playing: true, queue: [queue[0], queue[1], queue[3], queue[2]] });
+    usePlayer.getState().enqueue(track("local", "added"));
+    usePlayer.getState().toggleShuffle();
+    expect(usePlayer.getState().queue.map(({ providerId }) => providerId)).toEqual(["past", "current", "first", "second", "added"]);
+    expect(usePlayer.getState().shuffleOrder).toBeNull();
+  });
+});
