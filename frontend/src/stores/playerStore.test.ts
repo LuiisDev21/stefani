@@ -4,10 +4,12 @@ import { installMemoryStorage } from "../test/memoryStorage";
 
 const autoplayTracks = vi.hoisted(() => vi.fn());
 const recoverTrackStream = vi.hoisted(() => vi.fn());
+const lookupTrack = vi.hoisted(() => vi.fn());
 vi.mock("../lib/api", () => ({
   api: {
     autoplayTracks,
     recoverTrackStream,
+    track: lookupTrack,
     setTrackDuration: vi.fn().mockResolvedValue(undefined),
   },
   errorMessage: (error: unknown) => String(error),
@@ -15,6 +17,7 @@ vi.mock("../lib/api", () => ({
 
 import { QUEUE_PREFS_STORAGE_KEY, resetQueuePrefsForTests } from "../lib/queuePrefs";
 import { ensureAudioElement, usePlayer } from "./playerStore";
+import { clock } from "../player/clock";
 
 function track(provider: string, providerId: string, overrides: Partial<Track> = {}): Track {
   return {
@@ -199,5 +202,80 @@ describe("playerStore online recovery", () => {
     await vi.waitFor(() => expect(usePlayer.getState().error).toContain("No se pudo cargar esta canción"));
     expect(usePlayer.getState().error).not.toContain("The element has no supported sources");
     play.mockRestore();
+  });
+});
+
+describe("playback continuity", () => {
+  const key = "stefani:playback-session:v1";
+
+  function loadMetadata(el: HTMLAudioElement) {
+    const duration = vi.spyOn(el, "duration", "get").mockReturnValue(180);
+    try { el.dispatchEvent(new Event("loadedmetadata")); }
+    finally { duration.mockRestore(); }
+  }
+
+  it("seeks the replacement stream and lyrics clock back to the interruption point", async () => {
+    const el = ensureAudioElement();
+    const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
+    try {
+      usePlayer.getState().playTrack(track("ytmusic", "seed"));
+      el.currentTime = 52.3;
+      Object.defineProperty(el, "error", { configurable: true, value: { code: 2 } });
+      el.dispatchEvent(new Event("error"));
+      await vi.waitFor(() => expect(play).toHaveBeenCalledTimes(2));
+      expect(el.src).toContain("retry=");
+      el.currentTime = 0;
+      loadMetadata(el);
+      expect(el.currentTime).toBe(52.3);
+      expect(clock.getSnapshot().timeMs).toBe(52300);
+    } finally {
+      Reflect.deleteProperty(el, "error");
+      play.mockRestore();
+    }
+  });
+
+  it("restores the saved queue with fresh URLs and waits for Play", async () => {
+    const el = ensureAudioElement();
+    const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
+    const first = track("local", "first");
+    const next = track("ytmusic", "next");
+    lookupTrack.mockImplementation(async (id: string) => id === first.id ? first : next);
+    try {
+      window.localStorage.setItem(key, JSON.stringify({ ids: [first.id, next.id], index: 1, ms: 12345 }));
+      await usePlayer.getState().restoreSession();
+      expect(usePlayer.getState()).toMatchObject({ queue: [first, next], current: next, index: 1, playing: false, restored: true });
+      expect(clock.getSnapshot().timeMs).toBe(12345);
+      expect(el.getAttribute("src")).toBeNull();
+      expect(play).not.toHaveBeenCalled();
+      usePlayer.getState().toggle();
+      expect(el.src).toBe(next.audioUrl);
+      loadMetadata(el);
+      expect(el.currentTime).toBe(12.345);
+      expect(play).toHaveBeenCalledTimes(1);
+    } finally {
+      play.mockRestore();
+    }
+  });
+
+  it("saves only IDs and time on close, not temporary media URLs", () => {
+    const first = track("local", "first");
+    const next = track("local", "next");
+    usePlayer.getState().loadQueue([first, next], 1);
+    ensureAudioElement().currentTime = 7.25;
+    window.dispatchEvent(new Event("pagehide"));
+    expect(JSON.parse(window.localStorage.getItem(key)!)).toEqual({ ids: [first.id, next.id], index: 1, ms: 7250 });
+  });
+
+  it("does not overwrite a song the user starts during restoration", async () => {
+    const old = track("local", "old");
+    const fresh = track("local", "fresh");
+    let done!: (track: Track) => void;
+    lookupTrack.mockImplementationOnce(() => new Promise<Track>(resolve => { done = resolve; }));
+    window.localStorage.setItem(key, JSON.stringify({ ids: [old.id], index: 0, ms: 12345 }));
+    const restoring = usePlayer.getState().restoreSession();
+    usePlayer.getState().loadQueue([fresh]);
+    done(old);
+    await restoring;
+    expect(usePlayer.getState().current?.id).toBe(fresh.id);
   });
 });

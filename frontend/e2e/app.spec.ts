@@ -168,3 +168,35 @@ test.describe("STEFANI desktop shell", () => {
     await expect(page.getByLabel("Buscar canciones")).toHaveValue("");
   });
 });
+
+test("restores the local queue and position without autoplay after reload", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+  const audio = page.locator("audio[data-stefani-player]");
+  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.readyState)).toBeGreaterThanOrEqual(1);
+  await audio.evaluate(async (el: HTMLAudioElement) => {
+    el.pause();
+    await new Promise<void>(resolve => {
+      el.addEventListener("seeked", () => resolve(), { once: true });
+      el.currentTime = 1.5;
+    });
+  });
+  await page.reload();
+
+  const resume = page.getByRole("button", { name: "Continuar escuchando" });
+  await expect(resume).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Paper Boats" })).toBeVisible();
+  expect(await audio.evaluateAll(elements => elements.every(node => {
+    const el = node as HTMLAudioElement;
+    return el.paused && !el.getAttribute("src");
+  }))).toBe(true);
+  await page.evaluate(() => {
+    document.addEventListener("playing", event => {
+      if (event.target instanceof HTMLAudioElement && event.target.dataset.stefaniPlayer) {
+        document.body.dataset.resumedAt = String(event.target.currentTime);
+      }
+    }, { capture: true, once: true });
+  });
+  await resume.click();
+  await expect.poll(() => page.evaluate(() => Number(document.body.dataset.resumedAt))).toBeGreaterThanOrEqual(1.45);
+});

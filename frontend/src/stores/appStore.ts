@@ -195,6 +195,7 @@ export const useApp = create<AppState>((set, get) => ({
       // The top bar announces a new build; a failed check stays silent.
       void get().loadAppUpdate();
       void useAudio.getState().load();
+      void usePlayer.getState().restoreSession();
     } catch (error) {
       set({ ready: true, fatalError: errorMessage(error) });
     }

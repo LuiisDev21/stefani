@@ -34,6 +34,7 @@ export function HomeView() {
 
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
+  const restored = usePlayer((state) => state.restored);
   const toggle = usePlayer((state) => state.toggle);
 
   // The personalised rows come from the signed-in account, so they load after
@@ -94,7 +95,7 @@ export function HomeView() {
                     else void openTrack(hero, library);
                   }}
                 >
-                  {heroAction === "toggle" ? (playing ? "Pausar" : "Reanudar") : "Reproducir"}
+                  {heroAction === "toggle" ? (playing ? "Pausar" : restored ? "Continuar escuchando" : "Reanudar") : "Reproducir"}
                 </Button>
               </div>
             </div>

@@ -28,6 +28,7 @@ interface PlayerState {
   index: number;
   current: Track | null;
   playing: boolean;
+  restored: boolean;
   /** True while the current track is being resolved and buffered. */
   loading: boolean;
   volume: number;
@@ -47,6 +48,7 @@ interface PlayerState {
   toggleMute: () => void;
   setRate: (value: number) => void;
   setRepeat: (mode: RepeatMode) => void;
+  restoreSession: () => Promise<void>;
   clear: () => void;
 }
 
@@ -58,6 +60,21 @@ let loadSeq = 0;
 let attemptSeq = 0;
 let handledAttempt = -1;
 let recoveredForLoad = -1;
+let recovering = false;
+let wantsPlayback = false;
+let pendingMs: number | null = null;
+let savedAt = 0;
+const SESSION_KEY = "stefani:playback-session:v1";
+
+function saveSession(force = false) {
+  const { current, index, queue } = usePlayer.getState();
+  if (!current?.playable || index < 0 || audio?.ended || (!force && Date.now() - savedAt < 4000)) return;
+  const ms = pendingMs ?? Math.round((audio?.currentTime ?? 0) * 1000);
+  try {
+    window.localStorage.setItem(SESSION_KEY, JSON.stringify({ ids: queue.map(t => t.id), index, ms }));
+    savedAt = Date.now();
+  } catch { /* Storage is optional. */ }
+}
 
 function ensureAudio(): HTMLAudioElement {
   if (audio) return audio;
@@ -75,21 +92,35 @@ function ensureAudio(): HTMLAudioElement {
 
   el.addEventListener("loadedmetadata", () => {
     const durationMs = Number.isFinite(el.duration) ? Math.round(el.duration * 1000) : 0;
-    clock.set({ durationMs });
+    if (pendingMs !== null && durationMs > 0) {
+      const ms = pendingMs < durationMs ? pendingMs : 0;
+      el.currentTime = ms / 1000;
+      pendingMs = null;
+      clock.set({ timeMs: ms, durationMs });
+    } else {
+      clock.set({ durationMs });
+    }
     const track = usePlayer.getState().current;
     if (track && track.durationMs === 0 && durationMs > 0) {
       void api.setTrackDuration(track.id, durationMs).catch(() => undefined);
     }
   });
-  el.addEventListener("ended", () => handleEnded());
+  el.addEventListener("timeupdate", () => { if (!el.paused) saveSession(); });
+  window.addEventListener("pagehide", () => saveSession(true));
+  el.addEventListener("ended", () => {
+    try { window.localStorage.removeItem(SESSION_KEY); } catch { /* Storage is optional. */ }
+    handleEnded();
+  });
   el.addEventListener("error", () => {
     const track = usePlayer.getState().current;
     if (!track || !track.playable || !track.audioUrl || !el.error) return;
     handlePlaybackFailure(loadSeq, attemptSeq, track, el.error);
   });
   el.addEventListener("play", () => {
+    if (el.paused) return;
     audioEngine.resume();
-    usePlayer.setState({ playing: true, error: null });
+    saveSession(true);
+    usePlayer.setState({ playing: true, restored: false, error: null });
     clock.set({ playing: true });
     startFrames();
   });
@@ -107,6 +138,8 @@ function ensureAudio(): HTMLAudioElement {
   el.addEventListener("pause", () => {
     usePlayer.setState({ playing: false });
     clock.set({ playing: false });
+    stopFrames();
+    if (!recovering && pendingMs === null && el.readyState >= 1) saveSession(true);
   });
   return el;
 }
@@ -238,22 +271,30 @@ function handlePlaybackFailure(seq: number, attempt: number, track: Track, error
   const online = track.provider === "ytmusic" && Boolean(track.audioUrl);
   if (online && recoveredForLoad !== seq) {
     recoveredForLoad = seq;
+    recovering = true;
+    const position = Math.round((audio?.currentTime ?? 0) * 1000);
+    pendingMs ??= position > 0 ? position : clock.getSnapshot().timeMs;
+    stopFrames();
+    clock.set({ timeMs: pendingMs });
+    saveSession(true);
     usePlayer.setState({ playing: false, loading: true, error: null });
     clock.set({ playing: false });
     void api
       .recoverTrackStream(track.id)
       .then(() => {
         if (seq !== loadSeq || usePlayer.getState().current?.id !== track.id) return;
+        recovering = false;
         const retryAttempt = ++attemptSeq;
         const el = ensureAudio();
         const fresh = `${track.audioUrl}${track.audioUrl.includes("?") ? "&" : "?"}retry=${seq}-${Date.now()}`;
         el.src = fresh;
         el.playbackRate = usePlayer.getState().rate;
         el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
-        void el.play().catch((retryError) => handlePlaybackFailure(seq, retryAttempt, track, retryError));
+        if (wantsPlayback) void el.play().catch((retryError) => handlePlaybackFailure(seq, retryAttempt, track, retryError));
       })
       .catch((recoverError) => {
         if (seq !== loadSeq) return;
+        recovering = false;
         usePlayer.setState({ playing: false, loading: false, error: describePlayError(recoverError) });
         clock.set({ playing: false });
       });
@@ -263,7 +304,13 @@ function handlePlaybackFailure(seq: number, attempt: number, track: Track, error
   clock.set({ playing: false });
 }
 
-function loadAndPlay(track: Track, autoplay: boolean) {
+function loadAndPlay(track: Track, autoplay: boolean, startMs = 0) {
+  recovering = false;
+  wantsPlayback = autoplay;
+  pendingMs = startMs > 0 ? startMs : null;
+  stopFrames();
+  savedAt = 0;
+  usePlayer.setState({ restored: false });
   const seq = ++loadSeq;
   const attempt = ++attemptSeq;
   const el = ensureAudio();
@@ -283,6 +330,7 @@ function loadAndPlay(track: Track, autoplay: boolean) {
   el.playbackRate = usePlayer.getState().rate;
   el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
   clock.reset(track.durationMs || 0);
+  if (pendingMs !== null) clock.set({ timeMs: pendingMs });
   if (autoplay) {
     void el.play().catch((error) => handlePlaybackFailure(seq, attempt, track, error));
   }
@@ -301,6 +349,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   index: -1,
   current: null,
   playing: false,
+  restored: false,
   loading: false,
   volume: 0.8,
   muted: false,
@@ -332,18 +381,25 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const el = ensureAudio();
     const state = get();
     if (!state.current) return;
+    if (recovering) { wantsPlayback = !wantsPlayback; return; }
     if (el.paused) {
+      wantsPlayback = true;
       if (!el.src || el.error || state.error) {
-        loadAndPlay(state.current, true);
+        loadAndPlay(state.current, true, pendingMs ?? 0);
         return;
       }
-      void el.play().catch((error) => handlePlaybackFailure(loadSeq, attemptSeq, state.current!, error));
+      const seq = loadSeq;
+      const attempt = attemptSeq;
+      const track = state.current;
+      void el.play().catch((error) => handlePlaybackFailure(seq, attempt, track, error));
     } else {
+      wantsPlayback = false;
       el.pause();
     }
   },
 
   pause: () => {
+    wantsPlayback = false;
     ensureAudio().pause();
   },
 
@@ -385,10 +441,14 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     const el = ensureAudio();
     const state = get();
     const clamped = Math.max(0, Math.min(ms, Number.isFinite(el.duration) ? el.duration * 1000 : ms));
-    if (Number.isFinite(el.duration)) {
+    if (Number.isFinite(el.duration) && !recovering && el.readyState >= 1) {
       el.currentTime = clamped / 1000;
+      pendingMs = null;
+    } else if (state.current?.playable && Number.isFinite(clamped)) {
+      pendingMs = clamped;
     }
     clock.set({ timeMs: clamped, durationMs: state.current?.durationMs || clock.getSnapshot().durationMs });
+    saveSession(true);
   },
 
   setVolume: (value) => {
@@ -414,7 +474,47 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     set({ repeat: mode });
   },
 
+  restoreSession: async () => {
+    if (get().current) return;
+    const seq = loadSeq;
+    try {
+      const raw = window.localStorage.getItem(SESSION_KEY);
+      if (!raw) return;
+      const { ids, index, ms } = JSON.parse(raw);
+      if (!Array.isArray(ids) || !Number.isInteger(index) || index < 0 || index >= ids.length
+        || typeof ms !== "number" || !Number.isFinite(ms) || ms < 0
+        || !ids.every(id => typeof id === "string" && id.length > 0)) return;
+      const byId = new Map<string, Track>();
+      const unique = [...new Set<string>(ids)];
+      for (let offset = 0; offset < unique.length; offset += 24) {
+        const batch = unique.slice(offset, offset + 24);
+        const results = await Promise.allSettled(batch.map(id => api.track(id)));
+        if (seq !== loadSeq || get().current) return;
+        results.forEach((result, i) => {
+          if (result.status === "fulfilled" && result.value?.id === batch[i]) byId.set(batch[i], result.value);
+        });
+      }
+      const queue: Track[] = [];
+      let restoredIndex = -1;
+      ids.forEach((id: string, i: number) => {
+        const track = byId.get(id);
+        if (!track || track.unavailable || !track.playable || !track.audioUrl) return;
+        if (i === index) restoredIndex = queue.length;
+        queue.push(track);
+      });
+      if (restoredIndex < 0 || seq !== loadSeq || get().current) return;
+      const current = queue[restoredIndex];
+      loadSeq++;
+      pendingMs = current.durationMs > 0 && ms >= current.durationMs ? 0 : ms;
+      set({ queue, current, index: restoredIndex, playing: false, restored: true, loading: false, error: null });
+      clock.set({ timeMs: pendingMs, durationMs: current.durationMs, playing: false });
+    } catch { /* A bad local session cannot block startup. */ }
+  },
+
   clear: () => {
+    recovering = false;
+    wantsPlayback = false;
+    pendingMs = null;
     loadSeq += 1;
     attemptSeq += 1;
     handledAttempt = -1;
@@ -424,7 +524,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     clock.reset();
     autoplayInFlight = false;
     autoplayExhaustedSeed = null;
-    set({ queue: [], index: -1, current: null, playing: false, loading: false, error: null });
+    set({ queue: [], index: -1, current: null, playing: false, restored: false, loading: false, error: null });
     ensureAudio().removeAttribute("src");
   },
 }));
