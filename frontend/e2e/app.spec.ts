@@ -250,3 +250,24 @@ test("gives songs a responsive grid and keeps collections in an artwork rail", a
   await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
   await expect(page.locator("aside[data-lyrics-state]")).toBeVisible();
 });
+
+test("switches the immersive visual scene without resetting local audio", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+  await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
+  const scene = page.getByRole("dialog", { name: "Modo inmersivo" });
+  const audio = page.locator("audio[data-stefani-player]");
+  await expect(scene).toHaveAttribute("data-immersive-scene", "cover");
+  await expect(scene.locator("canvas")).toHaveCount(0);
+  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
+  const before = await audio.evaluate((el: HTMLAudioElement) => ({ time: el.currentTime, src: el.currentSrc }));
+  await scene.getByRole("button", { name: "Cl\u00e1sico" }).click();
+  await expect(scene).toHaveAttribute("data-immersive-scene", "classic");
+  await scene.getByRole("button", { name: "Portada" }).click();
+  await expect(scene.locator("canvas")).toHaveCount(0);
+  const after = await audio.evaluate((el: HTMLAudioElement) => ({ time: el.currentTime, src: el.currentSrc, paused: el.paused }));
+  expect(after.src).toBe(before.src);
+  expect(after.time).toBeGreaterThanOrEqual(before.time);
+  expect(after.paused).toBe(false);
+  await expect(scene.getByRole("region", { name: "Letra" })).toBeVisible();
+});

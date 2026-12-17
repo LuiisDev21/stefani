@@ -4,8 +4,9 @@ import { buildImmersiveContrast, type ImmersiveScrim } from "../../lib/lyricCont
 
 const GRID = 48;
 const CROSSFADE_MS = 1400;
-const MAX_RENDER_WIDTH = 1280;
-const MAX_RENDER_HEIGHT = 720;
+const MAX_RENDER_WIDTH = 768;
+const MAX_RENDER_HEIGHT = 432;
+const AMBIENT_FRAME_MS = 1000 / 30;
 const DEFAULT_SCRIM = buildImmersiveContrast(null).scrim;
 
 /**
@@ -13,7 +14,7 @@ const DEFAULT_SCRIM = buildImmersiveContrast(null).scrim;
  * octaves of simplex noise. The warp is computed per vertex on a coarse grid
  * (one draw call, no vertex buffers rebuilt) and interpolated across the
  * fragment; the texture is only 64×64, the internal canvas is capped at
- * 1280×720 regardless of DPR, and it draws at the display refresh rate while
+ * 768×432 regardless of DPR. It draws at up to 30 FPS while
  * the music plays (paused/hidden/reduced-motion stops the loop). Mica/Acrylic
  * never get repainted by CSS blur.
  */
@@ -247,6 +248,7 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
   let disposed = false;
   let raf = 0;
   let lastTs = 0;
+  let lastDrawTs = Number.NEGATIVE_INFINITY;
   let time = 0;
   let blend = 1;
   let blendStart = 0;
@@ -323,8 +325,10 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
       if (blend >= 1) needsDraw = true;
     }
     if (moving()) time += dt;
-    if (needsDraw || moving() || blend < 1) {
+    // The backdrop is deliberately soft; reserve display-rate updates for the lyric and controls.
+    if (needsDraw || ((moving() || blend < 1) && timestamp - lastDrawTs >= AMBIENT_FRAME_MS - 1)) {
       draw();
+      lastDrawTs = timestamp;
       needsDraw = false;
     }
     if (moving() || blend < 1) {

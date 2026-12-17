@@ -269,6 +269,14 @@ utilidades de Tailwind):
 
 ### 5.2 Fondo del reproductor inmersivo
 
+**Portada** es la escena predeterminada: la imagen ocupa el lateral y se
+desvanece bajo un degradado fijo antes de la letra. No usa WebGL. Conserva
+la portada anterior mientras se decodifica la siguiente y solo anima la
+transición entre imágenes (240 ms, sin animación con movimiento reducido).
+El selector del inmersivo permite volver a **Clásico** sin reiniciar la
+pista ni alterar la sincronía. La preferencia se guarda en ese perfil.
+
+
 - La portada se procesa una vez por pista en `coverArt.ts`: recorte cuadrado a
   64×64, extracción del acento vívido por sectores de tono (con umbral de
   presencia y grises neutros), tinte del 45 % en zonas oscuras hacia ese acento
@@ -276,12 +284,11 @@ utilidades de Tailwind):
 - WebGL dibuja una rejilla de 48×48 celdas en una sola llamada; el vertex shader
   aplica un warp de dos octavas de ruido simplex y el fragment shader muestrea
   la textura 64×64, añade viñeta, saturación, contraste, atenuación y dithering.
-- El lienzo interno se limita a 1280×720 (sin multiplicar por DPR) y la
-  geometría se mide solo al redimensionar, no en cada cuadro; mientras la música
-  suena se dibuja en cada frame a la tasa del monitor (60 fps+), y se detiene con
-  la pausa, la pestaña oculta o `prefers-reduced-motion`. Cambiar de pista hace
-  fundido cruzado de 1,4 s. El render usa la GPU por hardware por defecto; la
-  variable `STEFANI_SOFTWARE_WEBVIEW=1` fuerza el modo software de respaldo.
+- En **Clásico**, el lienzo interno se limita a 768×432, sin multiplicar por DPR.
+  El fondo dibuja a un objetivo de 30 FPS como máximo aproximado para dejar
+  margen a la letra y al transporte, que no están sujetos a ese límite. La
+  animación continua del fondo se detiene en pausa, con la ventana oculta o
+  con `prefers-reduced-motion`. El fundido de textura dura 1,4 s.
 - El dither es espacial y estático (sin parpadeo temporal) y el shader sólo
   actualiza el tiempo y el cruce de textura por frame; sin WebGL queda el
   respaldo 2D de 12×12 (lavado de color suave); en ambos casos los

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { clock } from "../../player/clock";
@@ -129,6 +129,29 @@ beforeEach(() => {
 });
 
 describe("ImmersiveView", () => {
+  it("starts in the still cover scene and saves the classic style without touching playback", () => {
+    const { unmount } = renderImmersive();
+    const dialog = screen.getByRole("dialog", { name: "Modo inmersivo" });
+    const cover = screen.getByRole("button", { name: "Portada" });
+    const classic = screen.getByRole("button", { name: "Cl\u00e1sico" });
+    expect(cover).toHaveAttribute("aria-pressed", "true");
+    expect(dialog.querySelector("canvas")).toBeNull();
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeEnabled();
+
+    fireEvent.click(classic);
+    expect(dialog).toHaveAttribute("data-immersive-scene", "classic");
+    expect(classic).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeEnabled();
+    expect(window.localStorage.getItem("stefani:immersive-scene:v1")).toBe("classic");
+
+    unmount();
+    renderImmersive();
+    expect(screen.getByRole("button", { name: "Cl\u00e1sico" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Portada" }));
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-immersive-scene", "cover");
+    expect(screen.getByRole("dialog").querySelector("canvas")).toBeNull();
+  });
+
   it("paints the machine translation and pronunciation according to prefs", async () => {
     writeLyricPrefs(
       { ...defaultLyricPrefs(false), weight: 700, scale: 110, translationScale: 120 },

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { formatTime } from "../../lib/format";
+import { cn } from "../../lib/cn";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import type { Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
@@ -16,6 +17,50 @@ import { hiResArtwork } from "../../lib/artwork";
 import { useTrackOffset } from "../../lib/useTrackOffset";
 import type { CoverArt } from "../../lib/coverArt";
 import { buildImmersiveContrast, lyricPaletteStyle } from "../../lib/lyricContrast";
+
+const SCENE_KEY = "stefani:immersive-scene:v1";
+type Scene = "cover" | "classic";
+
+function initialScene(): Scene {
+  try { return window.localStorage.getItem(SCENE_KEY) === "classic" ? "classic" : "cover"; }
+  catch { return "cover"; }
+}
+
+/** Keep the last decoded sleeve until the new image can actually be painted. */
+function CoverScene({ url }: { url?: string }) {
+  const [art, setArt] = useState<{ current?: string; previous?: string }>({});
+  useEffect(() => {
+    if (!url) { setArt({}); return; }
+    let cancelled = false;
+    const image = new Image();
+    const show = () => {
+      if (!cancelled) setArt((last) => last.current === url ? last : { current: url, previous: last.current });
+    };
+    image.onload = () => {
+      if (typeof image.decode === "function") void image.decode().then(show, show);
+      else show();
+    };
+    image.onerror = () => { if (!cancelled) setArt({}); };
+    image.src = url;
+    return () => { cancelled = true; image.onload = null; image.onerror = null; };
+  }, [url]);
+
+  return (
+    <div className="immersive-cover-scene" aria-hidden="true">
+      {art.previous && <img src={art.previous} alt="" draggable={false} data-cover-previous />}
+      {art.current && (
+        <img
+          key={art.current}
+          src={art.current}
+          alt=""
+          draggable={false}
+          data-cover-current
+          onAnimationEnd={() => setArt((last) => last.current === art.current ? { current: art.current } : last)}
+        />
+      )}
+    </div>
+  );
+}
 
 /** Two initials for the artwork placeholder. */
 function initials(title: string): string {
@@ -52,9 +97,15 @@ export function ImmersiveView() {
 
   const desktop = useApp((state) => state.info?.desktop ?? true);
   const prefs = useLyricPrefs();
+  const [scene, setScene] = useState<Scene>(initialScene);
   const [coverArt, setCoverArt] = useState<CoverArt | null>(null);
+  const classic = scene === "classic";
+  function selectScene(next: Scene) {
+    setScene(next);
+    try { window.localStorage.setItem(SCENE_KEY, next); } catch { /* Optional preference. */ }
+  }
   const artworkUrl = current?.artworkUrl ? hiResArtwork(current.artworkUrl) : undefined;
-  const contrast = useMemo(() => buildImmersiveContrast(coverArt), [coverArt]);
+  const contrast = useMemo(() => buildImmersiveContrast(classic ? coverArt : null), [classic, coverArt]);
   const palette = useMemo(() => lyricPaletteStyle(contrast), [contrast]);
   const lines = lyrics?.lines ?? [];
   const hasGeneratedAnnotations = useMemo(
@@ -86,25 +137,38 @@ export function ImmersiveView() {
       role="dialog"
       aria-modal="true"
       aria-label="Modo inmersivo"
+      data-immersive-scene={scene}
       style={palette as CSSProperties}
       onKeyDown={(event) => {
         if (event.key === "Escape") setImmersive(false);
       }}
     >
-      <AmbientBackdrop
-        url={artworkUrl}
-        active={playing && Boolean(current)}
-        onArtwork={setCoverArt}
-      />
+      {classic ? (
+        <AmbientBackdrop url={artworkUrl} active={playing && Boolean(current)} onArtwork={setCoverArt} />
+      ) : (
+        <CoverScene url={artworkUrl} />
+      )}
 
-      <header
-        className="relative z-10 h-10 shrink-0"
-        style={{ ["--wails-draggable" as string]: "drag" }}
-      />
+      <header className="relative z-10 flex h-12 shrink-0 justify-end px-[clamp(16px,5vw,96px)] pt-3">
+        <div role="group" aria-label="Estilo inmersivo" className="flex h-8 items-center gap-0.5 rounded-full bg-black/60 p-0.5 ring-1 ring-white/15">
+          <button
+            type="button"
+            aria-pressed={!classic}
+            className="immersive-style-option"
+            onClick={() => selectScene("cover")}
+          >Portada</button>
+          <button
+            type="button"
+            aria-pressed={classic}
+            className="immersive-style-option"
+            onClick={() => selectScene("classic")}
+          >Clásico</button>
+        </div>
+      </header>
 
-      <main className="relative z-10 flex min-h-0 flex-1 items-center gap-[clamp(28px,4.5vw,88px)] px-[clamp(20px,5vw,96px)] py-6">
-        <section className="hidden w-[clamp(240px,31vw,560px)] shrink-0 self-center sm:block">
-          <div className="aspect-square w-full overflow-hidden rounded-[12px] bg-white/[0.06] shadow-[var(--shadow-product)]">
+      <main className={cn("relative z-10 flex min-h-0 flex-1 gap-[clamp(24px,4vw,72px)] px-[clamp(20px,5vw,96px)] py-6", classic ? "items-center" : "items-end")}>
+        <section className={cn("hidden shrink-0 sm:block", classic ? "w-[clamp(240px,31vw,560px)] self-center" : "w-[clamp(200px,34vw,570px)] pb-6")}>
+          {classic ? <div className="aspect-square w-full overflow-hidden rounded-[12px] bg-white/[0.06] shadow-[var(--shadow-product)]">
             {current?.artworkUrl ? (
               <img src={hiResArtwork(current.artworkUrl)} alt="" className="h-full w-full object-cover" draggable={false} />
             ) : (
@@ -112,9 +176,9 @@ export function ImmersiveView() {
                 {current ? initials(current.title) : ""}
               </div>
             )}
-          </div>
-          <div className="mt-5 min-w-0">
-            <h2 className="truncate text-[clamp(18px,1.7vw,23px)] font-semibold tracking-[-0.4px] text-white">
+          </div> : null}
+          <div className={cn("min-w-0", classic && "mt-5")}>
+            <h2 className={cn("truncate font-semibold tracking-[-0.035em] text-white", classic ? "text-[clamp(18px,1.7vw,23px)]" : "text-[clamp(22px,3vw,48px)] leading-tight")}>
               {current?.title ?? "Sin canción"}
             </h2>
             <p
@@ -127,7 +191,7 @@ export function ImmersiveView() {
         </section>
 
         <section
-          className="relative min-h-0 min-w-0 flex-1 self-stretch pl-[clamp(0px,2.5vw,56px)]"
+          className={cn("relative min-h-0 min-w-0 flex-1 self-stretch", classic ? "pl-[clamp(0px,2.5vw,56px)]" : "pr-0")}
           aria-label="Letra"
         >
           <LyricsView
