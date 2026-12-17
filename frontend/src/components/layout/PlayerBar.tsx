@@ -22,7 +22,7 @@ import { useApp } from "../../stores/appStore";
 import { PLAYBACK_RATES, usePlayer } from "../../stores/playerStore";
 import { capabilitiesFor } from "../../player/capabilities";
 import { useDuration, usePlaybackTime } from "../../player/clock";
-import { Cover } from "../ui/Cover";
+import { TransportCover } from "./TransportCover";
 import { IconButton } from "../ui/IconButton";
 import { Slider } from "../ui/Slider";
 import { WavyProgress } from "../ui/WavyProgress";
@@ -69,13 +69,13 @@ export function PlayerBar() {
 
   return (
     <footer className="app-playerbar shrink-0 border-t border-line bg-elevated px-6 py-3">
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1fr)] items-center gap-6">
+      <div className="transport-layout">
         {/* Now playing */}
         <div className="flex min-w-0 items-center gap-3">
           {current ? (
             <>
-              <Cover title={current.title} src={current.artworkUrl} size={48} />
-              <div className="min-w-0">
+              <TransportCover title={current.title} src={current.artworkUrl} />
+              <div key={current.id} className="transport-credits min-w-0">
                 <p className="truncate text-[13.5px] font-semibold tracking-[-0.2px] text-ink">{current.title}</p>
                 <p className="min-w-0 truncate text-[12px] text-muted">
                   {current.artist ? (
@@ -108,7 +108,7 @@ export function PlayerBar() {
         </div>
 
         {/* Transport */}
-        <div className="flex flex-col items-center gap-1.5">
+        <div className="transport-main flex min-w-0 flex-col items-center gap-1">
           <div className="flex items-center gap-1">
             <IconButton label="Anterior" onClick={previous} disabled={!current}>
               <SkipBack className="h-4 w-4" />
@@ -159,7 +159,7 @@ export function PlayerBar() {
         </div>
 
         {/* Output controls */}
-        <div className="flex items-center justify-end gap-2">
+        <div className="transport-output flex items-center justify-end gap-1">
           <IconButton
             label="Cola de reproducción"
             size="sm"
@@ -209,7 +209,7 @@ export function PlayerBar() {
             max={100}
             onChange={(value) => setVolume(value / 100)}
             format={(value) => `${value}%`}
-            className="w-[86px]"
+            className="transport-volume w-[68px]"
           />
           <IconButton label="Abrir modo inmersivo" onClick={() => setImmersive(true)} disabled={!current}>
             <Maximize2 className="h-4 w-4" />

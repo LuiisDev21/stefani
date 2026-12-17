@@ -39,6 +39,8 @@ interface PlayerState {
 
   loadQueue: (tracks: Track[], startIndex?: number, autoplay?: boolean) => void;
   playTrack: (track: Track, queue?: Track[]) => void;
+  enqueue: (track: Track) => boolean;
+  moveUpcoming: (from: number, to: number) => boolean;
   toggle: () => void;
   pause: () => void;
   next: () => void;
@@ -375,6 +377,26 @@ export const usePlayer = create<PlayerState>((set, get) => ({
       set({ queue: [track], index: 0, current: track, error: null });
     }
     loadAndPlay(track, true);
+  },
+
+  enqueue: (track) => {
+    const { current, index, queue } = get();
+    if (!current || index < 0 || !track.playable || track.unavailable) return false;
+    set({ queue: [...queue, track] });
+    saveSession(true);
+    return true;
+  },
+
+  moveUpcoming: (from, to) => {
+    const { index, queue } = get();
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from <= index || to <= index ||
+        from >= queue.length || to >= queue.length || from === to) return false;
+    const next = [...queue];
+    const [track] = next.splice(from, 1);
+    next.splice(to, 0, track);
+    set({ queue: next });
+    saveSession(true);
+    return true;
   },
 
   toggle: () => {

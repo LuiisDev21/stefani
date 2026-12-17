@@ -56,7 +56,7 @@ export function HomeView() {
         {hero ? (
           <section
             aria-label={heroIsCurrent ? "Sonando ahora" : "Tu biblioteca"}
-            className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-line bg-elevated p-3 sm:p-4"
+            className="flex flex-wrap items-center gap-x-4 gap-y-3 home-now-playing rounded-xl p-3 sm:p-4"
           >
             <Cover
               title={hero.title}

@@ -279,3 +279,19 @@ describe("playback continuity", () => {
     expect(usePlayer.getState().current?.id).toBe(fresh.id);
   });
 });
+
+describe("editable playback queue", () => {
+  it("inserts at the end, moves only upcoming items and preserves the current track", () => {
+    const first = track("local", "first");
+    const next = track("local", "next");
+    const last = track("local", "last");
+    usePlayer.setState({ current: null, index: -1, queue: [] });
+    expect(usePlayer.getState().enqueue(last)).toBe(false);
+    usePlayer.setState({ current: first, index: 0, queue: [first, next], playing: true });
+    expect(usePlayer.getState().enqueue({ ...last, unavailable: true })).toBe(false);
+    expect(usePlayer.getState().enqueue(last)).toBe(true);
+    expect(usePlayer.getState().moveUpcoming(2, 0)).toBe(false);
+    expect(usePlayer.getState().moveUpcoming(2, 1)).toBe(true);
+    expect(usePlayer.getState()).toMatchObject({ queue: [first, last, next], index: 0, current: first, playing: true });
+  });
+});

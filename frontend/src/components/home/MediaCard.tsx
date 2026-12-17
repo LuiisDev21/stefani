@@ -23,7 +23,7 @@ export function MediaCard({ track, onPlay, className }: MediaCardProps) {
 
   return (
     <button type="button" onClick={onPlay} className={cn("group w-full text-left", className)}>
-      <div className="relative aspect-square w-full overflow-hidden rounded-[10px] border border-line bg-card">
+      <div className="relative aspect-square w-full overflow-hidden rounded-[10px] bg-card">
         {track.artworkUrl ? (
           <img src={track.artworkUrl} alt="" loading="lazy" className="h-full w-full object-cover" draggable={false} />
         ) : (
@@ -33,9 +33,9 @@ export function MediaCard({ track, onPlay, className }: MediaCardProps) {
         )}
         <span
           aria-hidden="true"
-          className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="media-play-veil absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
         >
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-on-accent">
+          <span className="media-play-disc flex h-10 w-10 items-center justify-center rounded-full bg-accent text-on-accent">
             <Play className="ml-0.5 h-4 w-4 fill-current" />
           </span>
         </span>

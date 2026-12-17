@@ -277,11 +277,9 @@
 @keyframes immersive-in {
   from {
     opacity: 0;
-    transform: scale(1.012);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -486,4 +484,157 @@ html[data-window-effect="transparent"] .app-side-panel > aside {
 @media (prefers-reduced-motion: reduce) {
   .immersive-cover-scene > [data-cover-current] { animation: none; }
   .immersive-cover-scene > [data-cover-previous] { display: none; }
+}
+
+/* Sleeve pages borrow their pigment from the record, not from the playing track. */
+.collection-header {
+  margin: 16px clamp(14px, 2.8%, 30px) 0;
+  padding: 14px clamp(16px, 4%, 36px) clamp(24px, 4%, 40px);
+  border-radius: 12px;
+  background: linear-gradient(108deg, color-mix(in srgb, var(--sleeve-pigment) 26%, var(--color-surface)), var(--color-elevated) 85%);
+}
+.collection-nav { margin-bottom: 18px; }
+.collection-nav button { margin-bottom: 0; }
+.collection-layout { display: flex; align-items: end; gap: clamp(16px, 4%, 36px); }
+.collection-cover {
+  width: clamp(104px, 26%, 192px) !important;
+  height: auto !important;
+  aspect-ratio: 1;
+  box-shadow: 0 8px 20px rgb(0 0 0 / .23);
+}
+.collection-title {
+  font-size: clamp(28px, 4.3vw, 62px);
+  line-height: .99;
+  font-weight: 740;
+  letter-spacing: -.065em;
+  margin: 6px 0 10px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.collection-detail, .collection-description { font-size: 13px; color: var(--color-body); }
+.collection-description { max-width: 56ch; margin-top: 8px; }
+.collection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+.collection-pin { position: sticky; top: 0; z-index: 12; height: 0; }
+.collection-mini {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px clamp(16px, 4%, 36px);
+  background-color: var(--color-elevated);
+  border-bottom: 1px solid var(--color-line);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: opacity 150ms ease, transform 180ms ease-out;
+}
+.collection-pin[data-pinned="true"] .collection-mini { opacity: 1; pointer-events: auto; transform: none; }
+@media (max-width: 560px) {
+  .collection-layout { flex-direction: column; align-items: start; }
+  .collection-cover { width: 112px !important; }
+}
+
+/* The queue takes its width once; only the panel layer slides, never the list layout. */
+.queue-panel { animation: queue-in 210ms cubic-bezier(.2,.7,.2,1) both; }
+@keyframes queue-in {
+  from { transform: translateX(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.queue-check { animation: queue-check 180ms ease-out; }
+@keyframes queue-check { from { transform: scale(.66); opacity: .45; } }
+@media (hover: none) {
+  .queue-add-action, .queue-order { opacity: 1 !important; }
+}
+@media (max-width: 1023px) {
+  .app-side-panel[data-panel="queue"] {
+    display: flex;
+    position: absolute;
+    z-index: 20;
+    inset: 0 0 0 auto;
+    max-width: 100%;
+    box-shadow: -8px 0 24px rgb(0 0 0 / .22);
+  }
+  .app-side-panel[data-panel="queue"] .queue-panel { max-width: calc(100vw - 26px) !important; }
+  .queue-panel > [role="separator"] { display: none; }
+}
+
+/* A quiet sidebar, an open reading surface, and a distinct transport deck. */
+.app-shell { --stage-surface: color-mix(in srgb, var(--color-bg) 97%, var(--color-ink)); }
+.app-shell .app-sidebar { border-color: var(--color-line-soft); }
+#main-content { background: var(--stage-surface); }
+.app-shell .app-side-panel { border-color: var(--color-line-soft); }
+.home-now-playing {
+  background: linear-gradient(100deg, var(--color-surface), var(--color-elevated));
+  box-shadow: inset 3px 0 var(--color-line-strong);
+}
+.home-shelf-art {
+  position: relative;
+  box-shadow: inset 0 -1px var(--color-line-soft);
+  transition: opacity 150ms ease;
+}
+.group:hover .home-shelf-art, .group:focus-within .home-shelf-art { opacity: .92; }
+.shelf-play-affordance {
+  transition: opacity 135ms ease-out, transform 155ms ease-out;
+  transform: translateX(-3px);
+}
+.group:hover .shelf-play-affordance, .group:focus-within .shelf-play-affordance { transform: none; }
+.media-play-veil { transition: opacity 150ms ease-out; }
+.media-play-disc { transform: scale(.88); transition: transform 150ms ease-out; }
+.group:hover .media-play-disc, .group:focus-visible .media-play-disc { transform: none; }
+
+.app-playerbar {
+  position: relative;
+  z-index: 22;
+  background-image: linear-gradient(100deg, color-mix(in srgb, var(--color-surface) 91%, var(--color-accent)), transparent 46%);
+  border-top-color: var(--color-line-soft);
+}
+.transport-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(225px, 1.48fr) minmax(248px,1fr);
+  align-items: center;
+  gap: 16px;
+}
+.transport-sleeve { position: relative; overflow: hidden; flex: none; width: 46px; height: 46px; border-radius: 7px; background: var(--color-card); }
+.transport-sleeve img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.transport-sleeve [data-player-cover-image] { animation: transport-art-in 200ms ease-out both; }
+@keyframes transport-art-in { from { opacity: 0; } }
+.transport-credits { animation: transport-credits-in 170ms ease-out both; }
+@keyframes transport-credits-in { from { opacity: .55; transform: translateY(3px); } }
+.wave-pigment { transition: stroke 200ms ease-out, fill 200ms ease-out; }
+.immersive-sleeve-flight {
+  position: fixed; inset: 0 auto auto 0; z-index: 9;
+  aspect-ratio: 1; object-fit: cover; pointer-events: none;
+  opacity: 0; transform-origin: top left;
+}
+@media (min-width: 760px) and (max-width: 1140px) {
+  .transport-layout { grid-template-columns: minmax(0,1fr) minmax(225px,1.4fr) minmax(195px,1fr); }
+  .transport-volume { display: none !important; }
+}
+@media (max-width: 759px) {
+  .transport-layout { grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; }
+  .transport-main { grid-row: 2; grid-column: 1 / -1; }
+  .transport-volume { display: none !important; }
+  .transport-output { grid-column: 2; gap: 0 !important; }
+}
+@media (max-width: 430px) {
+  .app-playerbar { padding-inline: 10px; }
+  .transport-output > button { width: 27px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .transport-sleeve [data-player-cover-old], .immersive-sleeve-flight { display: none; }
+}
+
+html[data-window-effect="mica"] #main-content,
+html[data-window-effect="acrylic"] #main-content,
+html[data-window-effect="transparent"] #main-content {
+  background: color-mix(in srgb, var(--stage-surface) 72%, transparent);
+}
+
+/* A single moving sleeve on entry; avoid fading a full-screen masked layer at the same time. */
+.immersive-enter[data-sleeve-entry] { animation: none; }
+.immersive-cover-scene > [data-sleeve-initial] { animation: none; }
+
+/* Let the WebView skip painting off-screen rows without hiding them from find or tab. */
+.record-tracks[data-long-list] > li {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 52px;
 }

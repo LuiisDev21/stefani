@@ -301,3 +301,73 @@ test("uses the cover accent on both playback waves and restores the neutral them
   await page.getByRole("button", { name: "Del tema", exact: true }).click();
   await expect(wave).toHaveAttribute("stroke", "var(--color-ink)");
 });
+
+test("opens a colored record sleeve and keeps its play action reachable after scrolling", async ({ page }, testInfo) => {
+  const cover = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192"><rect width="192" height="192" fill="#1c5778"/><circle cx="96" cy="96" r="64" fill="#f3965a"/></svg>',
+  );
+  let tracks: Record<string, unknown>[] = [];
+  await page.route("**/wails/runtime", async (route) => {
+    const req = route.request();
+    const method = req.method() === "POST" ? req.postDataJSON()?.args?.methodID : 0;
+    if (method === 3259567964) {
+      const response = await route.fetch();
+      const data = await response.json();
+      tracks = data.library ?? [];
+      return route.fulfill({ response, json: data });
+    }
+    if (method === 2874917745) return route.fulfill({ json: [
+      { title: "Discos", items: [{ title: "Noches de puerto", cover, listId: "album-fixture", videoId: "", artistId: "", subtitle: "Álbum" }] },
+    ] });
+    if (method === 3916917430) return route.fulfill({ json: {
+      id: "album-fixture", title: "Noches de puerto", kind: "album", cover, artist: "Paper Band", artistId: "", subtitle: "Álbum • 2026", meta: "",
+      tracks: Array.from({ length: 36 }, (_, index) => index === 0 ? tracks[0] : { ...tracks[0], id: "fixture-" + index, title: "Demo " + index }),
+      shelves: [],
+    } });
+    return route.continue();
+  });
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Abrir Noches de puerto" }).click();
+  await expect(page.getByRole("heading", { name: "Noches de puerto", level: 1 })).toBeVisible();
+  await expect.poll(() => page.locator(".collection-header").evaluate((el) =>
+    (el as HTMLElement).style.getPropertyValue("--sleeve-pigment"))).toMatch(/^#[0-9a-f]{6}$/i);
+  await page.screenshot({ path: testInfo.outputPath("stefani-coleccion.png") });
+  const stage = page.locator("#main-content");
+  await stage.evaluate((el) => { el.scrollTop = 660; });
+  const pin = stage.locator(".collection-pin");
+  await expect(pin).toHaveAttribute("data-pinned", "true");
+  await pin.getByRole("button", { name: "Reproducir", exact: true }).click();
+  await expect.poll(() => page.locator("audio[data-stefani-player]").evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
+  await stage.evaluate((el) => { el.scrollTop = 0; });
+  await expect(pin).toHaveAttribute("data-pinned", "false");
+});
+
+test("adds and moves queue entries without interrupting playback; opens the queue at narrow width", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  const library = page.locator("#main-content").getByRole("list", { name: "Canciones" });
+  await library.getByRole("button", { name: /^Reproducir / }).first().click();
+  const audio = page.locator("audio[data-stefani-player]");
+  await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
+  const before = await audio.evaluate((el: HTMLAudioElement) => el.currentSrc);
+  const add = library.getByRole("button", { name: /^Añadir .* a la cola$/ }).first();
+  const name = (await add.getAttribute("aria-label"))!.slice(7, -10);
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Añadida a la cola", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Cola de reproducción" }).click();
+  const queue = page.getByRole("complementary", { name: "Cola", exact: true });
+  const rows = queue.locator("[data-queue-key]");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.last()).toContainText(name);
+  await rows.last().getByRole("button", { name: /^Subir / }).focus();
+  await page.keyboard.press("Enter");
+  await expect(rows.nth(1)).toContainText(name);
+  expect(await audio.evaluate((el: HTMLAudioElement) => ({ src: el.currentSrc, paused: el.paused }))).toEqual({ src: before, paused: false });
+
+  await page.setViewportSize({ width: 520, height: 800 });
+  await expect(queue).toBeVisible();
+  await expect(queue.getByRole("separator")).not.toBeVisible();
+  await queue.getByRole("button", { name: "Volver a la letra" }).click();
+  await expect(queue).toHaveCount(0);
+});

@@ -1,3 +1,5 @@
+import { MediaCard } from "../../components/home/MediaCard";
+import { SectionTitle } from "../../components/ui/SectionTitle";
 import { LibraryBig, Upload } from "lucide-react";
 import { useApp } from "../../stores/appStore";
 import { Button } from "../../components/ui/Button";
@@ -11,6 +13,15 @@ export function LibraryView() {
   const counts = useApp((state) => state.counts);
   const importAudio = useApp((state) => state.importAudio);
   const openPicker = useApp((state) => state.openPicker);
+  const openTrack = useApp((state) => state.openTrack);
+  const distinctCovers = new Set<string>();
+  const sleeves: typeof library = [];
+  for (const track of library) {
+    if (!track.artworkUrl || !track.playable || track.unavailable || distinctCovers.has(track.artworkUrl)) continue;
+    distinctCovers.add(track.artworkUrl);
+    sleeves.push(track);
+    if (sleeves.length === 5) break;
+  }
   const focusSearch = useApp((state) => state.focusSearch);
 
   return (
@@ -35,6 +46,16 @@ export function LibraryView() {
       />
 
       <div className="px-7 pb-10">
+        {sleeves.length > 1 && (
+          <section className="mb-7" aria-label="Portadas de tu biblioteca">
+            <SectionTitle title="Portadas de tu biblioteca" />
+            <ul className="flex snap-x gap-4 overflow-x-auto px-1 pt-1 pb-3">
+              {sleeves.map((track) => <li key={track.id} className="w-[116px] shrink-0 snap-start sm:w-[138px]">
+                <MediaCard track={track} onPlay={() => void openTrack(track, library)} />
+              </li>)}
+            </ul>
+          </section>
+        )}
         {library.length === 0 ? (
           <EmptyState
             icon={<LibraryBig className="h-5 w-5" />}

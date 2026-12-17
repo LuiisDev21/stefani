@@ -1,4 +1,6 @@
-import { LoaderCircle, ArrowDown, ArrowLeft, ArrowUp, ListMusic, Play, Plus, Trash2, UploadCloud } from "lucide-react";
+import { QueueAddButton } from "../../components/track/QueueAddButton";
+import { CollectionHeader } from "../../components/layout/CollectionHeader";
+import { LoaderCircle, ArrowDown, ArrowLeft, ArrowUp, ListMusic, Plus, Trash2, UploadCloud } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { formatRelativeDate, formatTime, plural } from "../../lib/format";
@@ -21,6 +23,7 @@ export function PlaylistsView() {
   const playlists = useApp((state) => state.playlists);
   const active = useApp((state) => state.activePlaylist);
   const tracks = useApp((state) => state.playlistTracks);
+  const listLoading = useApp((state) => state.playlistLoading);
   const go = useApp((state) => state.go);
   const openPlaylist = useApp((state) => state.openPlaylist);
   const createPlaylist = useApp((state) => state.createPlaylist);
@@ -73,36 +76,24 @@ export function PlaylistsView() {
     const totalMs = tracks.reduce((sum, track) => sum + track.durationMs, 0);
     return (
       <div className="min-h-0">
-        <TopBar
+        <CollectionHeader
+          key={active.id}
           title={active.name}
-          subtitle={`${plural(tracks.length, "canción", "canciones")} · ${formatTime(totalMs)} · ${active.origin === "ytmusic" ? "importada de YouTube Music" : "lista local"}`}
-          actions={
-            <>
-              <Button size="sm" variant="ghost" icon={<ArrowLeft className="h-3.5 w-3.5" />} onClick={() => go("playlists")}>
-                Listas
-              </Button>
-              <Button size="sm" variant="subtle" onClick={() => openRename(active)}>
-                Editar
-              </Button>
-              <Button
-                size="sm"
-                variant="primary"
-                icon={<Play className="h-3.5 w-3.5 fill-current" />}
-                disabled={tracks.length === 0}
-                onClick={() => tracks[0] && void openTrack(tracks[0], tracks)}
-              >
-                Reproducir
-              </Button>
-            </>
-          }
+          kind={active.origin === "ytmusic" ? "Lista de YouTube Music" : "Lista local"}
+          art={active.artwork || tracks[0]?.artworkUrl}
+          detail={listLoading ? undefined : `${plural(tracks.length, "canción", "canciones")} · ${formatTime(totalMs)}`}
+          description={active.description}
+          navigation={<Button size="sm" variant="ghost" icon={<ArrowLeft className="h-3.5 w-3.5" />} onClick={() => go("playlists")}>Listas</Button>}
+          extra={<Button size="sm" variant="subtle" onClick={() => openRename(active)}>Editar</Button>}
+          onPlay={tracks.length ? () => void openTrack(tracks[0], tracks) : undefined}
         />
 
-        <div className="px-7 pb-10">
-          {active.description ? (
-            <p className="mb-4 max-w-[70ch] text-[12.5px] leading-relaxed text-muted">{active.description}</p>
-          ) : null}
-
-          {tracks.length === 0 ? (
+        <div className="px-7 pt-5 pb-10">
+          {listLoading ? (
+            <div role="status" aria-label="Cargando canciones" className="space-y-3 p-2">
+              {[0, 1, 2].map((row) => <div key={row} className="h-8 rounded-md bg-surface motion-safe:animate-pulse" />)}
+            </div>
+          ) : tracks.length === 0 ? (
             <EmptyState
               icon={<ListMusic className="h-5 w-5" />}
               title="Esta lista esta vacia"
@@ -426,6 +417,7 @@ function PlaylistRow({ track, index, total, active, playing, loading, onPlay, on
         {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}
       </span>
       <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        <QueueAddButton track={track} />
         <IconButton label="Subir" size="sm" onClick={onUp} disabled={index === 0}>
           <ArrowUp className="h-3.5 w-3.5" />
         </IconButton>

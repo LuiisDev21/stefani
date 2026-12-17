@@ -28,6 +28,7 @@ export default function App() {
   const ready = useApp((state) => state.ready);
   const fatalError = useApp((state) => state.fatalError);
   const view = useApp((state) => state.view);
+  const pageId = useApp((state) => state.view === "collection" ? state.collection?.id : state.activePlaylist?.id);
   const immersive = useApp((state) => state.immersive);
   const pickerTrack = useApp((state) => state.pickerTrack);
   const playlists = useApp((state) => state.playlists);
@@ -39,7 +40,7 @@ export default function App() {
   const accentMode = useThemeStore((state) => state.accentMode);
   const refreshCoverAccent = useThemeStore((state) => state.refreshCoverAccent);
   const [navOpen, setNavOpen] = useState(false);
-  const showSidePanel = view !== "home" || trackLoaded || sidePanel !== "lyrics";
+  const showSidePanel = trackLoaded || sidePanel !== "lyrics";
 
   // When the accent follows the cover, every track change asks for the new
   // artwork's colour; a track without artwork restores the theme's accent.
@@ -71,6 +72,10 @@ export default function App() {
   useEffect(() => {
     void init();
   }, [init]);
+
+  useEffect(() => {
+    document.getElementById("main-content")?.scrollTo(0, 0);
+  }, [view, pageId]);
 
   useKeyboardShortcuts();
 
@@ -104,7 +109,7 @@ export default function App() {
     <TooltipProvider delayDuration={350}>
       <div className="app-shell flex h-full flex-col bg-bg">
         <TopNav onToggleNav={() => setNavOpen((open) => !open)} />
-        <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 flex-1 overflow-hidden">
           <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
           <main className="scroll-area min-w-0 flex-1" id="main-content">
             {view === "home" && <HomeView />}
@@ -115,7 +120,7 @@ export default function App() {
             {view === "settings" && <SettingsView />}
           </main>
           {showSidePanel ? (
-            <div className="app-side-panel hidden border-l border-line lg:flex">
+            <div className="app-side-panel hidden border-l border-line lg:flex" data-panel={sidePanel}>
               {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
             </div>
           ) : null}

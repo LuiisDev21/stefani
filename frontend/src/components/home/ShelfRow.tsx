@@ -50,7 +50,7 @@ export function ShelfRow({ shelf }: { shelf: Shelf }) {
                   <span className="block truncate text-[13px] font-medium text-ink">{item.title}</span>
                   <span className="block truncate text-[12px] text-muted">{item.subtitle || item.artist}</span>
                 </span>
-                <Play aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-muted opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />
+                <Play aria-hidden="true" className="shelf-play-affordance h-3.5 w-3.5 shrink-0 text-muted opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />
               </button>
               {item.artistId ? (
                 <button
@@ -77,7 +77,7 @@ export function ShelfRow({ shelf }: { shelf: Shelf }) {
                 className="block w-full rounded-[10px] text-left"
                 aria-label={"Abrir " + item.title}
               >
-                <Cover title={item.title} src={item.cover} size={152} rounded="rounded-[10px]" />
+                <Cover title={item.title} src={item.cover} size={152} bordered={false} className="home-shelf-art" rounded="rounded-[10px]" />
                 <span className="mt-2 block line-clamp-2 text-[13px] font-medium leading-[1.35] text-body group-hover:text-ink">
                   {item.title}
                 </span>

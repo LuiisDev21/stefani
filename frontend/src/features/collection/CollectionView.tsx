@@ -1,7 +1,6 @@
-import { ChevronLeft, Play, Shuffle } from "lucide-react";
+import { ChevronLeft, Shuffle } from "lucide-react";
 import { useApp } from "../../stores/appStore";
-import { Button } from "../../components/ui/Button";
-import { Cover } from "../../components/ui/Cover";
+import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ShelfRow } from "../../components/home/ShelfRow";
 import { TrackList } from "../../components/track/TrackList";
@@ -37,7 +36,7 @@ export function CollectionView() {
         <TopBar title="Abriendo" />
         <div className="px-8 pb-28">
           {back}
-          <div className="flex animate-pulse items-end gap-6">
+          <div className="flex animate-pulse items-end gap-6" role="status" aria-label="Cargando colección">
             <div className="h-[168px] w-[168px] rounded-[10px] bg-surface" />
             <div className="space-y-3 pb-2">
               <div className="h-3 w-16 rounded bg-surface" />
@@ -80,49 +79,26 @@ export function CollectionView() {
 
   return (
     <>
-      <TopBar title={collection.title} />
-      <div className="px-8 pb-28">
-        {back}
-
-        <header className="flex items-end gap-6">
-          <Cover
-            title={collection.title}
-            src={collection.cover}
-            size={168}
-            rounded={collection.kind === "artist" ? "rounded-full" : "rounded-[10px]"}
-            bordered={collection.kind !== "artist"}
-          />
-          <div className="min-w-0 pb-1">
-            <p className="text-[11px] font-medium text-muted">{kindLabel}</p>
-            <h2 className="mt-1 truncate text-[34px] leading-[1.1] font-semibold tracking-[-0.03em] text-ink">
-              {collection.title}
-            </h2>
-            <p className="mt-2 text-[12.5px] text-muted">
-              {[collection.artist, detail, collection.meta]
-                .filter((part) => part && part !== kindLabel)
-                .join(" · ")}
-            </p>
-          </div>
-        </header>
-
-        <div className="mt-6 flex items-center gap-2">
-          <Button onClick={() => playAll(false)} disabled={collection.tracks.length === 0}>
-            <Play size={15} strokeWidth={2.4} className="fill-current" />
-            Reproducir
-          </Button>
-          <button
-            type="button"
-            onClick={() => playAll(true)}
-            disabled={collection.tracks.length === 0}
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-line px-4 text-[12.5px] text-body transition-colors hover:text-ink disabled:opacity-40"
-          >
+      <CollectionHeader
+        key={collection.id}
+        title={collection.title}
+        kind={kindLabel}
+        art={collection.cover}
+        detail={[collection.artist, detail, collection.meta].filter((part) => part && part !== kindLabel).join(" · ")}
+        portrait={collection.kind === "artist"}
+        navigation={back}
+        onPlay={collection.tracks.length ? () => playAll(false) : undefined}
+        extra={
+          <button type="button" onClick={() => playAll(true)} disabled={!collection.tracks.length}
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-card px-4 text-[12.5px] text-body transition-colors hover:text-ink disabled:opacity-40">
             <Shuffle size={15} strokeWidth={2} />
             Aleatorio
           </button>
-        </div>
-
+        }
+      />
+      <div className="px-8 pb-24">
         {collection.tracks.length > 0 && (
-          <section className="mt-9" aria-label="Canciones">
+          <section className="mt-5" aria-label="Canciones">
             <TrackList tracks={collection.tracks} />
           </section>
         )}

@@ -1,4 +1,5 @@
-import { Mic } from "lucide-react";
+import { ArrowDown, ArrowUp, Mic, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { formatTime } from "../../lib/format";
 import { updateQueuePrefs, useQueuePrefs } from "../../lib/queuePrefs";
 import { useApp } from "../../stores/appStore";
@@ -19,10 +20,40 @@ export function QueuePanel() {
   const setSidePanel = useApp((state) => state.setSidePanel);
   const prefs = useQueuePrefs();
 
-  const upcoming = queue.slice(index + 1);
+  const moveUpcoming = usePlayer((state) => state.moveUpcoming);
+  const list = useRef<HTMLUListElement>(null);
+  const before = useRef<Map<string, number> | null>(null);
+  const occurrences = new Map<string, number>();
+  const upcoming = queue.slice(index + 1).map((track) => {
+    const occurrence = occurrences.get(track.id) ?? 0;
+    occurrences.set(track.id, occurrence + 1);
+    return { track, key: JSON.stringify([track.id, occurrence]) };
+  });
+
+  useEffect(() => {
+    const previous = before.current;
+    before.current = null;
+    if (!previous) return;
+    for (const row of list.current?.querySelectorAll<HTMLElement>("[data-queue-key]") ?? []) {
+      const top = previous.get(row.dataset.queueKey ?? "");
+      if (top === undefined) continue;
+      const dy = top - row.getBoundingClientRect().top;
+      if (dy) row.animate?.([{ transform: `translateY(${dy}px)` }, { transform: "none" }],
+        { duration: 180, easing: "cubic-bezier(.2,.7,.2,1)" });
+    }
+  }, [queue]);
+
+  const move = (from: number, to: number) => {
+    if (to <= index || to >= queue.length) return;
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      before.current = new Map(Array.from(list.current?.querySelectorAll<HTMLElement>("[data-queue-key]") ?? [], (row) =>
+        [row.dataset.queueKey ?? "", row.getBoundingClientRect().top]));
+    }
+    if (!moveUpcoming(from, to)) before.current = null;
+  };
 
   return (
-    <SidePanel label="Cola" resizeLabel="Cambiar el ancho del panel de la cola">
+    <SidePanel className="queue-panel" label="Cola" resizeLabel="Cambiar el ancho del panel de la cola">
       <header className="flex items-center justify-between px-6 pt-5 pb-2">
         <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Cola</p>
         <button
@@ -32,7 +63,8 @@ export function QueuePanel() {
           aria-label="Volver a la letra"
           title="Volver a la letra"
         >
-          <Mic size={15} strokeWidth={2} />
+          <Mic size={15} strokeWidth={2} className="hidden lg:block" />
+          <X size={15} strokeWidth={2} className="lg:hidden" />
         </button>
       </header>
 
@@ -63,13 +95,14 @@ export function QueuePanel() {
             {upcoming.length === 0 ? (
               <p className="mt-2 text-[12.5px] text-faint">No queda nada en la cola.</p>
             ) : (
-              <ul className="mt-2 space-y-0.5">
-                {upcoming.map((track, offset) => (
-                  <li key={`${track.id}-${index + 1 + offset}`}>
+              <ul ref={list} className="mt-2 space-y-0.5">
+                {upcoming.map(({ track, key }, offset) => (
+                  <li key={key} data-queue-key={key} className="group flex items-center rounded-lg hover:bg-surface focus-within:bg-surface">
                     <button
                       type="button"
-                      onClick={() => void openTrack(track, queue)}
-                      className="flex w-full items-center gap-3 rounded-[8px] px-1.5 py-1.5 text-left transition-colors hover:bg-surface"
+                      onClick={() => void openTrack(track, queue, index + offset + 1)}
+                      disabled={track.unavailable}
+                      className="flex min-w-0 flex-1 items-center gap-3 rounded-[8px] px-1.5 py-1.5 text-left disabled:opacity-45"
                       title={`Reproducir ${track.title}`}
                     >
                       <Cover title={track.title} src={track.artworkUrl} size={32} rounded="rounded-[5px]" />
@@ -81,6 +114,18 @@ export function QueuePanel() {
                         <span className="text-[11px] text-faint tnum">{formatTime(track.durationMs)}</span>
                       ) : null}
                     </button>
+                    <div className="queue-order flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                      <button type="button" aria-label={`Subir ${track.title}`} aria-disabled={offset === 0}
+                        onClick={() => move(index + offset + 1, index + offset)}
+                        className="grid h-7 w-7 place-items-center rounded text-muted hover:text-ink aria-disabled:opacity-35">
+                        <ArrowUp size={13} />
+                      </button>
+                      <button type="button" aria-label={`Bajar ${track.title}`} aria-disabled={offset === upcoming.length - 1}
+                        onClick={() => move(index + offset + 1, index + offset + 2)}
+                        className="grid h-7 w-7 place-items-center rounded text-muted hover:text-ink aria-disabled:opacity-35">
+                        <ArrowDown size={13} />
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>

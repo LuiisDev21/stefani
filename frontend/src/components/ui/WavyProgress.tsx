@@ -195,6 +195,7 @@ export function WavyProgress({
 
       <path
         ref={waveRef}
+        className="wave-pigment"
         d={moving ? undefined : "M0 14 H" + activeWidth}
         fill="none"
         stroke={fill}
@@ -204,7 +205,7 @@ export function WavyProgress({
       />
 
       <circle cx={stopX} cy={HEIGHT / 2} r={STOP} fill={track} />
-      {ratio > 0 ? <circle cx={activeWidth} cy={HEIGHT / 2} r={PLAYHEAD} fill={fill} /> : null}
+      {ratio > 0 ? <circle className="wave-pigment" cx={activeWidth} cy={HEIGHT / 2} r={PLAYHEAD} fill={fill} /> : null}
     </svg>
   );
 }

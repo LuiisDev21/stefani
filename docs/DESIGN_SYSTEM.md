@@ -41,7 +41,16 @@ Principios:
 
 - La sesión actual es una franja compacta con portada y una única acción principal.
 - Las canciones del feed usan filas cortas en una rejilla que se adapta al ancho. Las colecciones conservan portadas grandes en un carrusel horizontal.
-- En Inicio, el panel de letras aparece al cargar una pista. La cola y el panel de información mantienen sus accesos.
+- El panel de letras aparece al cargar una pista. La cola y el panel de información mantienen sus accesos.
+
+
+### Portadas y movimiento de la interfaz
+
+- Inicio y Biblioteca usan portadas como focos y mantienen las filas de canciones compactas. La zona de lectura tiene una superficie ligeramente distinta de la navegación y el reproductor.
+- El encabezado de álbumes, artistas y listas toma un pigmento local de su portada. Al dejarlo atrás en el scroll se conserva una barra compacta con la acción de reproducir. Sin una imagen utilizable se conserva el tono neutro.
+- La barra de transporte intercambia portadas decodificadas y suaviza el cambio de color de la onda. Al abrir el inmersivo con portada disponible, una copia temporal enlaza visualmente ambas vistas.
+- La cola entra lateralmente. Añadir una pista confirma la acción, y reordenar desplaza las filas afectadas sin cambiar el audio actual. En ventanas compactas, la cola se abre encima del contenido.
+- Las transiciones de desplazamiento y la entrada de portada respetan `prefers-reduced-motion`. No se mantiene un bucle de animación para adornos.
 
 ## 2. Tokens
 

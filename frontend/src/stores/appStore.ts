@@ -61,6 +61,7 @@ interface AppState {
   view: View;
   activePlaylist: Playlist | null;
   playlistTracks: Track[];
+  playlistLoading: boolean;
 
   lyrics: Lyrics | null;
   lyricsLoading: boolean;
@@ -78,7 +79,7 @@ interface AppState {
 
   init: () => Promise<void>;
   go: (view: View, playlist?: Playlist) => void;
-  openTrack: (track: Track, queue?: Track[]) => Promise<void>;
+  openTrack: (track: Track, queue?: Track[], queueIndex?: number) => Promise<void>;
   loadLyrics: (trackId: string, refresh?: boolean) => Promise<void>;
   annotate: () => Promise<void>;
   toggleLibrary: (track: Track) => Promise<void>;
@@ -169,6 +170,7 @@ export const useApp = create<AppState>((set, get) => ({
   view: "home",
   activePlaylist: null,
   playlistTracks: [],
+  playlistLoading: false,
 
   lyrics: null,
   lyricsLoading: false,
@@ -209,8 +211,12 @@ export const useApp = create<AppState>((set, get) => ({
     if (view === "favorites") void get().refreshLibrary();
   },
 
-  openTrack: async (track, queue) => {
-    usePlayer.getState().playTrack(track, queue);
+  openTrack: async (track, queue, queueIndex) => {
+    if (queue && queueIndex !== undefined && queue[queueIndex] === track) {
+      usePlayer.getState().loadQueue(queue, queueIndex, true);
+    } else {
+      usePlayer.getState().playTrack(track, queue);
+    }
     // Ask for the next songs while this one plays: yt-dlp takes seconds, and
     // spending them here is what keeps the next press instant.
     const upcoming = (queue ?? usePlayer.getState().queue)
@@ -482,11 +488,14 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   openPlaylist: async (playlist) => {
-    set({ activePlaylist: playlist, playlistTracks: [] });
+    set({ activePlaylist: playlist, playlistTracks: [], playlistLoading: true });
     try {
       const tracks = await api.playlistTracks(playlist.id);
-      set({ playlistTracks: tracks });
+      if (get().activePlaylist !== playlist) return;
+      set({ playlistTracks: tracks ?? [], playlistLoading: false });
     } catch (error) {
+      if (get().activePlaylist !== playlist) return;
+      set({ playlistLoading: false });
       get().notify("error", errorMessage(error));
     }
   },

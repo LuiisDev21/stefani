@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import { api } from "../../lib/api";
 import type { Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
@@ -11,40 +11,41 @@ interface TrackListProps {
   onExternal?: (track: Track) => void;
 }
 
-/** Ordered track list wired to the player and the app store. */
+/** The list and offscreen rows stay still when the transport changes state. */
 export function TrackList({ tracks, onAdd, onExternal }: TrackListProps) {
-  const current = usePlayer((state) => state.current);
-  const playing = usePlayer((state) => state.playing);
-  const loading = usePlayer((state) => state.loading);
-  const toggleFavorite = useApp((state) => state.toggleFavorite);
-  const openTrack = useApp((state) => state.openTrack);
-
   const ids = useMemo(() => tracks.map((track) => track.id).join("|"), [tracks]);
 
   return (
-    <ol className="space-y-0.5" aria-label="Canciones" data-ids={ids}>
+    <ol className="record-tracks space-y-0.5" aria-label="Canciones" data-ids={ids}
+      data-long-list={tracks.length > 20 || undefined}>
       {tracks.map((track, index) => (
-        <TrackRow
-          key={`${track.id}-${index}`}
-          track={track}
-          index={index}
-          active={current?.id === track.id}
-          playing={playing}
-          loading={loading && current?.id === track.id}
-          onPlay={() => {
-            if (!track.unavailable) void openTrack(track, tracks);
-          }}
-          onFavorite={() => void toggleFavorite(track)}
-          onAdd={onAdd ? () => onAdd(track) : undefined}
-          onExternal={
-            onExternal
-              ? () => onExternal(track)
-              : track.externalUrl
-                ? () => void api.openExternal(track.externalUrl).catch(() => undefined)
-                : undefined
-          }
-        />
+        <WiredTrackRow key={`${track.id}-${index}`} track={track} index={index}
+          tracks={tracks} onAdd={onAdd} onExternal={onExternal} />
       ))}
     </ol>
   );
 }
+
+const WiredTrackRow = memo(function WiredTrackRow({ track, index, tracks, onAdd, onExternal }:
+  TrackListProps & { track: Track; index: number }) {
+  const phase = usePlayer((state) => state.current?.id !== track.id ? "idle"
+    : state.loading ? "loading" : state.playing ? "playing" : "paused");
+  const toggle = usePlayer((state) => state.toggle);
+  const toggleFavorite = useApp((state) => state.toggleFavorite);
+  const openTrack = useApp((state) => state.openTrack);
+
+  return (
+    <TrackRow track={track} index={index} queueAction
+      active={phase !== "idle"} playing={phase === "playing"} loading={phase === "loading"}
+      onPlay={() => {
+        if (track.unavailable || phase === "loading") return;
+        if (phase !== "idle") toggle();
+        else void openTrack(track, tracks, index);
+      }}
+      onFavorite={() => void toggleFavorite(track)}
+      onAdd={onAdd ? () => onAdd(track) : undefined}
+      onExternal={onExternal ? () => onExternal(track) : track.externalUrl
+        ? () => void api.openExternal(track.externalUrl).catch(() => undefined) : undefined}
+    />
+  );
+});

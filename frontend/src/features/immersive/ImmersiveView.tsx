@@ -1,3 +1,4 @@
+import { SleeveEntrance } from "./SleeveEntrance";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { formatTime } from "../../lib/format";
@@ -27,7 +28,8 @@ function initialScene(): Scene {
 }
 
 /** Keep the last decoded sleeve until the new image can actually be painted. */
-function CoverScene({ url }: { url?: string }) {
+function CoverScene({ url, enteredWithSleeve }: { url?: string; enteredWithSleeve: boolean }) {
+  const initialUrl = useState(url)[0];
   const [art, setArt] = useState<{ current?: string; previous?: string }>({});
   useEffect(() => {
     if (!url) { setArt({}); return; }
@@ -55,6 +57,7 @@ function CoverScene({ url }: { url?: string }) {
           alt=""
           draggable={false}
           data-cover-current
+          data-sleeve-initial={enteredWithSleeve && art.current === initialUrl && !art.previous || undefined}
           onAnimationEnd={() => setArt((last) => last.current === art.current ? { current: art.current } : last)}
         />
       )}
@@ -100,6 +103,13 @@ export function ImmersiveView() {
   const [scene, setScene] = useState<Scene>(initialScene);
   const [coverArt, setCoverArt] = useState<CoverArt | null>(null);
   const classic = scene === "classic";
+  const [sleeveOrigin] = useState(() => {
+    if (typeof document === "undefined") return null;
+    const image = document.querySelector<HTMLImageElement>("[data-player-cover-image]");
+    if (!image?.complete || !image.naturalWidth || image.getAttribute("src") !== current?.artworkUrl) return null;
+    const rect = image.getBoundingClientRect();
+    return rect.width ? { url: image.src, x: rect.x, y: rect.y, size: rect.width } : null;
+  });
   function selectScene(next: Scene) {
     setScene(next);
     try { window.localStorage.setItem(SCENE_KEY, next); } catch { /* Optional preference. */ }
@@ -138,6 +148,7 @@ export function ImmersiveView() {
       aria-modal="true"
       aria-label="Modo inmersivo"
       data-immersive-scene={scene}
+      data-sleeve-entry={Boolean(sleeveOrigin) || undefined}
       style={palette as CSSProperties}
       onKeyDown={(event) => {
         if (event.key === "Escape") setImmersive(false);
@@ -146,9 +157,10 @@ export function ImmersiveView() {
       {classic ? (
         <AmbientBackdrop url={artworkUrl} active={playing && Boolean(current)} onArtwork={setCoverArt} />
       ) : (
-        <CoverScene url={artworkUrl} />
+        <CoverScene url={artworkUrl} enteredWithSleeve={Boolean(sleeveOrigin)} />
       )}
 
+      <SleeveEntrance source={sleeveOrigin} />
       <header className="relative z-10 flex h-12 shrink-0 justify-end px-[clamp(16px,5vw,96px)] pt-3">
         <div role="group" aria-label="Estilo inmersivo" className="flex h-8 items-center gap-0.5 rounded-full bg-black/60 p-0.5 ring-1 ring-white/15">
           <button
@@ -168,7 +180,7 @@ export function ImmersiveView() {
 
       <main className={cn("relative z-10 flex min-h-0 flex-1 gap-[clamp(24px,4vw,72px)] px-[clamp(20px,5vw,96px)] py-6", classic ? "items-center" : "items-end")}>
         <section className={cn("hidden shrink-0 sm:block", classic ? "w-[clamp(240px,31vw,560px)] self-center" : "w-[clamp(200px,34vw,570px)] pb-6")}>
-          {classic ? <div className="aspect-square w-full overflow-hidden rounded-[12px] bg-white/[0.06] shadow-[var(--shadow-product)]">
+          {classic ? <div data-sleeve-target className="aspect-square w-full overflow-hidden rounded-[12px] bg-white/[0.06] shadow-[var(--shadow-product)]">
             {current?.artworkUrl ? (
               <img src={hiResArtwork(current.artworkUrl)} alt="" className="h-full w-full object-cover" draggable={false} />
             ) : (

@@ -2,6 +2,7 @@ import { ExternalLink, Heart, ListPlus, LoaderCircle, Pause, Play } from "lucide
 import { cn } from "../../lib/cn";
 import { formatTime } from "../../lib/format";
 import type { Track } from "../../lib/types";
+import { QueueAddButton } from "./QueueAddButton";
 import { Cover } from "../ui/Cover";
 import { IconButton } from "../ui/IconButton";
 
@@ -14,6 +15,7 @@ interface TrackRowProps {
   onPlay: () => void;
   onFavorite: () => void;
   onAdd?: () => void;
+  queueAction?: boolean;
   onExternal?: () => void;
 }
 
@@ -31,6 +33,7 @@ export function TrackRow({
   onPlay,
   onFavorite,
   onAdd,
+  queueAction,
   onExternal,
 }: TrackRowProps) {
   const unavailable = track.unavailable;
@@ -48,7 +51,7 @@ export function TrackRow({
         onClick={onPlay}
         disabled={unavailable || loading}
         aria-label={
-          unavailable ? `${track.title} no esta disponible` : loading ? `Cargando ${track.title}` : `Reproducir ${track.title}`
+          unavailable ? `${track.title} no esta disponible` : loading ? `Cargando ${track.title}` : active && playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`
         }
         className="relative flex h-7 w-7 items-center justify-center rounded text-[11px] text-faint tnum"
       >
@@ -106,6 +109,7 @@ export function TrackRow({
         <span className="mr-1 w-9 text-right text-[10.5px] text-ash tnum">
           {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}
         </span>
+        {queueAction ? <QueueAddButton track={track} /> : null}
         {onAdd && !unavailable ? (
           <IconButton label="Agregar a una lista" size="sm" onClick={onAdd} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
             <ListPlus className="h-3.5 w-3.5" />
