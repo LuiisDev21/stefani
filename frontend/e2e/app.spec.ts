@@ -447,3 +447,25 @@ test("shuffles the upcoming queue and restores its order without restarting the 
   expect(after.time).toBeGreaterThanOrEqual(before.time);
   expect(after.paused).toBe(false);
 });
+
+test("shows just the current title and artist after repeated song changes", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  const songs = page.locator("#main-content .record-tracks > li");
+  await expect(songs).toHaveCount(3);
+  const bar = page.locator(".app-playerbar");
+  const credits = bar.locator(".transport-credits");
+  const consoleErrors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error" && /same key|unique key/i.test(message.text())) consoleErrors.push(message.text());
+  });
+
+  for (const name of ["Slow Morning", "Paper Boats", "Midnight Signals", "Paper Boats", "Slow Morning", "Midnight Signals"]) {
+    await songs.getByRole("button", { name: "Reproducir " + name, exact: true }).click();
+    await expect(credits).toHaveCount(1);
+    await expect(credits.locator("p").first()).toHaveText(name);
+    await expect(credits.getByRole("button", { name: "Stefani Studio", exact: true })).toHaveCount(1);
+    await expect(bar.locator(".favorite-button")).toHaveCount(1);
+  }
+  expect(consoleErrors).toEqual([]);
+});

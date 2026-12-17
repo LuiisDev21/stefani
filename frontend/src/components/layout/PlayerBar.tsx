@@ -77,7 +77,8 @@ export function PlayerBar() {
           {current ? (
             <>
               <TransportCover title={current.title} src={current.artworkUrl} />
-              <div key={current.id} className="transport-credits min-w-0">
+              {/* One stable title slot; only the cover transitions between tracks. */}
+              <div className="transport-credits min-w-0">
                 <p className="truncate text-[13.5px] font-semibold tracking-[-0.2px] text-ink">{current.title}</p>
                 <p className="min-w-0 truncate text-[12px] text-muted">
                   {current.artist ? (
