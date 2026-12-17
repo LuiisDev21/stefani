@@ -1,8 +1,8 @@
 import { AudioPanel } from "./AudioPanel";
 import { LyricSettingsSection } from "./LyricSettingsSection";
 import { LyricSourcesSection } from "./LyricSourcesSection";
-import { filterSections } from "./catalog";
-import { CheckCircle2, KeyRound, PlugZap, Search, Trash2, UserRound } from "lucide-react";
+import { filterSections, SETTINGS_AREAS } from "./catalog";
+import { BookOpen, CheckCircle2, Info as InfoIcon, KeyRound, ListMusic, Palette, PlugZap, Search, SlidersHorizontal, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { api, errorMessage } from "../../lib/api";
@@ -13,6 +13,7 @@ import {
   ACCENT_MODES,
   THEME_IDS,
   THEME_LABELS,
+  THEME_TOKENS,
   WINDOW_EFFECTS,
   WINDOW_EFFECT_LABELS,
   applyWindowEffect,
@@ -49,7 +50,12 @@ const llmSchema = z.object({
   maxRetries: z.number().int().min(0, "Minimo 0").max(5, "Maximo 5"),
 });
 
-/** Settings: AI connection, experimental providers and app information. */
+const settingsIcons: Record<string, typeof Search> = {
+  apariencia: Palette, musica: SlidersHorizontal, letras: ListMusic, cuenta: UserRound,
+  "fuentes-letras": BookOpen, proveedor: PlugZap, acerca: InfoIcon,
+};
+
+/** Everyday playback preferences first; account and service setup are separate. */
 export function SettingsView() {
   const settings = useApp((state) => state.settings);
   const info = useApp((state) => state.info);
@@ -75,23 +81,44 @@ export function SettingsView() {
   const [modelsNotice, setModelsNotice] = useState("");
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string; latencyMs: number } | null>(null);
-  const [activeSection, setActiveSection] = useState("cuenta");
+  const [activeSection, setActiveSection] = useState("apariencia");
   const [query, setQuery] = useState("");
+  const [saving, setSaving] = useState(false);
+  const baseline = useRef(settings);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const sections = filterSections(query);
+  // When the search filters out the active section, show the first match so
+  // the right panel always reflects what the sidebar offers.
+  const current = sections.some((section) => section.id === activeSection)
+    ? activeSection
+    : (sections[0]?.id ?? "");
 
   useEffect(() => {
-    void loadAppUpdate();
-  }, [loadAppUpdate]);
+    if (current === "acerca") void loadAppUpdate();
+  }, [current, loadAppUpdate]);
 
   // YouTube Music is no longer a choice: the app always searches and plays
   // from it, so the form never carries a disabled flag that could be saved.
   useEffect(() => {
-    setForm(settings ? { ...settings, features: { ...settings.features, youtubeMusic: true } } : settings);
+    const previous = baseline.current;
+    baseline.current = settings;
+    setForm((draft) => {
+      if (!settings) return settings;
+      const next = { ...settings, features: { ...settings.features, youtubeMusic: true } };
+      if (!previous || !draft) return next;
+      if (JSON.stringify(previous.llm) === JSON.stringify(settings.llm)) next.llm = draft.llm;
+      if (previous.accent === settings.accent) next.accent = draft.accent;
+      if (previous.windowEffect === settings.windowEffect) next.windowEffect = draft.windowEffect;
+      return next;
+    });
   }, [settings]);
 
-  // The account refreshes itself whenever this screen opens.
   useEffect(() => {
-    void loadAccount();
-  }, [loadAccount]);
+    if (current === "cuenta") void loadAccount();
+  }, [current, loadAccount]);
+
+  useEffect(() => () => { applyWindowEffect(baseline.current?.windowEffect); }, []);
 
   if (!form) {
     return (
@@ -132,16 +159,32 @@ export function SettingsView() {
     const ok = await saveSettings({
       llm: { ...form.llm, ...parsed.data },
       features: form.features,
-      accent: form.accent,
-      windowEffect: normalizeWindowEffect(form.windowEffect),
+      accent: settings?.accent ?? form.accent,
+      windowEffect: normalizeWindowEffect(settings?.windowEffect ?? form.windowEffect),
       apiKey,
     });
     if (ok) setApiKey("");
     return ok;
   };
 
-  const submit = async () => {
-    await persist();
+  const saveSection = async (section: string) => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      if (section === "proveedor") {
+        await persist();
+      } else if (settings) {
+        await saveSettings({
+          llm: settings.llm,
+          features: { ...settings.features, youtubeMusic: true },
+          accent: section === "letras" ? form.accent : settings.accent,
+          windowEffect: normalizeWindowEffect(section === "apariencia" ? form.windowEffect : settings.windowEffect),
+          apiKey: "",
+        });
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
   const runTest = async () => {
@@ -173,70 +216,58 @@ export function SettingsView() {
   // saved values back from the backend.
   const reloadSettings = async () => {
     const current = await api.settings();
+    baseline.current = current;
+    useApp.setState({ settings: current });
     setForm(current);
     applyWindowEffect(current.windowEffect);
   };
 
-  const sections = filterSections(query);
-  // When the search filters out the active section, show the first match so
-  // the right panel always reflects what the sidebar offers.
-  const current = sections.some((section) => section.id === activeSection)
-    ? activeSection
-    : (sections[0]?.id ?? "");
+  const canSave = ["proveedor", "apariencia", "letras"].includes(current);
+  const dirty = current === "proveedor"
+    ? Boolean(apiKey.trim()) || JSON.stringify(form.llm) !== JSON.stringify(settings?.llm)
+    : current === "letras" ? form.accent !== settings?.accent
+    : normalizeWindowEffect(form.windowEffect) !== normalizeWindowEffect(settings?.windowEffect);
+
+  const clearSearch = () => { setQuery(""); searchRef.current?.focus(); };
 
   return (
     <div className="min-h-0">
-      <TopBar
-        title="Ajustes"
-        actions={
-          <Button size="sm" variant="primary" onClick={() => void submit()}>
-            Guardar cambios
-          </Button>
-        }
-      />
-
-      <div className="mx-auto max-w-[1040px] px-8 pb-24">
-        <div className="grid items-start gap-6 lg:grid-cols-[200px_minmax(0,1fr)]">
-          <aside className="lg:sticky lg:top-4">
+      <TopBar title="Ajustes" />
+      <div className="settings-width mx-auto max-w-[1090px] px-5 pb-20 sm:px-8">
+        <div className="settings-layout">
+          <aside className="settings-index">
             <label className="relative block">
-              <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                role="searchbox"
-                aria-label="Buscar ajustes"
-                placeholder="Buscar ajustes"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                spellCheck={false}
-                className={`${inputClass} pl-9`}
-              />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <input ref={searchRef} type="search" aria-label="Buscar ajustes" placeholder="Buscar ajustes"
+                value={query} onChange={(event) => setQuery(event.target.value)} spellCheck={false}
+                onKeyDown={(event) => { if (event.key === "Escape" && query) { event.stopPropagation(); clearSearch(); } }}
+                className={`${inputClass} pl-9`} />
             </label>
-            <nav aria-label="Secciones de ajustes" className="mt-3 flex flex-col gap-0.5">
-              {sections.map((section) => {
-                const active = section.id === current;
+            <nav aria-label="Secciones de ajustes" className="settings-nav mt-4">
+              {SETTINGS_AREAS.map((area) => {
+                const matches = sections.filter((section) => section.area === area.id);
+                if (!matches.length) return null;
                 return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setActiveSection(section.id)}
-                    className={
-                      active
-                        ? "rounded-[7px] bg-elevated px-3 py-1.5 text-left text-[13px] font-medium text-ink"
-                        : "rounded-[7px] px-3 py-1.5 text-left text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
-                    }
-                  >
-                    {section.title}
-                  </button>
+                  <div key={area.id} className="settings-nav-group">
+                    <p className="settings-nav-label">{area.title}</p>
+                    <div className="settings-nav-items flex flex-wrap gap-1">
+                      {matches.map((section) => {
+                        const Icon = settingsIcons[section.id];
+                        return (
+                          <button key={section.id} type="button" aria-current={section.id === current ? "page" : undefined}
+                            onClick={() => setActiveSection(section.id)} className="settings-nav-button">
+                            <Icon aria-hidden="true" size={15} strokeWidth={1.8} />{section.title}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </nav>
           </aside>
 
-          <div className="min-w-0">
+          <div className="settings-section min-w-0">
             {current === "cuenta" ? (
               <AccountSection
                 account={account}
@@ -258,7 +289,6 @@ export function SettingsView() {
                 onUpdate={update}
                 onApplyPreset={applyPreset}
                 onApiKeyChange={setApiKey}
-                onAccentChange={(value) => setForm({ ...form, accent: value })}
                 onTest={() => void runTest()}
                 onClearKey={() => void clearKey()}
               />
@@ -266,7 +296,19 @@ export function SettingsView() {
 
             {current === "musica" ? <MusicSection /> : null}
 
-            {current === "letras" ? <LyricSettingsSection /> : null}
+            {current === "letras" ? (
+              <>
+                <LyricSettingsSection />
+                <div className="mt-5 max-w-sm border-t border-line-soft pt-4">
+                  <Field label="Inglés para la pronunciación generada">
+                    <select value={form.accent} onChange={(event) => setForm({ ...form, accent: event.target.value })} className={inputClass}>
+                      <option value="en-US">Inglés estadounidense</option>
+                      <option value="en-GB">Inglés británico</option>
+                    </select>
+                  </Field>
+                </div>
+              </>
+            ) : null}
             {current === "fuentes-letras" ? <LyricSourcesSection /> : null}
             {current === "apariencia" ? (
               <AppearanceSection
@@ -290,8 +332,21 @@ export function SettingsView() {
               />
             ) : null}
 
+            {canSave ? (
+              <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line-soft pt-4">
+                <Button size="sm" variant="primary" disabled={!dirty || saving || testing}
+                  onClick={() => void saveSection(current)}>
+                  {saving ? "Guardando…" : "Guardar cambios"}
+                </Button>
+                <span className="text-[12px] text-muted">{dirty ? "Cambios sin guardar" : "Sin cambios pendientes"}</span>
+              </div>
+            ) : null}
             {!current ? (
-              <p className="text-[12.5px] text-muted">Sin ajustes que coincidan con la búsqueda.</p>
+              <div className="py-5">
+                <p className="text-[14px] font-semibold text-ink">No hay resultados para «{query.trim()}»</p>
+                <p className="mt-1 text-[12px] text-muted">Prueba con «brillo», «audio» o «actualización».</p>
+                <Button className="mt-3" size="sm" variant="subtle" icon={<X size={14} />} onClick={clearSearch}>Limpiar búsqueda</Button>
+              </div>
             ) : null}
           </div>
         </div>
@@ -379,7 +434,6 @@ function ProviderSection({
   onUpdate,
   onApplyPreset,
   onApiKeyChange,
-  onAccentChange,
   onTest,
   onClearKey,
 }: {
@@ -394,7 +448,6 @@ function ProviderSection({
   onUpdate: (patch: Partial<Settings["llm"]>) => void;
   onApplyPreset: (preset: LLMPreset | undefined) => void;
   onApiKeyChange: (value: string) => void;
-  onAccentChange: (value: string) => void;
   onTest: () => void;
   onClearKey: () => void;
 }) {
@@ -485,50 +538,10 @@ function ProviderSection({
             <p className="mt-1 text-[11px] text-faint">{modelsNotice}</p>
           ) : (
             <p className="mt-1 text-[11px] text-faint">
-              Prueba la conexión para cargar los modelos reales del proveedor.
+              Prueba la conexión para ver los modelos disponibles.
             </p>
           )}
         </Field>
-        <Field label="Temperatura">
-          <input
-            type="number"
-            step="0.1"
-            min={0}
-            max={2}
-            value={form.llm.temperature}
-            onChange={(event) => onUpdate({ temperature: Number(event.target.value) })}
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Timeout (segundos)">
-          <input
-            type="number"
-            min={5}
-            max={300}
-            value={form.llm.timeoutSeconds}
-            onChange={(event) => onUpdate({ timeoutSeconds: Number(event.target.value) })}
-            className={inputClass}
-          />
-        </Field>
-        <Field label="Reintentos">
-          <input
-            type="number"
-            min={0}
-            max={5}
-            value={form.llm.maxRetries}
-            onChange={(event) => onUpdate({ maxRetries: Number(event.target.value) })}
-            className={inputClass}
-          />
-        </Field>
-      </div>
-
-      <div className="mt-4 border-t border-line-soft pt-4">
-        <Switch
-          checked={form.llm.jsonMode}
-          onChange={(value) => onUpdate({ jsonMode: value })}
-          label="Pedir respuesta JSON al proveedor"
-          description="Recomendado: la app valida la respuesta contra el esquema de anotación."
-        />
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -545,13 +558,52 @@ function ProviderSection({
             />
           </div>
         </Field>
-        <Field label="Variedad de inglés">
-          <select value={form.accent} onChange={(event) => onAccentChange(event.target.value)} className={inputClass}>
-            <option value="en-US">Inglés estadounidense (en-US)</option>
-            <option value="en-GB">Inglés britanico (en-GB)</option>
-          </select>
-        </Field>
       </div>
+
+      <details className="settings-advanced">
+        <summary>Opciones avanzadas</summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Field label="Temperatura">
+            <input
+              type="number"
+              step="0.1"
+              min={0}
+              max={2}
+              value={form.llm.temperature}
+              onChange={(event) => onUpdate({ temperature: Number(event.target.value) })}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Tiempo de espera (segundos)">
+            <input
+              type="number"
+              min={5}
+              max={300}
+              value={form.llm.timeoutSeconds}
+              onChange={(event) => onUpdate({ timeoutSeconds: Number(event.target.value) })}
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Reintentos">
+            <input
+              type="number"
+              min={0}
+              max={5}
+              value={form.llm.maxRetries}
+              onChange={(event) => onUpdate({ maxRetries: Number(event.target.value) })}
+              className={inputClass}
+            />
+          </Field>
+          <div className="sm:col-span-2">
+          <Switch
+            checked={form.llm.jsonMode}
+            onChange={(value) => onUpdate({ jsonMode: value })}
+            label="Pedir respuestas en formato JSON"
+            description="Déjalo activado si tu proveedor admite este formato."
+          />
+          </div>
+        </div>
+      </details>
 
       {errors.length > 0 ? (
         <ul className="mt-3 space-y-1" role="alert">
@@ -577,7 +629,7 @@ function ProviderSection({
           disabled={testing}
           onClick={onTest}
         >
-          {testing ? "Probando…" : "Probar y buscar modelos"}
+          {testing ? "Probando…" : "Guardar y probar conexión"}
         </Button>
         <Button
           size="sm"
@@ -611,14 +663,7 @@ function ProviderSection({
 }
 
 function MusicSection() {
-  // Online music is not an opt-in anymore and the resolver is an internal
-  // detail: this section carries only the audio controls.
-  return (
-    <section>
-      <SectionTitle title="Música en línea" />
-      <AudioPanel />
-    </section>
-  );
+  return <AudioPanel />;
 }
 
 function AppearanceSection({
@@ -653,8 +698,10 @@ function AppearanceSection({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setTheme(id)}
-                  className={pillClass(active)}
+                  className={`inline-flex items-center gap-2 ${pillClass(active)}`}
                 >
+                  <span aria-hidden="true" className="settings-theme-preview"
+                    style={{ color: THEME_TOKENS[id]["--color-ink"], backgroundColor: THEME_TOKENS[id]["--color-bg"] }}>Aa</span>
                   {THEME_LABELS[id]}
                 </button>
               );
@@ -663,7 +710,7 @@ function AppearanceSection({
         </div>
 
         <div>
-          <p className="text-[12px] font-semibold text-ink">Acento</p>
+          <p className="text-[12px] font-semibold text-ink">Color de acento</p>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Acento">
             {ACCENT_MODES.map((mode) => {
               const active = accentMode === mode;
@@ -700,7 +747,7 @@ function AppearanceSection({
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-faint">Se aplica al reiniciar.</p>
+          <p className="mt-2 text-[11px] text-faint">Puedes previsualizarlo aquí. Guarda el cambio para aplicarlo al reiniciar.</p>
         </div>
       </div>
     </section>

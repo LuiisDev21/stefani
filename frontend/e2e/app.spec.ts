@@ -88,7 +88,7 @@ test.describe("STEFANI desktop shell", () => {
     await page.getByRole("button", { name: "Ajustes" }).click();
 
     const settingsNav = page.getByRole("navigation", { name: "Secciones de ajustes" });
-    await settingsNav.getByRole("button", { name: "Música en línea", exact: true }).click();
+    await settingsNav.getByRole("button", { name: "Audio", exact: true }).click();
 
     const eq = page.getByRole("switch", { name: "Ecualizador" });
     // The suite shares one profile, so the starting state is whatever the last
@@ -105,7 +105,7 @@ test.describe("STEFANI desktop shell", () => {
     await page.getByRole("button", { name: "Ajustes" }).click();
     await page
       .getByRole("navigation", { name: "Secciones de ajustes" })
-      .getByRole("button", { name: "Música en línea", exact: true })
+      .getByRole("button", { name: "Audio", exact: true })
       .click();
     await expect(page.getByRole("switch", { name: "Ecualizador" })).toHaveAttribute("aria-checked", "true");
     await expect(page.getByLabel("Preset del ecualizador")).toHaveValue("bass-boost");
@@ -560,4 +560,26 @@ test("shows the song sleeve and primary source before secondary details arrive",
     releaseLead();
     releaseDetails();
   }
+});
+
+test("finds playback settings without accents and keeps advanced fields out of the way", async ({ page }, testInfo) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  const input = page.getByRole("searchbox", { name: "Buscar ajustes" });
+  const nav = page.getByRole("navigation", { name: "Secciones de ajustes" });
+  await expect(nav.getByRole("button", { name: "Apariencia" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
+  await page.screenshot({ path: testInfo.outputPath("ajustes.png") });
+  await input.fill("ingles pronunciacion");
+  await expect(nav.getByRole("button", { name: "Letras", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("combobox", { name: "Inglés para la pronunciación generada" })).toBeVisible();
+  await input.fill("reintentos");
+  await expect(nav.getByRole("button", { name: "Proveedor de IA" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByLabel("Reintentos")).toBeHidden();
+  await page.getByText("Opciones avanzadas", { exact: true }).click();
+  await expect(page.getByLabel("Reintentos")).toBeVisible();
+  await input.fill("nada existe");
+  await page.getByRole("button", { name: "Limpiar búsqueda" }).click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("");
 });

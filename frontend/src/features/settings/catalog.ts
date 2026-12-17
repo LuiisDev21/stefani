@@ -1,38 +1,37 @@
+export type SettingsArea = "day-to-day" | "services" | "app";
+
 export interface SettingsSection {
   id: string;
   title: string;
-  /** Lower-case synonyms the settings search matches against. */
+  area: SettingsArea;
   terms: string[];
 }
 
-export const SETTINGS_SECTIONS: SettingsSection[] = [
-  { id: "cuenta", title: "Cuenta", terms: ["google", "youtube", "perfil", "sesión", "conectar"] },
-  {
-    id: "proveedor",
-    title: "Proveedor de IA",
-    terms: ["modelo", "api", "clave", "clave api", "temperatura", "preset", "openai", "deepseek"],
-  },
-  { id: "musica", title: "Música en línea", terms: ["youtube music", "yt-dlp", "stream", "streaming"] },
-  { id: "letras", title: "Letras", terms: ["karaoke", "tamaño", "glow", "animación", "traducción", "desfase"] },
-  {
-    id: "fuentes-letras",
-    title: "Fuentes de letras",
-    terms: ["fuentes", "fuente", "lyrics", "lrclib", "lrc", "sincronizada", "syllable", "word", "plain"],
-  },
-  { id: "apariencia", title: "Apariencia", terms: ["tema", "color", "acento", "fondo", "modo claro", "oscuridad", "efecto", "ventana", "mica", "acrílico", "acrylic", "transparente", "vidrio", "blur"] },
-  { id: "acerca", title: "Acerca de", terms: ["versión", "actualización", "info"] },
+export const SETTINGS_AREAS: { id: SettingsArea; title: string }[] = [
+  { id: "day-to-day", title: "Reproductor" },
+  { id: "services", title: "Conexiones" },
+  { id: "app", title: "Aplicación" },
 ];
 
-/**
- * Sections matching a search query. An empty query keeps the whole catalog;
- * otherwise the lower-cased query must appear in the title or a synonym.
- */
+export const SETTINGS_SECTIONS: SettingsSection[] = [
+  { id: "apariencia", title: "Apariencia", area: "day-to-day", terms: ["tema", "color", "acento", "portada", "fondo", "modo claro", "oscuro", "ventana", "mica", "acrílico", "transparente"] },
+  { id: "musica", title: "Audio", area: "day-to-day", terms: ["música en línea", "youtube", "yt-dlp", "streaming", "ecualizador", "eq", "sonido espacial", "graves", "volumen"] },
+  { id: "letras", title: "Letras", area: "day-to-day", terms: ["karaoke", "tamaño", "brillo", "glow", "animación", "traducción", "desfase", "pronunciación", "inglés", "británico", "estadounidense"] },
+  { id: "cuenta", title: "Cuenta", area: "services", terms: ["google", "youtube", "perfil", "sesión", "conectar", "playlist"] },
+  { id: "fuentes-letras", title: "Fuentes de letras", area: "services", terms: ["lyrics", "lrclib", "lrc", "sincronizada", "sílaba", "palabra", "proveedor"] },
+  { id: "proveedor", title: "Proveedor de IA", area: "services", terms: ["modelo", "api", "clave", "temperatura", "preset", "openai", "deepseek", "timeout", "reintentos", "json"] },
+  { id: "acerca", title: "Acerca de", area: "app", terms: ["versión", "actualización", "info", "copia de seguridad", "importar", "exportar", "respaldo"] },
+];
+
+function fold(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
 export function filterSections(query: string): SettingsSection[] {
-  const needle = query.trim().toLowerCase();
-  if (!needle) return SETTINGS_SECTIONS;
-  return SETTINGS_SECTIONS.filter(
-    (section) =>
-      section.title.toLowerCase().includes(needle) ||
-      section.terms.some((term) => term.toLowerCase().includes(needle)),
-  );
+  const words = fold(query).trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return SETTINGS_SECTIONS;
+  return SETTINGS_SECTIONS.filter((section) => {
+    const terms = fold([section.title, ...section.terms].join(" "));
+    return words.every((word) => terms.includes(word));
+  });
 }

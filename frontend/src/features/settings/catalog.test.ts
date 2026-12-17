@@ -20,6 +20,11 @@ describe("filterSections", () => {
   });
 
   it("keeps the catalog order when several sections match", () => {
-    expect(filterSections("youtube").map((section) => section.id)).toEqual(["cuenta", "musica"]);
+    expect(filterSections("youtube").map((section) => section.id)).toEqual(["musica", "cuenta"]);
   });
+});
+
+it("finds a setting from unaccented words, in any order", () => {
+  expect(filterSections("ingles pronunciacion").map((section) => section.id)).toEqual(["letras"]);
+  expect(filterSections("copias xyz")).toEqual([]);
 });

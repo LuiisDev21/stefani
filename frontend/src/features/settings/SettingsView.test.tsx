@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../lib/api";
@@ -8,7 +8,7 @@ import { LYRIC_PREFS_STORAGE_KEY, resetLyricPrefsForTests } from "../../lib/lyri
 import { useThemeStore } from "../../stores/themeStore";
 import { installMemoryStorage } from "../../test/memoryStorage";
 
-const useApp = vi.hoisted(() => vi.fn());
+const useApp = vi.hoisted(() => Object.assign(vi.fn(), { setState: vi.fn() }));
 const usePlayer = vi.hoisted(() => vi.fn());
 
 vi.mock("../../stores/appStore", () => ({ useApp }));
@@ -120,12 +120,13 @@ beforeEach(() => {
 });
 
 describe("SettingsView", () => {
-  it("starts on Cuenta with the active nav button marked as the current page", () => {
+  it("starts on Apariencia with the active nav button marked as the current page", () => {
     renderSettings();
 
-    const cuenta = screen.getByRole("button", { name: "Cuenta" });
-    expect(cuenta).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("heading", { name: "Cuenta" })).toBeInTheDocument();
+    const appearance = screen.getByRole("button", { name: "Apariencia" });
+    expect(appearance).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("heading", { name: "Apariencia" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeDisabled();
     expect(screen.queryByRole("heading", { name: "Proveedor de IA" })).not.toBeInTheDocument();
   });
 
@@ -151,14 +152,16 @@ describe("SettingsView", () => {
     expect(screen.queryByRole("heading", { name: "Cuenta" })).not.toBeInTheDocument();
   });
 
-  it("explains that the session expired when the account reports it", () => {
+  it("explains that the session expired when the account reports it", async () => {
     renderSettings({ account: { ...account, expired: true } });
+    await user.click(screen.getByRole("button", { name: "Cuenta" }));
 
     expect(screen.getByText("La sesión caducó. Vuelve a conectar tu cuenta.")).toBeInTheDocument();
   });
 
-  it("locks the connect button while the sign-in session is being captured", () => {
+  it("locks the connect button while the sign-in session is being captured", async () => {
     renderSettings({ account: { ...account, locked: true, connecting: true } });
+    await user.click(screen.getByRole("button", { name: "Cuenta" }));
 
     const busy = screen.getByRole("button", { name: "Inicié, estoy conectando" });
     expect(busy).toBeDisabled();
@@ -167,16 +170,17 @@ describe("SettingsView", () => {
     expect(screen.getByText("Termina el inicio de sesión en la ventana")).toBeInTheDocument();
   });
 
-  it("shows logout once the session connects", () => {
+  it("shows logout once the session connects", async () => {
     renderSettings({ account: { ...account, connected: true, name: "Luis", playlists: 2 } });
+    await user.click(screen.getByRole("button", { name: "Cuenta" }));
 
     expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeInTheDocument();
   });
 
-  it("keeps Música en línea to the audio controls: no online switch and no resolver status", async () => {
+  it("keeps Audio to the audio controls: no online switch and no resolver status", async () => {
     renderSettings();
 
-    await user.click(screen.getByRole("button", { name: "Música en línea" }));
+    await user.click(screen.getByRole("button", { name: "Audio" }));
 
     expect(screen.getByTestId("audio-panel")).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: /YouTube Music/i })).not.toBeInTheDocument();
@@ -222,7 +226,7 @@ describe("SettingsView", () => {
 
     const target = screen.getByRole("combobox", { name: "Idioma de la traducción" });
     expect(target).toHaveValue("es");
-    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual([
+    expect(within(target).getAllByRole("option").map((option) => option.textContent)).toEqual([
       "Español",
       "Inglés",
       "Francés",
