@@ -34,10 +34,12 @@ export default function App() {
   const closePicker = useApp((state) => state.closePicker);
   const sidePanel = useApp((state) => state.sidePanel);
   const init = useApp((state) => state.init);
+  const trackLoaded = usePlayer((state) => state.current !== null);
   const currentArtwork = usePlayer((state) => state.current?.artworkUrl ?? "");
   const accentMode = useThemeStore((state) => state.accentMode);
   const refreshCoverAccent = useThemeStore((state) => state.refreshCoverAccent);
   const [navOpen, setNavOpen] = useState(false);
+  const showSidePanel = view !== "home" || trackLoaded || sidePanel !== "lyrics";
 
   // When the accent follows the cover, every track change asks for the new
   // artwork's colour; a track without artwork restores the theme's accent.
@@ -112,9 +114,11 @@ export default function App() {
             {view === "playlists" && <PlaylistsView />}
             {view === "settings" && <SettingsView />}
           </main>
-          <div className="app-side-panel hidden border-l border-line lg:flex">
-            {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
-          </div>
+          {showSidePanel ? (
+            <div className="app-side-panel hidden border-l border-line lg:flex">
+              {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
+            </div>
+          ) : null}
         </div>
         <PlayerBar />
         <MediaSessionBridge />

@@ -36,6 +36,13 @@ Principios:
 5. **Accesible por defecto**: foco visible, nombres accesibles obligatorios en
    iconos y contraste AA en texto y controles.
 
+
+### Inicio: una entrada rápida a la música
+
+- La sesión actual es una franja compacta con portada y una única acción principal.
+- Las canciones del feed usan filas cortas en una rejilla que se adapta al ancho. Las colecciones conservan portadas grandes en un carrusel horizontal.
+- En Inicio, el panel de letras aparece al cargar una pista. La cola y el panel de información mantienen sus accesos.
+
 ## 2. Tokens
 
 Los tokens viven en `@theme` de `frontend/src/styles/index.css` (tema oscuro por

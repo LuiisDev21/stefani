@@ -56,22 +56,22 @@ export function HomeView() {
         {hero ? (
           <section
             aria-label={heroIsCurrent ? "Sonando ahora" : "Tu biblioteca"}
-            className="grid gap-7 rounded-[16px] border border-line bg-elevated p-6 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-center lg:p-8"
+            className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-line bg-elevated p-3 sm:p-4"
           >
             <Cover
               title={hero.title}
               artist={hero.artist}
               src={hero.artworkUrl}
-              size={220}
+              size={64}
               rounded="rounded-[10px]"
-              className="hidden lg:block"
+              className="self-start"
             />
 
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 basis-36">
               <p className="text-[12px] text-muted">
                 {heroIsCurrent ? (playing ? "Sonando ahora" : "En pausa") : "De tu biblioteca"}
               </p>
-              <h2 className="mt-2 text-[36px] font-semibold leading-[1.04] tracking-[-0.04em] text-ink sm:text-[44px]">
+              <h2 className="mt-0.5 truncate text-[20px] font-semibold leading-tight tracking-[-0.025em] text-ink">
                 {hero.title}
               </h2>
               <p className="mt-2 truncate text-[14px] text-body">
@@ -79,29 +79,28 @@ export function HomeView() {
                 {hero.album ? ` · ${hero.album}` : ""}
                 {hero.durationMs ? ` · ${formatTime(hero.durationMs)}` : ""}
               </p>
-              <div className="mt-6 flex flex-wrap items-center gap-2">
-                <Button
-                  variant="primary"
-                  icon={
-                    heroAction === "toggle" && playing ? (
-                      <Pause className="h-4 w-4 fill-current" />
-                    ) : (
-                      <Play className="h-4 w-4 fill-current" />
-                    )
-                  }
-                  onClick={() => {
-                    if (!hero) return;
-                    if (heroAction === "toggle") toggle();
-                    else void openTrack(hero, library);
-                  }}
-                >
-                  {heroAction === "toggle" ? (playing ? "Pausar" : restored ? "Continuar escuchando" : "Reanudar") : "Reproducir"}
-                </Button>
-              </div>
             </div>
-
+            <div className="ml-auto shrink-0">
+              <Button
+                variant="primary"
+                icon={
+                  heroAction === "toggle" && playing ? (
+                    <Pause className="h-4 w-4 fill-current" />
+                  ) : (
+                    <Play className="h-4 w-4 fill-current" />
+                  )
+                }
+                onClick={() => {
+                  if (!hero) return;
+                  if (heroAction === "toggle") toggle();
+                  else void openTrack(hero, library);
+                }}
+              >
+                {heroAction === "toggle" ? (playing ? "Pausar" : restored ? "Continuar escuchando" : "Reanudar") : "Reproducir"}
+              </Button>
+            </div>
           </section>
-        ) : (
+        ) : homeFeed.some((shelf) => shelf.items.length > 0) ? null : (
           <EmptyState
             icon={<Headphones className="h-5 w-5" />}
             title="Todavía no guardaste nada"

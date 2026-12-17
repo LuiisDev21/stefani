@@ -200,3 +200,53 @@ test("restores the local queue and position without autoplay after reload", asyn
   await resume.click();
   await expect.poll(() => page.evaluate(() => Number(document.body.dataset.resumedAt))).toBeGreaterThanOrEqual(1.45);
 });
+
+// Only the signed-in Home feed is simulated. The rest of the app runs on Go.
+test("gives songs a responsive grid and keeps collections in an artwork rail", async ({ page }, testInfo) => {
+  const song = (index: number) => ({
+    title: "Selection " + index, subtitle: "Music for tonight", artist: "Stefani",
+    cover: "", videoId: "fixture-" + index, listId: "", artistId: "",
+  });
+  const collection = (title: string, index: number, dark: string, bright: string) => ({
+    title, subtitle: "Playlist", artist: "",
+    cover: "data:image/svg+xml," + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 152"><path fill="' + dark +
+      '" d="M0 0h152v152H0z"/><circle cx="80" cy="70" r="47" fill="' + bright +
+      '"/><path d="M-15 122L152 57v95H0z" fill="#101115" fill-opacity=".66"/></svg>',
+    ),
+    videoId: "", listId: "collection-" + index, artistId: "",
+  });
+  await page.route("**/wails/runtime", (route) => {
+    const req = route.request();
+    if (req.method() !== "POST" || req.postDataJSON()?.args?.methodID !== 2874917745) return route.continue();
+    return route.fulfill({ json: [
+      { title: "Para escuchar ahora", items: Array.from({ length: 10 }, (_, index) => song(index + 1)) },
+      { title: "Colecciones", items: [
+        collection("Noches tranquilas", 1, "#24313a", "#aab8b6"),
+        collection("En movimiento", 2, "#3d2540", "#d38e93"),
+        collection("Cerca del mar", 3, "#102d38", "#6ca598"),
+      ] },
+    ] });
+  });
+  await waitForApp(page);
+  const songs = page.locator('[data-shelf-layout="songs"]');
+  const collections = page.locator('[data-shelf-layout="collections"]');
+  await expect(songs.getByRole("listitem")).toHaveCount(8);
+  await expect(collections.getByRole("listitem")).toHaveCount(3);
+  await expect(page.locator(".app-side-panel")).toHaveCount(0);
+  const columns = () => songs.evaluate((node) => getComputedStyle(node).gridTemplateColumns.trim().split(/ +/).length);
+  await expect.poll(columns).toBeGreaterThan(1);
+  await page.screenshot({ path: testInfo.outputPath("inicio-musical.png") });
+
+  await page.setViewportSize({ width: 420, height: 800 });
+  await expect.poll(columns).toBe(1);
+  await expect.poll(() => page.locator("main").evaluate((main) => main.scrollWidth - main.clientWidth)).toBeLessThanOrEqual(1);
+  await page.getByRole("button", { name: "Ver todas" }).click();
+  await expect(songs.getByRole("listitem")).toHaveCount(10);
+  await page.getByRole("button", { name: "Ver menos" }).click();
+  await expect(songs.getByRole("listitem")).toHaveCount(8);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+  await expect(page.locator("aside[data-lyrics-state]")).toBeVisible();
+});
