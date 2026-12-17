@@ -18,3 +18,7 @@ func profileExists(string) bool { return false }
 func readCookies(string) ([]cookie, error) {
 	return nil, ErrUnsupported
 }
+
+// WaitProfileReleased has nothing to wait for outside Windows (no WebView2
+// profile is read there).
+func WaitProfileReleased(string, time.Duration) bool { return true }

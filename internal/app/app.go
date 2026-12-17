@@ -68,12 +68,11 @@ type Deps struct {
 	Emitter      Emitter
 	Opener       Opener
 	Account      *ytaccount.Client
-	// OpenAccountLogin shows the WebView login window; CloseAccountLogin closes
-	// it. The session stays in the app's own profile and is read from a copy of
-	// the cookie store, so nothing has to release a lock first.
-	OpenAccountLogin  func(url string) error
-	CloseAccountLogin func() error
-	// LoginOpen reports whether the login window is on screen. The account is
+	// OpenAccountLogin starts the login helper process that shows the WebView
+	// sign-in window. The helper owns its own profile; the main process reads
+	// the session only after the helper exits and releases the cookie store.
+	OpenAccountLogin func(url string) error
+	// LoginOpen reports whether the login helper is on screen. The account is
 	// reported as locked while it is, so the settings screen keeps saying so
 	// instead of offering the button again.
 	LoginOpen func() bool
@@ -102,13 +101,10 @@ type App struct {
 	account      *ytaccount.Client
 	health       healthState
 	openLogin    func(url string) error
-	closeLogin   func() error
 	loginOpen    func() bool
 
-	accountMu           sync.Mutex
-	connecting          bool
-	accountPollInterval time.Duration
-	accountProbe        func(context.Context) bool
+	accountMu  sync.Mutex
+	connecting bool
 
 	onConfigChange func(config.Config)
 
@@ -124,39 +120,26 @@ func New(d Deps) *App {
 	}
 	registerShellIdentity()
 	svc := &App{
-		db:           d.DB,
-		configs:      d.Configs,
-		secrets:      d.Secrets,
-		music:        d.Music,
-		lyrics:       d.Lyrics,
-		phon:         d.Phonetics,
-		about:        d.About,
-		translations: d.Translations,
-		ai:           d.AI,
-		streamer:     d.Streamer,
-		localPhon:    d.LocalPhon,
-		log:          log,
-		picker:       d.Picker,
-		emitter:      d.Emitter,
-		opener:       d.Opener,
-		account:      d.Account,
-		openLogin:    d.OpenAccountLogin,
-		closeLogin:   d.CloseAccountLogin,
-		loginOpen:    d.LoginOpen,
-		cfg:          d.Config,
-
-		accountPollInterval: defaultAccountPoll,
-		onConfigChange:      d.OnConfigChange,
-	}
-	if d.Account != nil {
-		account := d.Account
-		svc.accountProbe = func(ctx context.Context) bool {
-			if !account.HasSessionCookie() {
-				return false
-			}
-			_, err := account.SignedIn(ctx)
-			return err == nil
-		}
+		db:             d.DB,
+		configs:        d.Configs,
+		secrets:        d.Secrets,
+		music:          d.Music,
+		lyrics:         d.Lyrics,
+		phon:           d.Phonetics,
+		about:          d.About,
+		translations:   d.Translations,
+		ai:             d.AI,
+		streamer:       d.Streamer,
+		localPhon:      d.LocalPhon,
+		log:            log,
+		picker:         d.Picker,
+		emitter:        d.Emitter,
+		opener:         d.Opener,
+		account:        d.Account,
+		openLogin:      d.OpenAccountLogin,
+		loginOpen:      d.LoginOpen,
+		cfg:            d.Config,
+		onConfigChange: d.OnConfigChange,
 	}
 	return svc
 }
@@ -790,7 +773,18 @@ func (a *App) ResolveAudioSource(trackID string) (media.Source, error) {
 		a.log.Warn("online stream could not be resolved", "track", track.ID, "error", err)
 		return media.Source{}, media.ErrNoAudio
 	}
-	return media.Source{URL: stream.URL}, nil
+	src := media.Source{URL: stream.URL}
+	// Some googlevideo URLs answer 403 even before their expiry. Let the relay
+	// resolve a fresh URL (yt-dlp first) and retry the range request instead of
+	// turning a bad cached URL into a playback error in the webview.
+	src.Refresh = func(ctx context.Context) (media.Source, error) {
+		fresh, err := a.streamer.Recover(ctx, track.ProviderID)
+		if err != nil {
+			return media.Source{}, err
+		}
+		return media.Source{URL: fresh.URL}, nil
+	}
+	return src, nil
 }
 
 // RecoverTrackStream resolves a fresh URL after the audio element rejected the

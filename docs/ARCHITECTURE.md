@@ -147,6 +147,21 @@ Wails 3.1 comparte un solo entorno WebView2 y no tiene argumentos por ventana, a
 que los flags son globales al entorno; sin ellos Google ata el inicio de sesión a
 una clave del navegador (`__Secure-1PSIDRTS`) y la sesión copiada muere en horas.
 
+El inicio de sesión vive en un proceso ayudante (`stefani.exe --login <raíz> <url>
+<puerto>`) con su propio perfil `webview-login/EBWebView`: mientras su WebView2
+sigue vivo, Chromium mantiene bloqueada la base de cookies y las cookies nuevas
+quedan en memoria; por eso no basta leer el archivo mientras la ventana está
+abierta. El ayudante abre la ventana, consulta el puerto DevTools de loopback
+(efímero, solo durante el inicio de sesión) con `Network.getAllCookies` y, al ver
+`SAPISID` en `youtube.com`, cierra la ventana y termina. Al salir su navegador,
+las cookies se vuelcan a disco; el proceso principal espera a que el perfil quede
+legible (`WaitProfileReleased`), emite `account:closed` y el frontend vuelve a
+pedir `AccountStatus`. Un inicio de sesión existente del perfil `webview` se
+migra una vez a `webview-login` al arrancar (solo `Local State` y `Cookies`).
+`eventSink` conecta el `Emitter` de la app con `wailsApp.Event` después de
+construir Wails, para que los eventos de cuenta y progreso sí lleguen al
+frontend.
+
 `ytaccount.authHeader()` construye el header `Authorization` como el cliente web:
 `SAPISIDHASH` con `SAPISID`, `SAPISID1PHASH` con `__Secure-1PAPISID` y
 `SAPISID3PHASH` con `__Secure-3PAPISID`, según las cookies presentes; basta una

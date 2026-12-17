@@ -4,11 +4,11 @@
 
 | Capa | Comando | Resultado |
 |---|---|---|
-| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **264 pruebas de nivel superior + subtests pasan, 12 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **270 pruebas de nivel superior + subtests pasan, 12 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
 | Go (raiz) | `go test . -count=1` | **2 pruebas, main package** (flags del login ventana y render por hardware) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **207 pruebas, 25 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **207 pruebas, 26 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
 | E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
@@ -89,6 +89,8 @@
   jar y devuelve vacio sin cookies; un HTTP 401 de InnerTube se reporta como
   `ErrRevoked`. `PlaylistTracks` sigue todas las continuaciones (dos páginas en
   el fixture, con una fila privada y una canción repetida que se conserva).
+  `Home` expone el artista limpio de las tarjetas (`Canción • Kevin Kaarl` →
+  Kevin Kaarl; `Canserbero • visualizaciones` → Canserbero).
 - **raiz (main)**: `loginBrowserArgs` incluye `DeviceBoundSessions` y
   `EnableBoundSessionCredentials` para la ventana de login, mientras
   `webviewArgs` de la ventana principal no cambia.
@@ -161,6 +163,11 @@
   `prefers-reduced-motion`, parseo tolerante de JSON invalido o parcial,
   persistencia y actualizacion compartida entre consumidores; los interruptores
   de pronunciacion y traduccion viajan en el mismo documento.
+- **media**: el proxy reintenta una vez con `Source.Refresh` cuando el edge de
+  googlevideo responde 403/410, y entrega 206 con el rango pedido.
+- **PlayShelfItem**: un artista genérico (`Canción` o vacío) no sustituye al
+  artista, álbum, duración ni portada ya guardados; el reparador de filas
+  antiguas solo reconoce placeholder como artista.
 - **SidePanel**: el panel compartido de letras/About/cola persiste el ancho con
   teclado, lo reutiliza al remontar otra pestaña, lo restablece con doble clic y
   lo acota a 320–1100 px; `QueuePanel` expone el mismo separador.

@@ -56,6 +56,7 @@ export interface Track {
 export interface ShelfItem {
   title: string;
   subtitle: string;
+  artist: string;
   cover: string;
   videoId: string;
   listId: string;

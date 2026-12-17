@@ -12,6 +12,7 @@ import (
 type ShelfItemDTO struct {
 	Title    string `json:"title"`
 	Subtitle string `json:"subtitle"`
+	Artist   string `json:"artist"`
 	Cover    string `json:"cover"`
 	VideoID  string `json:"videoId"`
 	ListID   string `json:"listId"`
@@ -68,6 +69,7 @@ func (a *App) HomeFeed() ([]ShelfDTO, error) {
 			dto.Items = append(dto.Items, ShelfItemDTO{
 				Title:    item.Title,
 				Subtitle: item.Subtitle,
+				Artist:   item.Artist,
 				Cover:    item.Cover,
 				VideoID:  item.VideoID,
 				ListID:   item.ListID,
@@ -121,6 +123,7 @@ func (a *App) OpenCollection(id string) (CollectionDTO, error) {
 			row.Items = append(row.Items, ShelfItemDTO{
 				Title:    item.Title,
 				Subtitle: item.Subtitle,
+				Artist:   item.Artist,
 				Cover:    item.Cover,
 				VideoID:  item.VideoID,
 				ListID:   item.ListID,
@@ -145,9 +148,31 @@ func (a *App) PlayShelfItem(videoID, title, artist, cover string) (TrackDTO, err
 		Provider:    domain.ProviderYTMusic,
 		ProviderID:  videoID,
 		Title:       strings.TrimSpace(title),
-		Artist:      strings.TrimSpace(artist),
+		Artist:      cleanShelfArtist(artist),
 		ArtworkURL:  cover,
-		ExternalURL: "https://www.youtube.com/watch?v=" + videoID,
+		ExternalURL: "https://music.youtube.com/watch?v=" + videoID,
+	}
+	// A shelf card can arrive with an empty or generic artist. Never replace
+	// good stored metadata with it.
+	if existing, err := a.db.TrackByProviderID(ctx, domain.ProviderYTMusic, videoID); err == nil {
+		if track.Title == "" {
+			track.Title = existing.Title
+		}
+		if track.Artist == "" {
+			track.Artist = existing.Artist
+		}
+		if track.Album == "" {
+			track.Album = existing.Album
+		}
+		if track.DurationMs == 0 {
+			track.DurationMs = existing.DurationMs
+		}
+		if track.ArtworkURL == "" {
+			track.ArtworkURL = existing.ArtworkURL
+		}
+		if track.AudioPath == "" {
+			track.AudioPath = existing.AudioPath
+		}
 	}
 	id, err := a.db.SaveTrack(ctx, track)
 	if err != nil {
@@ -169,7 +194,7 @@ func (a *App) PlayCollection(collectionID string) ([]TrackDTO, error) {
 // OpenArtist finds an artist by name and opens its page, which is how a song in
 // the player leads to the rest of the catalogue.
 func (a *App) OpenArtist(name string) (CollectionDTO, error) {
-	name = strings.TrimSpace(name)
+	name = cleanShelfArtist(name)
 	if name == "" || a.account == nil {
 		return CollectionDTO{}, errors.New("no hay artista que abrir")
 	}
@@ -180,4 +205,28 @@ func (a *App) OpenArtist(name string) (CollectionDTO, error) {
 		return CollectionDTO{}, err
 	}
 	return a.OpenCollection(id)
+}
+
+// cleanShelfArtist removes the generic kind labels YouTube puts in shelf
+// subtitles ("Canción", "Álbum", "Single"...). An empty result means the card
+// did not carry a real artist; callers must not store a placeholder.
+func cleanShelfArtist(value string) string {
+	value = strings.TrimSpace(value)
+	parts := strings.SplitN(value, " • ", 2)
+	if len(parts) == 2 && isPlaceholderArtist(parts[0]) {
+		value = strings.TrimSpace(parts[1])
+	}
+	if isPlaceholderArtist(value) {
+		return ""
+	}
+	return value
+}
+
+func isPlaceholderArtist(value string) bool {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "canción", "cancion", "song", "álbum", "album", "ep", "sencillo", "single",
+		"mix", "lista", "playlist", "vídeo", "video":
+		return true
+	}
+	return false
 }

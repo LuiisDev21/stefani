@@ -1,6 +1,7 @@
 package media
 
 import (
+	"context"
 	"errors"
 	"io"
 	"mime"
@@ -22,6 +23,10 @@ var ErrNoAudio = errors.New("no audio for this track")
 type Source struct {
 	Path string
 	URL  string
+	// Refresh resolves a fresh remote URL after the media host rejects the
+	// previous one (usually HTTP 403 on an expired or edge-bound googlevideo
+	// URL). It is optional; local files and tests leave it nil.
+	Refresh func(context.Context) (Source, error) `json:"-"`
 }
 
 // ResolveFunc maps a track id from the request to a source.
@@ -70,7 +75,7 @@ func serveSource(w http.ResponseWriter, r *http.Request, src Source) {
 	case src.Path != "":
 		serveFile(w, r, src.Path)
 	case src.URL != "":
-		proxyRemote(w, r, src.URL)
+		proxyRemote(w, r, src)
 	default:
 		http.Error(w, "audio not available", http.StatusNotFound)
 	}
@@ -112,29 +117,39 @@ var relayClient = &http.Client{
 
 // proxyRemote relays a range request to the upstream media host. Proxying keeps
 // the expiring, IP-bound media URL out of the webview and avoids CORS.
-func proxyRemote(w http.ResponseWriter, r *http.Request, rawURL string) {
-	target, err := url.Parse(rawURL)
-	if err != nil || target.Scheme != "https" || !allowedRemoteHost(target.Hostname()) {
+//
+// Some freshly resolved googlevideo URLs are rejected with 403/410 (bad edge
+// or an already-invalidated URL). When the Source can refresh itself, the relay
+// resolves once more and retries the range request before giving the webview an
+// error, so a bad cached URL never becomes a failed song.
+func proxyRemote(w http.ResponseWriter, r *http.Request, src Source) {
+	target, ok := mediaTarget(src.URL)
+	if !ok {
 		http.Error(w, "audio not available", http.StatusNotFound)
 		return
 	}
-
-	req, err := http.NewRequestWithContext(r.Context(), r.Method, target.String(), nil)
+	resp, err := relayMedia(r, target.String())
 	if err != nil {
 		http.Error(w, "audio not available", http.StatusBadGateway)
 		return
 	}
-	if rg := r.Header.Get("Range"); rg != "" {
-		req.Header.Set("Range", rg)
-	}
-	if ir := r.Header.Get("If-Range"); ir != "" {
-		req.Header.Set("If-Range", ir)
-	}
-
-	resp, err := relayClient.Do(req)
-	if err != nil {
-		http.Error(w, "audio not available", http.StatusBadGateway)
-		return
+	if (resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusGone) && src.Refresh != nil {
+		resp.Body.Close()
+		fresh, ferr := src.Refresh(r.Context())
+		if ferr != nil {
+			http.Error(w, "audio not available", http.StatusBadGateway)
+			return
+		}
+		next, ok := mediaTarget(fresh.URL)
+		if !ok {
+			http.Error(w, "audio not available", http.StatusNotFound)
+			return
+		}
+		resp, err = relayMedia(r, next.String())
+		if err != nil {
+			http.Error(w, "audio not available", http.StatusBadGateway)
+			return
+		}
 	}
 	defer resp.Body.Close()
 
@@ -149,6 +164,28 @@ func proxyRemote(w http.ResponseWriter, r *http.Request, rawURL string) {
 		return
 	}
 	_, _ = io.Copy(w, resp.Body)
+}
+
+func mediaTarget(rawURL string) (*url.URL, bool) {
+	target, err := url.Parse(rawURL)
+	if err != nil || target.Scheme != "https" || !allowedRemoteHost(target.Hostname()) {
+		return nil, false
+	}
+	return target, true
+}
+
+func relayMedia(r *http.Request, target string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(r.Context(), r.Method, target, nil)
+	if err != nil {
+		return nil, err
+	}
+	if rg := r.Header.Get("Range"); rg != "" {
+		req.Header.Set("Range", rg)
+	}
+	if ir := r.Header.Get("If-Range"); ir != "" {
+		req.Header.Set("If-Range", ir)
+	}
+	return relayClient.Do(req)
 }
 
 // allowedRemoteHost limits relayed URLs to Google's media hosts. It is a

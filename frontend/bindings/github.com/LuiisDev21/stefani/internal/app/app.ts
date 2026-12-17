@@ -46,12 +46,22 @@ export function AccountPlaylists(): $CancellablePromise<$models.AccountPlaylistD
 }
 
 /**
- * AccountStatus reports the Google session that lives in the app's WebView
- * profile. Locked means the login window is on screen; Connecting means that
- * window is the sign-in flow and the backend is watching for its session.
+ * AccountStatus reports the Google session that lives in the login helper's
+ * WebView profile. Locked means the login window is on screen; Connecting
+ * means that window is the sign-in flow and the backend is watching for its
+ * exit.
  */
 export function AccountStatus(): $CancellablePromise<$models.AccountDTO> {
     return $Call.ByID(514642179);
+}
+
+/**
+ * AccountWindowClosed is called by the login helper watcher after the helper
+ * process has exited and its WebView2 cookie store has been flushed. It clears
+ * the connecting state and tells the UI to refresh the account.
+ */
+export function AccountWindowClosed(): $CancellablePromise<void> {
+    return $Call.ByID(899464657);
 }
 
 /**
@@ -117,9 +127,10 @@ export function ClientHeartbeat(report: string): $CancellablePromise<void> {
 }
 
 /**
- * ConnectAccount opens the Google login inside the app and starts watching the
- * profile for the resulting session. It returns as soon as the window is up;
- * the login completes by itself once the cookies are written and verified.
+ * ConnectAccount starts the login helper process. The helper shows the Google
+ * login in its own WebView profile, detects the signed-in SAPISID cookie and
+ * exits; the main process is notified when it has closed and the profile is
+ * readable.
  */
 export function ConnectAccount(): $CancellablePromise<void> {
     return $Call.ByID(1643351491);
@@ -354,6 +365,16 @@ export function RendererStatus(): $CancellablePromise<[boolean, string]> {
 }
 
 /**
+ * RepairPlaceholderArtists fixes rows written by older versions that stored the
+ * card kind ("Canción") as the artist when playing a Home shelf card. It runs
+ * in the background, reads only public oEmbed metadata and touches only rows
+ * whose artist is such a placeholder.
+ */
+export function RepairPlaceholderArtists(): $CancellablePromise<void> {
+    return $Call.ByID(677651568);
+}
+
+/**
  * ReportPlayback records a playback session.
  */
 export function ReportPlayback(trackID: string, listenedMs: number): $CancellablePromise<void> {
@@ -441,8 +462,8 @@ export function Settings(): $CancellablePromise<$models.SettingsDTO> {
 }
 
 /**
- * SignOutAccount opens Google's logout page in the login window; the session
- * refreshes when the window closes.
+ * SignOutAccount opens Google's logout page in the login helper; the session
+ * refreshes when the helper exits and releases the cookie store.
  */
 export function SignOutAccount(): $CancellablePromise<void> {
     return $Call.ByID(3563979396);

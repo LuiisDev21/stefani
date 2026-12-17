@@ -1,12 +1,10 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/LuiisDev21/stefani/internal/ytaccount"
 )
@@ -28,19 +26,14 @@ func TestAccountStatusIsLockedWhileTheLoginWindowIsUp(t *testing.T) {
 	}
 }
 
-func TestConnectAccountWatchesTheWindowAndClosesOnSession(t *testing.T) {
+func TestConnectAccountStartsTheHelperAndClearsOnClose(t *testing.T) {
 	var mu sync.Mutex
 	open := false
 	var openedURL string
-	closed := 0
-	probed := make(chan struct{}, 1)
-	closedCh := make(chan struct{}, 1)
-	ready := false
 	emitter := &recordingEmitter{}
 	svc := &App{
-		account:             ytaccount.New(t.TempDir()),
-		emitter:             emitter,
-		accountPollInterval: 2 * time.Millisecond,
+		account: ytaccount.New(t.TempDir()),
+		emitter: emitter,
 		openLogin: func(url string) error {
 			mu.Lock()
 			openedURL = url
@@ -53,23 +46,6 @@ func TestConnectAccountWatchesTheWindowAndClosesOnSession(t *testing.T) {
 			defer mu.Unlock()
 			return open
 		},
-		closeLogin: func() error {
-			mu.Lock()
-			open = false
-			closed++
-			mu.Unlock()
-			closedCh <- struct{}{}
-			return nil
-		},
-		accountProbe: func(context.Context) bool {
-			select {
-			case probed <- struct{}{}:
-			default:
-			}
-			mu.Lock()
-			defer mu.Unlock()
-			return ready
-		},
 	}
 
 	if err := svc.ConnectAccount(); err != nil {
@@ -81,35 +57,16 @@ func TestConnectAccountWatchesTheWindowAndClosesOnSession(t *testing.T) {
 	if !strings.Contains(gotURL, "service=youtube") || !strings.Contains(gotURL, "music.youtube.com") || strings.Contains(gotURL, "myaccount.google.com") {
 		t.Fatalf("login URL = %q, want a redirect to music.youtube.com", gotURL)
 	}
-	select {
-	case <-probed:
-	case <-time.After(500 * time.Millisecond):
-		t.Fatal("login watcher never probed the profile")
-	}
 	status := svc.AccountStatus()
 	if !status.Locked || !status.Connecting {
 		t.Fatalf("AccountStatus while waiting = %+v, want locked + connecting", status)
 	}
 	mu.Lock()
-	ready = true
+	open = false
 	mu.Unlock()
-	select {
-	case <-closedCh:
-	case <-time.After(500 * time.Millisecond):
-		t.Fatal("login watcher never closed the window after the session was ready")
-	}
-	deadline := time.Now().Add(time.Second)
-	for svc.accountConnecting() && time.Now().Before(deadline) {
-		time.Sleep(time.Millisecond)
-	}
+	svc.AccountWindowClosed()
 	if svc.accountConnecting() {
-		t.Fatal("AccountStatus still connecting after the watcher finished")
-	}
-	mu.Lock()
-	gotClosed := closed
-	mu.Unlock()
-	if gotClosed != 1 {
-		t.Fatalf("closeLogin calls = %d, want 1", gotClosed)
+		t.Fatal("still connecting after the helper window closed")
 	}
 	if len(emitter.events) == 0 || emitter.events[len(emitter.events)-1] != "account:closed" {
 		t.Fatalf("events = %v, want account:closed", emitter.events)

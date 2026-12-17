@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -120,11 +121,16 @@ func readCookies(profile string) ([]cookie, error) {
 
 	snapshot, err := copyStore(filepath.Join(profile, "Default", "Network", "Cookies"))
 	if err != nil {
+		if isLocked(err) {
+			return nil, ErrLocked
+		}
 		return nil, err
 	}
 	defer snapshot.cleanup()
 
-	dsn := "file:" + filepath.ToSlash(snapshot.path) + "?mode=ro"
+	// The snapshot is a private temporary copy, so SQLite may recover a hot
+	// rollback journal there without touching the live browser database.
+	dsn := "file:" + filepath.ToSlash(snapshot.path) + "?mode=rw"
 	db, err := sql.Open("sqlite", dsn)
 	if err != nil {
 		if isLocked(err) {
@@ -167,11 +173,15 @@ func readCookies(profile string) ([]cookie, error) {
 }
 
 func isLocked(err error) bool {
-	if errors.Is(err, sql.ErrConnDone) {
+	if errors.Is(err, sql.ErrConnDone) ||
+		errors.Is(err, windows.ERROR_SHARING_VIOLATION) ||
+		errors.Is(err, windows.ERROR_LOCK_VIOLATION) {
 		return true
 	}
 	text := strings.ToLower(err.Error())
-	return strings.Contains(text, "locked") || strings.Contains(text, "busy")
+	return strings.Contains(text, "locked") || strings.Contains(text, "busy") ||
+		strings.Contains(text, "being used by another process") ||
+		strings.Contains(text, "utilizado por otro proceso")
 }
 
 // cookieSnapshot is a private copy of a cookie store, removed on cleanup.
@@ -192,7 +202,7 @@ func copyStore(src string) (cookieSnapshot, error) {
 		path:    filepath.Join(dir, "Cookies"),
 		cleanup: func() { _ = os.RemoveAll(dir) },
 	}
-	for _, suffix := range []string{"-wal", "-shm", ""} {
+	for _, suffix := range []string{"-wal", "-shm", "-journal", ""} {
 		from := src + suffix
 		if _, err := os.Stat(from); err != nil {
 			if suffix == "" {
@@ -215,4 +225,22 @@ func copyFile(from, to string) error {
 		return err
 	}
 	return os.WriteFile(to, data, 0o600)
+}
+
+// WaitProfileReleased waits until the cookie store is no longer held by a
+// WebView2 process (or has no cookie store at all). The login helper runs in a
+// separate process: its browser flushes the cookies when that process exits,
+// and only then can the main process read the session it just created.
+func WaitProfileReleased(profile string, limit time.Duration) bool {
+	deadline := time.Now().Add(limit)
+	for {
+		_, err := readCookies(profile)
+		if err == nil || !errors.Is(err, ErrLocked) {
+			return true
+		}
+		if time.Now().After(deadline) {
+			return false
+		}
+		time.Sleep(80 * time.Millisecond)
+	}
 }

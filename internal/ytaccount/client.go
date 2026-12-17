@@ -78,14 +78,26 @@ func New(profiles ...string) *Client {
 	}
 	c.cookies = func() ([]cookie, error) {
 		last := error(ErrNotSignedIn)
+		var fallback []cookie
 		for _, profile := range c.profiles {
 			rows, err := readCookies(profile)
 			if err == nil && len(rows) > 0 {
-				return rows, nil
+				// Prefer a profile that actually carries the session cookie;
+				// a logged-out visitor jar must not hide another profile's
+				// valid session.
+				if findOn(rows, "SAPISID", "youtube.com") != "" {
+					return rows, nil
+				}
+				if fallback == nil {
+					fallback = rows
+				}
 			}
 			if err != nil {
 				last = err
 			}
+		}
+		if fallback != nil {
+			return fallback, nil
 		}
 		return nil, last
 	}

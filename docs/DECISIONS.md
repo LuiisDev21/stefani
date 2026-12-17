@@ -695,3 +695,71 @@ dos al cambiar de pestaña.
 **Consecuencia**: se eliminó la lógica de arrastre duplicada de `StudyPanel` y
 los anchos fijos de About/Cola; tests de `SidePanel` y `QueuePanel` cubren
 persistencia, reutilización, reset y límites.
+
+## ADR-043: reintento transparente ante URLs de audio rechazadas
+
+**Contexto**: una URL de googlevideo recién resuelta puede responder 403 aunque
+`expire` siga vigente (edge o firma invalidada). El reproductor mostraba
+«No se pudo cargar esta canción…» en pistas de álbumes aunque el resolvedor
+devolvía una URL válida al instante.
+
+**Decisión**: `media.Source` lleva un `Refresh` opcional (oculto a JSON y a los
+bindings con `json:"-"`); `proxyRemote` detecta 403/410 del upstream, llama a
+`Refresh` una vez y reintenta el mismo `Range`.
+`App.ResolveAudioSource` implementa `Refresh` con `streamer.Recover` (yt-dlp
+primero, luego InnerTube), que además actualiza la caché. El proxy no entrega
+un 403 del edge al `<audio>` si el refresco puede resolverlo.
+
+**Consecuencia**: verificado en la app real con una URL 403 en caché: el primer
+`fetch('/media/...')` devolvió 206 tras refrescar y la URL de `streams.json` se
+renovó.
+
+## ADR-044: inicio de sesión en proceso ayudante con perfil liberado
+
+**Contexto**: con el login dentro del proceso principal, WebView2 mantiene la
+base de cookies bloqueada y las cookies de la sesión solo en memoria hasta que
+sale el proceso del navegador; el vigilante no las veía y al cerrar la ventana
+la sesión se perdía. El proceso separado anterior fallaba en MSIX porque se
+lanzaba con `HideWindow`/`CREATE_NO_WINDOW`.
+
+**Decisión**: `run()` acepta `--login <perfil> <url> <puerto>` y abre la ventana
+con `webview-login/EBWebView` y `--remote-debugging-port=<puerto efímero>`. El
+ayudante consulta `/json/list` y `Network.getAllCookies` por loopback hasta ver
+`SAPISID` de `.youtube.com`, cierra la ventana y sale; el padre espera
+`WaitProfileReleased` y llama a `account:closed` vía `eventSink` (el `Emitter`
+ahora sí está conectado a `wailsApp.Event`). Al arrancar se migra una vez la
+sesión de `webview` a `webview-login` si es más reciente. El lanzamiento no usa
+`HideWindow` ni `CREATE_NO_WINDOW`; el ejecutable es GUI y la ventana aparece.
+
+**Consecuencia**: verificado localmente: el ayudante detectó una sesión
+existente en ~2 s, salió y liberó el perfil; cerrar la ventana a mano vuelve a
+«Conectar» en Ajustes.
+
+## ADR-045: artista real en tarjetas de Inicio
+
+**Contexto**: las tarjetas de «Vuelve a escucharlo» traen
+`Canción • Kevin Kaarl`; el frontend guardaba el primer segmento (`Canción`)
+como artista. `SaveTrack` sobrescribía el artista y al pulsar el artista se
+buscaba «Canción», cayendo en un artista equivocado.
+
+**Decisión**: `ytaccount.ShelfItem`/`ShelfItemDTO` añaden `Artist` limpio
+(descartando `Canción`, `Álbum`, `Single`… y la cola de visualizaciones);
+`PlayShelfItem` limpia el artista y conserva los metadatos existentes si el
+nuevo valor es genérico o vacío; `OpenArtist` rechaza placeholders. El frontend
+usa `item.artist` en vez de trocear `subtitle`. Además, al arrancar,
+`RepairPlaceholderArtists` corrige en segundo plano las filas antiguas con
+artista `Canción` consultando el oEmbed público de YouTube (quita el sufijo
+` - Topic`), sin tocar filas correctas.
+
+## ADR-046: icono opaco de borde a borde
+
+**Contexto**: el icono tenía esquinas redondeadas transparentes; en la barra de
+tareas el acento azul de Windows se veía a través de ellas como un borde/halo.
+
+**Decisión**: `build/appicon.png` se compone sobre el fondo `#0B0B0E` (sin
+transparencia); `wails3 generate icons` regenera `build/windows/icon.ico` y los
+assets del MSIX. Todos los fotogramas y logos quedan al 100 % opacos.
+
+**Consecuencia**: comprobado que `icon.ico` (16–256 px), `appicon.png` y
+`Square44x44Logo.png` / `Square150x150Logo.png` del MSIX tienen 0 píxeles
+transparentes y ningún píxel azulado.

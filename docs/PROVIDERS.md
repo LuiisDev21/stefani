@@ -131,7 +131,7 @@ archivo temporal.
 | Validación | solo `https`, host `*.googlevideo.com`, `videoID` con forma de 11 caracteres |
 | Cache | por `videoID` hasta `expire - 90 s` (o 4 h si la URL no lo declara) |
 | Entrega | proxy en Go con `Range`/`If-Range`; el frontend solo ve `/media/<id>` |
-| Caducidad | la URL caduca y está atada a la IP; si falla, se vuelve a resolver |
+| Caducidad | la URL caduca y está atada a la IP; ante un 403/410 del edge, el proxy resuelve de nuevo (yt-dlp primero) y reintenta el `Range` |
 | Disponibilidad | `YtDlp.Playable()` es cierto si hay binario o ruta InnerTube; `OnlineDTO.Playable` alimenta la UI de Ajustes (`playable`) |
 | Flag | `features.youtubeMusic`, activo por defecto; `STEFANI_DISABLE_ONLINE=1` lo fuerza apagado (CI) |
 
@@ -145,12 +145,25 @@ cliente `VISIONOS` deja de servir URLs sin cifra o sin PO token, el fallback a
 
 ## Sesión de YouTube
 
-La sesión de Google vive en el perfil WebView2 de la app y `internal/ytaccount`
-la lee en copia para firmar las peticiones de cuenta y playlists. Para que la
-sesión sobreviva, `main.go` desactiva `DeviceBoundSessions` y
-`EnableBoundSessionCredentials` en `application.Options.WindowsOptions.DisabledFeatures`
-(Wails 3.1 comparte un solo entorno WebView2 y no tiene argumentos por ventana, así
-que los flags son globales al entorno).
+La sesión de Google vive en el perfil WebView2 del **proceso ayudante de
+inicio de sesión** (`webview-login/EBWebView`) y `internal/ytaccount` la lee en
+copia para firmar las peticiones de cuenta y playlists. El ayudante se lanza con
+`--login` y su propio perfil: al detectar `SAPISID` (por el puerto DevTools
+efímero de loopback y `Network.getAllCookies`), cierra su ventana y termina, con
+lo que Chromium vuelca las cookies y libera la base; el proceso principal espera
+la liberación y emite `account:closed`. Un perfil `webview-login` antiguo o sin
+sesión se migra al arrancar desde `webview/EBWebView` si este tiene una sesión
+más reciente. Para que la sesión sobreviva, `main.go` desactiva
+`DeviceBoundSessions` y `EnableBoundSessionCredentials` en
+`application.Options.WindowsOptions.DisabledFeatures` (Wails 3.1 comparte un solo
+entorno WebView2 y no tiene argumentos por ventana, así que los flags son
+globales al entorno).
+
+`PlayShelfItem` y las filas de Inicio ya no usan el primer segmento del subtítulo
+como artista: YouTube prefija las tarjetas con el tipo (`Canción • Kevin Kaarl`,
+`Álbum • twenty one pilots`). `ShelfItem.Artist` lleva el artista limpio (se
+descarta el tipo y la cola de reproducciones), y el backend nunca guarda
+`Canción` como artista ni pisa metadatos buenos con un valor vacío.
 
 `authHeader()` envía `SAPISIDHASH` con `SAPISID`, `SAPISID1PHASH` con
 `__Secure-1PAPISID` y `SAPISID3PHASH` con `__Secure-3PAPISID`, según las cookies

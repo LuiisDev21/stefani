@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -138,6 +139,15 @@ func keyringService() string {
 }
 
 func run() error {
+	// The sign-in window runs in its own process with its own WebView profile.
+	// WebView2 keeps the cookie database locked (with pending writes not yet in
+	// the file) while any window of that profile lives; exiting this helper
+	// flushes the session and releases the store for the main process.
+	if len(os.Args) >= 5 && os.Args[1] == "--login" {
+		runLoginWindow(os.Args[2], os.Args[3], os.Args[4])
+		return nil
+	}
+
 	var paths config.Paths
 	var err error
 	if override := strings.TrimSpace(os.Getenv("STEFANI_HOME")); override != "" {
@@ -155,7 +165,10 @@ func run() error {
 		return fmt.Errorf("open log file: %w", err)
 	}
 	defer logFile.Close()
-	logger := slog.New(slog.NewTextHandler(io.MultiWriter(os.Stderr, logFile),
+	// The log file goes first: a GUI app launched from Explorer or an MSIX
+	// tile has no usable stderr, and a failed write there must not swallow the
+	// log line.
+	logger := slog.New(slog.NewTextHandler(io.MultiWriter(logFile, os.Stderr),
 		&slog.HandlerOptions{Level: slog.LevelInfo}))
 
 	db, err := storage.Open(paths.DBPath)
@@ -203,85 +216,82 @@ func run() error {
 	aboutSvc := about.NewService(db, aiClient, state.llm, logger)
 	translations := translator.New(nil)
 
-	// The session lives in the profile the app itself opens. A second process
-	// used to own the login because WebView2 keeps the cookie database open
-	// while any window is alive, and inside an MSIX package that spawn is what
-	// stopped the login window from ever appearing. The reader now copies the
-	// store before reading it, so the login is just another window here.
-	//
-	// The old profile stays as a fallback: a user who signed in before the
-	// change keeps their session instead of signing in again.
-	profileRoot := filepath.Join(paths.ConfigDir, "webview", "EBWebView")
-	legacyProfile := filepath.Join(paths.ConfigDir, "webview-login", "EBWebView")
-	accountClient := ytaccount.New(profileRoot, legacyProfile)
+	// The account session lives in the login profile, owned by the short-lived
+	// login helper process (webview-login/EBWebView). The main WebView profile
+	// stays free for the app UI. Existing sessions from the old in-process
+	// login lived in webview/EBWebView; migrate one once on upgrade so the user
+	// does not have to sign in again.
+	loginRoot := filepath.Join(paths.ConfigDir, "webview-login")
+	loginProfile := filepath.Join(loginRoot, "EBWebView")
+	mainProfile := filepath.Join(paths.ConfigDir, "webview", "EBWebView")
+	migrateAccountProfile(logger, mainProfile, loginProfile)
+	accountClient := ytaccount.New(loginProfile)
 	streamer.SetCookieSource(func() (string, bool) { return accountClient.NetscapeCookies() })
 
 	var wailsApp *application.App
+	var appSvc *app.App
 	var loginMu sync.Mutex
-	var loginWindow *application.WebviewWindow
+	var loginCmd *exec.Cmd
 	openLogin := func(url string) error {
 		loginMu.Lock()
 		defer loginMu.Unlock()
-		if loginWindow != nil {
+		if loginCmd != nil {
 			return nil
 		}
-		w := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-			Name:             "account-login",
-			Title:            "Conectar con YouTube Music",
-			URL:              url,
-			Width:            560,
-			Height:           780,
-			MinWidth:         420,
-			MinHeight:        560,
-			BackgroundColour: application.NewRGB(11, 14, 22),
-		})
-		loginWindow = w
-		w.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
-			loginMu.Lock()
-			loginWindow = nil
-			loginMu.Unlock()
-			// The reader copies the store the moment it is asked, so the beat
-			// lets the browser flush what the sign-in just wrote.
-			time.AfterFunc(time.Second, func() {
-				wailsApp.Event.Emit("account:closed")
-			})
-		})
-		return nil
-	}
-	closeLogin := func() error {
-		loginMu.Lock()
-		w := loginWindow
-		loginWindow = nil
-		loginMu.Unlock()
-		if w != nil {
-			w.Close()
+		exe, err := os.Executable()
+		if err != nil {
+			return err
 		}
+		port, err := loginHelperPort()
+		if err != nil {
+			return fmt.Errorf("reservar el puerto del inicio de sesión: %w", err)
+		}
+		cmd := exec.Command(exe, "--login", loginRoot, url, port)
+		if err := cmd.Start(); err != nil {
+			return fmt.Errorf("abrir la ventana de inicio de sesión: %w", err)
+		}
+		loginCmd = cmd
+		go func() {
+			_ = cmd.Wait()
+			loginMu.Lock()
+			if loginCmd == cmd {
+				loginCmd = nil
+			}
+			loginMu.Unlock()
+			// The helper exits after closing its WebView2, but let the browser
+			// child finish flushing and release the cookie database first.
+			ytaccount.WaitProfileReleased(loginProfile, 3*time.Second)
+			if appSvc != nil {
+				appSvc.AccountWindowClosed()
+			}
+		}()
 		return nil
 	}
 
-	appSvc := app.New(app.Deps{
-		DB:                db,
-		Configs:           cfgStore,
-		Config:            cfg,
-		Secrets:           secrets,
-		Music:             musicSvc,
-		Lyrics:            lyricSvc,
-		Phonetics:         phonSvc,
-		About:             aboutSvc,
-		Translations:      translations,
-		AI:                aiClient,
-		Streamer:          streamer,
-		LocalPhon:         localPhon,
-		Log:               logger,
-		Opener:            wailsOpener{},
-		Picker:            wailsPicker{},
-		Account:           accountClient,
-		OpenAccountLogin:  openLogin,
-		CloseAccountLogin: closeLogin,
+	sink := &eventSink{}
+	appSvc = app.New(app.Deps{
+		DB:               db,
+		Emitter:          sink,
+		Configs:          cfgStore,
+		Config:           cfg,
+		Secrets:          secrets,
+		Music:            musicSvc,
+		Lyrics:           lyricSvc,
+		Phonetics:        phonSvc,
+		About:            aboutSvc,
+		Translations:     translations,
+		AI:               aiClient,
+		Streamer:         streamer,
+		LocalPhon:        localPhon,
+		Log:              logger,
+		Opener:           wailsOpener{},
+		Picker:           wailsPicker{},
+		Account:          accountClient,
+		OpenAccountLogin: openLogin,
 		LoginOpen: func() bool {
 			loginMu.Lock()
 			defer loginMu.Unlock()
-			return loginWindow != nil
+			return loginCmd != nil
 		},
 		OnConfigChange: state.set,
 	})
@@ -333,6 +343,8 @@ func run() error {
 			Port: 8080,
 		},
 	})
+
+	sink.set(wailsApp.Event)
 
 	windowOptions := application.WebviewWindowOptions{
 		Name:             "main",
@@ -387,6 +399,10 @@ func run() error {
 
 	logger.Info("starting", "name", brand.Name, "version", brand.Version, "db", db.Path(),
 		"online", streamer.Detail())
+	// One-off background repair for rows stored by older builds that saved the
+	// shelf card kind ("Canción") as the artist. Public oEmbed only; no-op when
+	// there is nothing to fix.
+	go appSvc.RepairPlaceholderArtists()
 	go func() {
 		ticker := time.NewTicker(5 * time.Second)
 		defer ticker.Stop()
@@ -405,6 +421,30 @@ func run() error {
 	}()
 
 	return wailsApp.Run()
+}
+
+// eventSink lets the service emit events before the Wails application value
+// exists (app.New needs the service, the application needs the service). Every
+// account and progress event goes through it.
+type eventSink struct {
+	mu     sync.RWMutex
+	target app.Emitter
+}
+
+func (s *eventSink) set(target app.Emitter) {
+	s.mu.Lock()
+	s.target = target
+	s.mu.Unlock()
+}
+
+func (s *eventSink) Emit(name string, data ...any) bool {
+	s.mu.RLock()
+	target := s.target
+	s.mu.RUnlock()
+	if target == nil {
+		return false
+	}
+	return target.Emit(name, data...)
 }
 
 // webviewArgs keeps the renderer hardware-accelerated by default: the immersive

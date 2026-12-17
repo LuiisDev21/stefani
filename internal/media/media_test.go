@@ -1,6 +1,7 @@
 package media
 
 import (
+	"context"
 	"encoding/binary"
 	"io"
 	"net/http"
@@ -233,6 +234,60 @@ func TestProxyRejectsForeignHosts(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("status = %d, want 404", resp.StatusCode)
+	}
+}
+
+// A googlevideo URL can be rejected with 403 even when its expiry is still in
+// the future (stale edge or invalidated signature). The relay must resolve once
+// more and retry before handing the audio element a failure.
+func TestProxyRefreshesForbiddenUpstreamURL(t *testing.T) {
+	var hits []string
+	upstream := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits = append(hits, r.URL.Path)
+		if r.URL.Path == "/stale" {
+			http.Error(w, "expired", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "audio/webm")
+		w.Header().Set("Content-Range", "bytes 0-3/4")
+		w.WriteHeader(http.StatusPartialContent)
+		_, _ = w.Write([]byte("fresh"))
+	}))
+	defer upstream.Close()
+
+	origHost, origClient := allowedRemoteHost, relayClient
+	allowedRemoteHost = func(host string) bool { return host == "127.0.0.1" }
+	relayClient = upstream.Client()
+	t.Cleanup(func() { allowedRemoteHost, relayClient = origHost, origClient })
+
+	refreshes := 0
+	srv := httptest.NewServer(StreamHandler(func(r *http.Request, trackID string) (Source, error) {
+		return Source{
+			URL: upstream.URL + "/stale",
+			Refresh: func(context.Context) (Source, error) {
+				refreshes++
+				return Source{URL: upstream.URL + "/fresh"}, nil
+			},
+		}, nil
+	}))
+	defer srv.Close()
+
+	req, _ := http.NewRequest(http.MethodGet, srv.URL+"/media/yt", nil)
+	req.Header.Set("Range", "bytes=0-3")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("proxy request: %v", err)
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != http.StatusPartialContent || string(body) != "fresh" {
+		t.Fatalf("response = %d %q, want 206 fresh", resp.StatusCode, body)
+	}
+	if refreshes != 1 {
+		t.Fatalf("refreshes = %d, want 1", refreshes)
+	}
+	if len(hits) != 2 || hits[0] != "/stale" || hits[1] != "/fresh" {
+		t.Fatalf("upstream hits = %v, want [/stale /fresh]", hits)
 	}
 }
 

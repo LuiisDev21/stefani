@@ -44,6 +44,12 @@ IA.
 
 ## WebView
 
+El inicio de sesión corre en un proceso ayudante de vida corta con su propio
+perfil `webview-login`; su puerto DevTools queda en `127.0.0.1` con puerto
+efímero solo mientras la ventana de Google está abierta y se cierra con ella.
+Las cookies se leen de la copia temporal del perfil (que se borra al terminar) y
+nunca se escriben en SQLite, config, logs ni en la UI.
+
 - No se carga contenido remoto con privilegios: la ventana sirve solo los assets
   empaquetados y el audio por el listener loopback.
 - No se ejecuta codigo que venga de respuestas de red.

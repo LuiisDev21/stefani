@@ -382,7 +382,7 @@ export const useApp = create<AppState>((set, get) => ({
     }
     try {
       if (item.videoId) {
-        const artist = item.subtitle.split(" • ")[0];
+        const artist = item.artist || item.subtitle;
         const track = await api.playShelfItem(item.videoId, item.title, artist, item.cover);
         await get().openTrack(track, [track]);
       }

@@ -382,6 +382,7 @@ export interface ShelfDTO {
 export interface ShelfItemDTO {
     "title": string;
     "subtitle": string;
+    "artist": string;
     "cover": string;
     "videoId": string;
     "listId": string;

@@ -15,6 +15,10 @@ type Shelf struct {
 type ShelfItem struct {
 	Title    string
 	Subtitle string
+	// Artist is the real performer, never the card kind. YouTube prefixes some
+	// shelf subtitles with "Canción", "Álbum" or "Single"; the UI must show and
+	// store the artist after that label.
+	Artist   string
 	Cover    string
 	VideoID  string
 	ListID   string
@@ -96,9 +100,11 @@ func shelfItems(shelf map[string]any) []ShelfItem {
 		if !ok {
 			continue
 		}
+		subtitle := strings.TrimSpace(rowText(row, 1))
 		item := ShelfItem{
 			Title:    strings.TrimSpace(flexText(row, 0)),
-			Subtitle: strings.TrimSpace(flexText(row, 1)),
+			Subtitle: shelfDisplay(subtitle),
+			Artist:   shelfArtist(subtitle),
 			Cover:    thumbnail(row),
 		}
 		item.VideoID, _ = dig(row, "flexColumns", 0, "musicResponsiveListItemFlexColumnRenderer",
@@ -115,9 +121,11 @@ func shelfItems(shelf map[string]any) []ShelfItem {
 // twoRowItem turns a card into an item, or drops it when it leads nowhere or
 // would show a hole instead of artwork.
 func twoRowItem(row map[string]any) (ShelfItem, bool) {
+	subtitle := strings.TrimSpace(runsJoin(row["subtitle"]))
 	item := ShelfItem{
 		Title:    strings.TrimSpace(runsText(row["title"])),
-		Subtitle: strings.TrimSpace(runsJoin(row["subtitle"])),
+		Subtitle: shelfDisplay(subtitle),
+		Artist:   shelfArtist(subtitle),
 		Cover:    thumbnail(row),
 	}
 	item.VideoID, _ = dig(row, "navigationEndpoint", "watchEndpoint", "videoId").(string)
@@ -213,6 +221,40 @@ func releaseGroup(subtitle string) string {
 	default:
 		return kind
 	}
+}
+
+// shelfKindLabel reports whether the first subtitle segment is YouTube's card
+// kind ("Canción", "Álbum", "Single", "Mix"...) instead of the artist.
+func shelfKindLabel(label string) bool {
+	switch strings.ToLower(strings.TrimSpace(label)) {
+	case "canción", "cancion", "song", "álbum", "album", "ep", "sencillo", "single",
+		"mix", "lista", "playlist", "vídeo", "video":
+		return true
+	}
+	return false
+}
+
+// shelfArtist returns the performer of a shelf card subtitle. A leading kind
+// label is skipped: "Canción • Kevin Kaarl" is Kevin Kaarl, not "Canción".
+func shelfArtist(subtitle string) string {
+	parts := strings.SplitN(strings.TrimSpace(subtitle), " • ", 2)
+	if len(parts) == 0 {
+		return ""
+	}
+	if shelfKindLabel(parts[0]) {
+		if len(parts) == 1 {
+			return ""
+		}
+		rest := strings.SplitN(strings.TrimSpace(parts[1]), " • ", 2)[0]
+		return strings.TrimSpace(rest)
+	}
+	return strings.TrimSpace(parts[0])
+}
+
+// shelfDisplay is the line under the card: the performer, without the card
+// kind and without play counts ("Canserbero • 1 M de visualizaciones" → Canserbero).
+func shelfDisplay(subtitle string) string {
+	return shelfArtist(subtitle)
 }
 
 // isLive reports whether a card is a live station rather than a song or a
