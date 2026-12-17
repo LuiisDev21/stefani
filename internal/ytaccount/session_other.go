@@ -2,6 +2,8 @@
 
 package ytaccount
 
+import "time"
+
 // The account session lives in the WebView2 profile, which only exists on
 // Windows. Other platforms report the feature as unavailable.
 
