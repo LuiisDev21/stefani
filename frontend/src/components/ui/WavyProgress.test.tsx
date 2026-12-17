@@ -29,7 +29,8 @@ describe("WavyProgress", () => {
     expect(wave).toHaveAttribute("stroke", "var(--color-ink)");
     act(() => useThemeStore.setState({ accentMode: "cover", coverAccent: "#db8b72" }));
     expect(wave).toHaveAttribute("stroke", "#db8b72");
-    expect(container.querySelectorAll("circle")[1]).toHaveAttribute("fill", "#db8b72");
+    expect(container.querySelector("[data-wave-head]")).toHaveAttribute("fill", "#db8b72");
+    expect(container.querySelector("[data-wave-start]")).toHaveAttribute("fill", "#db8b72");
     expect(container.querySelector("line")).toHaveAttribute("stroke", "var(--color-line-strong)");
     act(() => useThemeStore.setState({ accentMode: "theme" }));
     expect(wave).toHaveAttribute("stroke", "var(--color-ink)");
@@ -48,10 +49,10 @@ describe("WavyProgress", () => {
     vi.mocked(window.matchMedia).mockReturnValue(motion as unknown as MediaQueryList);
     const raf = vi.spyOn(window, "requestAnimationFrame");
     const { container, rerender } = render(<WavyProgress {...props} />);
-    expect(container.querySelector("path")).toHaveAttribute("d", "M0 14 H120");
+    expect(container.querySelector("path")).toHaveAttribute("d", "M3.4 14 H120.68");
     expect(raf).not.toHaveBeenCalled();
     rerender(<WavyProgress {...props} playing={false} valueMs={7000} />);
-    expect(container.querySelector("path")).toHaveAttribute("d", "M0 14 H210");
+    expect(container.querySelector("path")).toHaveAttribute("d", "M3.4 14 H208.64");
     expect(raf).not.toHaveBeenCalled();
   });
 });

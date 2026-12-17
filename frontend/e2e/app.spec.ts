@@ -469,3 +469,47 @@ test("shows just the current title and artist after repeated song changes", asyn
   }
   expect(consoleErrors).toEqual([]);
 });
+
+test("anchors the wave to the first pin while the body animates", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+  await page.locator(".app-playerbar").getByRole("button", { name: "Pausar", exact: true }).waitFor();
+  const slider = page.locator(".app-playerbar svg[role=slider]");
+  for (let i = 0; i < 3; i++) await slider.press("ArrowRight");
+  await expect.poll(() => slider.locator("path").getAttribute("d")).toContain("C");
+  const measured = await slider.evaluate((root) => new Promise<{
+    motion: boolean; tailError: number; headError: number; fixedPins: boolean;
+  }>((done) => {
+    const path = root.querySelector("path")!;
+    const pin = (kind: string) => Number(root.querySelector("[data-wave-" + kind + "]")?.getAttribute("cx"));
+    const start = pin("start"), end = pin("end");
+    const paths = new Set<string>();
+    let tailError = 0, headError = 0, fixedPins = true;
+    let n = 0;
+    function frame() {
+      paths.add(path.getAttribute("d") ?? "");
+      const length = path.getTotalLength();
+      const first = path.getPointAtLength(0);
+      const last = path.getPointAtLength(length);
+      tailError = Math.max(tailError, Math.abs(first.x - start), Math.abs(first.y - 14));
+      headError = Math.max(headError, Math.abs(last.x - pin("head")), Math.abs(last.y - 14));
+      fixedPins &&= pin("start") === start && pin("end") === end;
+      if (++n < 18) requestAnimationFrame(frame);
+      else done({ motion: paths.size > 4, tailError, headError, fixedPins });
+    }
+    requestAnimationFrame(frame);
+  }));
+  expect(measured.fixedPins).toBe(true);
+  expect(measured.motion).toBe(true);
+  expect(measured.tailError).toBeLessThan(.02);
+  // The visual path may be one render frame behind the moving playhead.
+  expect(measured.headError).toBeLessThan(1);
+  await page.locator(".app-playerbar").getByRole("button", { name: "Pausar", exact: true }).click();
+  await expect(slider.locator("path")).toHaveAttribute("d", /^M3\.4 14 H/);
+  await slider.press("Home");
+  await expect(slider.locator("[data-wave-head]")).toHaveCount(0);
+  await expect(slider.locator("[data-wave-start]")).toHaveAttribute("cx", "3.4");
+  await slider.press("End");
+  await expect.poll(async () => Math.abs(Number(await slider.locator("[data-wave-end]").getAttribute("cx"))
+    - Number(await slider.locator("[data-wave-head]").getAttribute("cx")))).toBeLessThan(.02);
+});

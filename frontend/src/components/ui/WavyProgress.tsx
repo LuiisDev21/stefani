@@ -13,26 +13,60 @@ interface WavyProgressProps {
   className?: string;
 }
 
-/*
- * Material 3 wavy linear progress indicator, rebuilt on SVG.
- *
- * Tokens taken from LinearProgressIndicatorTokens: 4dp stroke, 3dp amplitude
- * (centre to peak), 40dp wavelength. The container here is 28px tall instead of
- * 10dp, so the wave keeps the same proportions with a stroke of 3.5px and an
- * amplitude of 5px. The wave travels one wavelength per second, which is what
- * `waveSpeed = wavelength` means in the spec.
- *
- * The playhead is a dot that stays on the centre line, as in the reference: the
- * wave travels underneath and tapers into the dot, so the stroke never ends
- * away from it and the dot never bobs up and down.
- */
 const HEIGHT = 28;
+const CENTER = HEIGHT / 2;
 const STROKE = 3.5;
 const TRACK_STROKE = 2;
-const AMPLITUDE = 5;
+const AMPLITUDE = 4.5;
 const WAVELENGTH = 44;
+const FREQUENCY = (2 * Math.PI) / WAVELENGTH;
 const PLAYHEAD = 3.4;
 const STOP = 3.2;
+const INSET = Math.max(PLAYHEAD, STOP);
+const TAIL = 20;
+const HEAD = 16;
+
+function endpoints(width: number) {
+  const start = Math.min(INSET, width / 2);
+  return { start, end: width - start };
+}
+
+/** Cubic segments carrying a wave whose height and slope die out at both pins. */
+function wavePath(start: number, edge: number, offset: number) {
+  const length = edge - start;
+  const coordinate = (value: number) => value.toFixed(2);
+  if (length <= 0) return `M${coordinate(start)} ${CENTER}`;
+  const ease = (p: number) => p * p * (3 - 2 * p);
+  const easeSlope = (p: number) => 6 * p * (1 - p);
+  const sample = (x: number) => {
+    const a = Math.min(1, x / TAIL);
+    const b = Math.min(1, (length - x) / HEAD);
+    const rise = ease(a), fall = ease(b);
+    const envelope = rise * fall;
+    const slope = easeSlope(a) * fall / TAIL - rise * easeSlope(b) / HEAD;
+    const angle = FREQUENCY * (x - offset);
+    const sin = Math.sin(angle);
+    return {
+      y: CENTER + AMPLITUDE * envelope * sin,
+      slope: AMPLITUDE * (slope * sin + envelope * FREQUENCY * Math.cos(angle)),
+    };
+  };
+
+  let path = `M${coordinate(start)} ${CENTER}`;
+  let previous = sample(0);
+  const segments = Math.max(1, Math.ceil(length / (WAVELENGTH / 4)));
+  for (let i = 1; i <= segments; i++) {
+    const left = length * (i - 1) / segments;
+    const right = length * i / segments;
+    const third = (right - left) / 3;
+    const next = sample(right);
+    path += `C${coordinate(start + left + third)} ${coordinate(previous.y + previous.slope * third)} ` +
+      `${coordinate(start + right - third)} ${coordinate(next.y - next.slope * third)} ` +
+      `${coordinate(start + right)} ${coordinate(next.y)}`;
+    previous = next;
+  }
+  return path;
+}
 
 /**
  * Wavy progress bar. Under the drawing it is still a slider: pointer, keyboard
@@ -77,66 +111,47 @@ export function WavyProgress({
     return () => observer.disconnect();
   }, []);
 
-  // The wave flattens below 10 % and above 95 %, as in WavyProgressIndicatorDefaults.
-  const amplitude = ratio <= 0.1 ? ratio / 0.1 : ratio >= 0.95 ? (1 - ratio) / 0.05 : 1;
-  const activeWidth = ratio * width;
-  const moving = canAnimate && playing && !disabled && amplitude > 0 && width > 0;
+  const { start, end } = endpoints(width);
+  const edge = start + ratio * (end - start);
+  const moving = canAnimate && playing && !disabled && edge > start && ratio < 1;
 
   const seekAt = useCallback(
     (clientX: number) => {
       const node = ref.current;
       if (!node || disabled || totalMs <= 0) return;
       const rect = node.getBoundingClientRect();
-      const pct = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const { start, end } = endpoints(rect.width);
+      if (end <= start) return;
+      const pct = Math.min(1, Math.max(0, (clientX - rect.left - start) / (end - start)));
       onSeek(Math.round(pct * totalMs));
     },
     [disabled, onSeek, totalMs],
   );
 
   // Read inside the loop without restarting it on every progress tick.
-  const live = useRef({ activeWidth, amplitude });
-  live.current = { activeWidth, amplitude };
-  const level = useRef(0);
+  const live = useRef({ start, edge });
+  live.current = { start, edge };
   const phase = useRef(0);
 
   useEffect(() => {
-    if (!moving) {
-      level.current = 0;
-      return;
-    }
-    const speed = WAVELENGTH / 1100; // one wavelength per second
+    if (!moving) return;
+    const speed = WAVELENGTH / 1375;
     let previous = performance.now();
     let frame = 0;
     const tick = (now: number) => {
-      frame = requestAnimationFrame(tick);
-      const state = live.current;
-      phase.current = (phase.current + Math.max(0, now - previous) * speed) % WAVELENGTH;
+      phase.current = (phase.current + Math.min(40, Math.max(0, now - previous)) * speed) % WAVELENGTH;
       previous = now;
-      const offset = phase.current;
-      const target = state.amplitude;
-      level.current += (target - level.current) * 0.18;
-      if (Math.abs(target - level.current) < 0.002) level.current = target;
-      const edge = state.activeWidth;
-      const scale = level.current;
-      const center = HEIGHT / 2;
-      const step = 4;
-      const parts: string[] = [];
-      for (let x = 0; x <= Math.max(edge, 0.1); x += step) {
-        const taper = Math.min(1, Math.max(0, (edge - x) / 16));
-        const y = center + scale * AMPLITUDE * taper * Math.sin((2 * Math.PI * (x - offset)) / WAVELENGTH);
-        parts.push(`${parts.length === 0 ? "M" : "L"}${x.toFixed(1)} ${y.toFixed(1)}`);
-      }
-      parts.push(`L${Math.max(edge, 0.1).toFixed(1)} ${center}`);
-      waveRef.current?.setAttribute("d", parts.join(" "));
+      const { start, edge } = live.current;
+      waveRef.current?.setAttribute("d", wavePath(start, edge, phase.current));
+      frame = requestAnimationFrame(tick);
     };
-    frame = requestAnimationFrame(tick);
+    tick(previous);
     return () => cancelAnimationFrame(frame);
   }, [moving]);
 
   const track = tone === "dark" ? "rgba(255,255,255,0.26)" : "var(--color-line-strong)";
   // If the art has no usable colour, preserve each player's neutral ink.
   const fill = coverTint || (tone === "dark" ? "rgba(255,255,255,0.95)" : "var(--color-ink)");
-  const stopX = Math.max(STOP, width - STOP);
 
   return (
     <svg
@@ -184,9 +199,9 @@ export function WavyProgress({
       }}
     >
       <line
-        x1={activeWidth}
+        x1={edge}
         y1={HEIGHT / 2}
-        x2={Math.max(activeWidth, stopX - 6)}
+        x2={end}
         y2={HEIGHT / 2}
         stroke={track}
         strokeWidth={TRACK_STROKE}
@@ -196,7 +211,8 @@ export function WavyProgress({
       <path
         ref={waveRef}
         className="wave-pigment"
-        d={moving ? undefined : "M0 14 H" + activeWidth}
+        d={moving ? undefined : `M${start} ${CENTER} H${edge.toFixed(2)}`}
+        visibility={ratio > 0 ? undefined : "hidden"}
         fill="none"
         stroke={fill}
         strokeWidth={STROKE}
@@ -204,8 +220,10 @@ export function WavyProgress({
         strokeLinejoin="round"
       />
 
-      <circle cx={stopX} cy={HEIGHT / 2} r={STOP} fill={track} />
-      {ratio > 0 ? <circle className="wave-pigment" cx={activeWidth} cy={HEIGHT / 2} r={PLAYHEAD} fill={fill} /> : null}
+      <circle data-wave-end cx={end} cy={CENTER} r={STOP} fill={track} />
+      <circle data-wave-start className="wave-pigment" cx={start} cy={CENTER} r={STOP}
+        fill={ratio > 0 ? fill : track} />
+      {ratio > 0 ? <circle data-wave-head className="wave-pigment" cx={edge} cy={CENTER} r={PLAYHEAD} fill={fill} /> : null}
     </svg>
   );
 }
