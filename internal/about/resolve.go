@@ -33,43 +33,14 @@ var artistWords = []string{
 	"dj", "vocalista", "vocalist", "bailarin", "dancer", "actor",
 }
 
-// Resolve gathers what the real sources say about a track. It tries the song's
-// own article first, in Spanish and then in English; if there is none it falls
-// back to the album and, last, to the artist. Only a matching article counts:
-// if nothing scores, the material comes back with no Primary.Kind and the
-// caller caches that too, so the next open does not hit the network again.
-func (s *Service) resolve(ctx context.Context, track domain.Track) (Material, error) {
+// resolveLead only collects the verified article and citation needed to start reading.
+func (s *Service) resolveLead(ctx context.Context, track domain.Track) (Material, error) {
 	material := Material{TrackID: track.ID, Version: materialVersion}
-	title := cleanTitle(track.Title)
-	artist := primaryArtist(track.Artist)
-	album := strings.TrimSpace(track.Album)
-
+	title, artist, album := cleanTitle(track.Title), primaryArtist(track.Artist), strings.TrimSpace(track.Album)
 	primary, found, wikiErr := s.findPrimary(ctx, title, artist, album)
-	if found {
-		material.Primary = primary
-		if extra := s.richerArticle(ctx, primary, title, artist, album); extra != nil {
-			material.Extra = []Article{*extra}
-		}
-	}
-
-	// The artist block and its photo are useful even when the song has no
-	// article of its own, so resolve it independently of the primary.
-	if artist != "" && (!found || primary.Kind != "artist") {
-		if article, ok := s.findArtistPage(ctx, artist, primary.Lang); ok {
-			material.Artist = &article
-		}
-	}
-
-	// Songfacts carries the meaning and trivia that Wikipedia often lacks. It
-	// is also a valid primary when there is no Wikipedia article at all.
-	if s.songfacts != nil {
-		if songfacts, ok := s.songfacts.Facts(ctx, title, artist); ok {
-			if !found {
-				material.Primary = songfacts
-				found = true
-			} else {
-				material.Extra = append(material.Extra, songfacts)
-			}
+	if !found && s.songfacts != nil {
+		if article, ok := s.songfacts.Facts(ctx, title, artist); ok {
+			primary, found = article, true
 		}
 	}
 	if !found {
@@ -78,7 +49,38 @@ func (s *Service) resolve(ctx context.Context, track domain.Track) (Material, er
 		}
 		return material, nil
 	}
+	material.Primary = primary
+	material.Sources = []Source{sourceOf(primary)}
+	material.Partial = true
+	return material, nil
+}
 
+// enrich adds references for the model and secondary material for the panel.
+// It never repeats the successful lead lookup and cannot delay the first paint.
+func (s *Service) enrich(ctx context.Context, track domain.Track, material Material) Material {
+	title, artist, album := cleanTitle(track.Title), primaryArtist(track.Artist), strings.TrimSpace(track.Album)
+	if material.Primary.SourceID != "songfacts" {
+		material.Primary.Body = s.body(ctx, material.Primary.Lang, material.Primary.Title)
+		if extra := s.richerArticle(ctx, material.Primary, title, artist, album); extra != nil {
+			material.Extra = append(material.Extra, *extra)
+		}
+		if s.songfacts != nil {
+			if extra, ok := s.songfacts.Facts(ctx, title, artist); ok {
+				if material.Primary.Kind != "song" && extra.Kind == "song" {
+					// A verified song source is better than album/artist context.
+					material.Extra = append(material.Extra, material.Primary)
+					material.Primary = extra
+				} else {
+					material.Extra = append(material.Extra, extra)
+				}
+			}
+		}
+	}
+	if artist != "" && material.Primary.Kind != "artist" {
+		if article, ok := s.findArtistPage(ctx, artist, material.Primary.Lang); ok {
+			material.Artist = &article
+		}
+	}
 	sources := []Source{sourceOf(material.Primary)}
 	if material.Artist != nil {
 		if other := sourceOf(*material.Artist); other.ID != sources[0].ID {
@@ -94,16 +96,11 @@ func (s *Service) resolve(ctx context.Context, track domain.Track) (Material, er
 		if facts, err := s.wd.Facts(ctx, material.Primary.QID); err == nil && len(facts) > 0 {
 			material.Facts = limitFacts(facts, 6)
 			sources = append(sources, Source{
-				ID:      "wikidata",
-				Title:   "Wikidata",
-				URL:     "https://www.wikidata.org/wiki/" + material.Primary.QID,
-				License: "CC0",
+				ID: "wikidata", Title: "Wikidata",
+				URL: "https://www.wikidata.org/wiki/" + material.Primary.QID, License: "CC0",
 			})
 		}
 	}
-
-	// Gallery: freely licensed Commons photos of the artist, with the Wikipedia
-	// lead image as a fallback when Commons returns nothing.
 	if s.photos != nil {
 		query := artist
 		if query == "" {
@@ -115,14 +112,12 @@ func (s *Service) resolve(ctx context.Context, track domain.Track) (Material, er
 	}
 	if len(material.Photos) == 0 && material.Artist != nil && material.Artist.Image != "" {
 		material.Photos = []Photo{{
-			URL:     material.Artist.Image,
-			Page:    material.Artist.URL,
-			Title:   material.Artist.Title,
-			License: "Wikimedia",
+			URL: material.Artist.Image, Page: material.Artist.URL, Title: material.Artist.Title, License: "Wikimedia",
 		}}
 	}
 	material.Sources = sources
-	return material, nil
+	material.Partial = false
+	return material
 }
 
 func sourceOf(a Article) Source {
@@ -233,7 +228,6 @@ func (s *Service) findSong(ctx context.Context, lang, title, artist string) (Art
 	if bestScore < threshold {
 		return Article{}, false, nil
 	}
-	best.Body = s.body(ctx, lang, best.Title)
 	return best, true, nil
 }
 
@@ -270,7 +264,6 @@ func (s *Service) findAlbum(ctx context.Context, lang, album, artist string) (Ar
 	if bestScore <= 0 {
 		return Article{}, false, nil
 	}
-	best.Body = s.body(ctx, lang, best.Title)
 	return best, true, nil
 }
 
@@ -306,7 +299,6 @@ func (s *Service) findArtist(ctx context.Context, lang, artist string) (Article,
 	if bestScore <= 0 {
 		return Article{}, false, nil
 	}
-	best.Body = s.body(ctx, lang, best.Title)
 	return best, true, nil
 }
 
@@ -338,7 +330,11 @@ func (s *Service) richerArticle(ctx context.Context, primary Article, title, art
 	} else {
 		candidate, found, _ = s.findSong(ctx, "en", title, artist)
 	}
-	if !found || candidate.Kind != primary.Kind || thin(candidate) {
+	if !found || candidate.Kind != primary.Kind {
+		return nil
+	}
+	candidate.Body = s.body(ctx, candidate.Lang, candidate.Title)
+	if thin(candidate) {
 		return nil
 	}
 	return &candidate

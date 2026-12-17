@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../lib/api";
 import type { Track, TrackAbout } from "../../lib/types";
-import { AboutView } from "./AboutView";
+import { AboutView, clearAboutSnapshots } from "./AboutView";
 
 vi.mock("../../lib/api", () => ({
   api: {
@@ -104,7 +104,8 @@ function deferred<T>() {
 let user: ReturnType<typeof userEvent.setup>;
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
+  clearAboutSnapshots();
   user = userEvent.setup();
   openExternal.mockResolvedValue(undefined);
 });
@@ -119,7 +120,7 @@ describe("AboutView", () => {
     expect(screen.getByText("Dato curioso")).toBeInTheDocument();
     expect(screen.getByText(/n.º 4/)).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Wikipedia (es)" }).length).toBeGreaterThan(0);
-    expect(screen.getByText("Robbie Williams")).toBeInTheDocument();
+    expect(screen.getAllByText("Robbie Williams").length).toBeGreaterThan(0);
     expect(aboutSource).toHaveBeenCalledWith("t1", false);
     expect(aboutTrack).not.toHaveBeenCalled();
   });
@@ -129,7 +130,7 @@ describe("AboutView", () => {
     render(<AboutView track={track} />);
 
     expect(
-      await screen.findByText("No hay un artículo sobre esta canción: este texto trata sobre el artista."),
+      await screen.findByRole("heading", { name: "Sobre el artista" }),
     ).toBeInTheDocument();
   });
 
@@ -156,6 +157,7 @@ describe("AboutView", () => {
     aboutSource.mockResolvedValue(generated);
     render(<AboutView track={track} />);
 
+    await user.click(await screen.findByText("Fuentes, créditos y más contexto"));
     expect(await screen.findByAltText("Foto de Robbie Williams")).toHaveAttribute(
       "src",
       "https://upload.wikimedia.org/robbie.jpg",
@@ -242,6 +244,36 @@ describe("AboutView", () => {
     await user.click(screen.getByRole("button", { name: "Reintentar" }));
     expect(await screen.findByText("Angels convirtió a Robbie Williams en estrella.")).toBeInTheDocument();
     expect(aboutTrack).toHaveBeenLastCalledWith("t1", true);
+  });
+
+
+  it("shows the sleeve immediately and loads optional details without a provider", async () => {
+    const lead = deferred<TrackAbout>();
+    const details = deferred<TrackAbout>();
+    aboutSource.mockReturnValue(lead.promise);
+    aboutTrack.mockReturnValue(details.promise);
+    render(<AboutView track={track} />);
+    expect(screen.getByRole("heading", { name: "Angels" })).toBeVisible();
+    expect(screen.getByText("Life thru a Lens")).toBeVisible();
+    expect(screen.getByRole("status", { name: "Buscando fuentes" })).toBeVisible();
+    await act(async () => lead.resolve({ ...sourceOnly, detailsPending: true, needsSetup: true, photos: [] }));
+    expect(await screen.findByText(excerpt)).toBeVisible();
+    expect(aboutTrack).toHaveBeenCalledWith("t1", false);
+    await act(async () => details.resolve({ ...sourceOnly, needsSetup: true, notice: "Sin IA" }));
+    expect(await screen.findByText("Sin IA")).toBeVisible();
+  });
+
+  it("keeps the last result visible when reopened but never carries it to a different track", async () => {
+    aboutSource.mockResolvedValue(generated);
+    const first = render(<AboutView track={track} />);
+    await screen.findByText(generated.summary);
+    first.unmount();
+    aboutSource.mockReturnValue(deferred<TrackAbout>().promise);
+    const second = render(<AboutView track={track} />);
+    expect(screen.getByText(generated.summary)).toBeVisible();
+    second.rerender(<AboutView track={{ ...track, id: "t2", title: "Feel" }} />);
+    expect(screen.getByRole("heading", { name: "Feel" })).toBeVisible();
+    expect(screen.queryByText(generated.summary)).not.toBeInTheDocument();
   });
 
   it("asks for a song when there is nothing playing", () => {

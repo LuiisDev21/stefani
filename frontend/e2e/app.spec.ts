@@ -513,3 +513,51 @@ test("anchors the wave to the first pin while the body animates", async ({ page 
   await expect.poll(async () => Math.abs(Number(await slider.locator("[data-wave-end]").getAttribute("cx"))
     - Number(await slider.locator("[data-wave-head]").getAttribute("cx")))).toBeLessThan(.02);
 });
+
+test("shows the song sleeve and primary source before secondary details arrive", async ({ page }, testInfo) => {
+  let releaseLead!: () => void;
+  let releaseDetails!: () => void;
+  const lead = new Promise<void>((resolve) => { releaseLead = resolve; });
+  const details = new Promise<void>((resolve) => { releaseDetails = resolve; });
+  const base = {
+    trackId: "demo:paper-boats", subject: "album", available: true, excerpt: "Texto verificado del álbum de prueba.",
+    generated: false, needsSetup: false, summary: "", notice: "", stale: false, updatedAt: 1,
+    excerptUrl: "https://example.test/album", searchUrl: "", sections: [], facts: [], photos: [],
+    sources: [{ id: "test", title: "Fuente de prueba", url: "https://example.test/album", license: "CC BY-SA" }],
+  };
+  await page.route("**/wails/runtime", async (route) => {
+    const req = route.request();
+    const id = req.method() === "POST" ? req.postDataJSON()?.args?.methodID : 0;
+    if (id === 3890945442) {
+      await lead;
+      return route.fulfill({ json: { ...base, detailsPending: true } });
+    }
+    if (id === 1558919174) {
+      await details;
+      return route.fulfill({ json: { ...base, facts: [{ label: "Año", value: "2026" }], detailsPending: false } });
+    }
+    return route.continue();
+  });
+  try {
+    await waitForApp(page);
+    await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+    await page.getByRole("button", { name: "Acerca de esta canción" }).click();
+    const panel = page.getByRole("complementary", { name: "Acerca de esta canción" });
+    await expect(panel.getByRole("heading", { name: "Paper Boats" })).toBeVisible();
+    await expect(panel.getByRole("status", { name: "Buscando fuentes" })).toBeVisible();
+    releaseLead();
+    await expect(panel.getByRole("heading", { name: "Sobre el álbum" })).toBeVisible();
+    await expect(panel.getByText(base.excerpt)).toBeVisible();
+    await expect(panel.getByText(/Año: 2026/)).toHaveCount(0);
+    releaseDetails();
+    await expect(panel.getByText(/Año: 2026/)).toBeVisible();
+
+    await panel.getByRole("button", { name: "Volver a la letra" }).click();
+    await page.getByRole("button", { name: "Acerca de esta canción" }).click();
+    await expect(panel.getByText(base.excerpt)).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath("ficha-de-cancion.png") });
+  } finally {
+    releaseLead();
+    releaseDetails();
+  }
+});

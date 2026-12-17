@@ -88,7 +88,7 @@ func (s *Service) clock() time.Time {
 func (s *Service) Track(ctx context.Context, track domain.Track, refresh bool) Result {
 	now := s.clock()
 	res := Result{SearchURL: searchURL(track)}
-	material, notice := s.materialFor(ctx, track, refresh, now)
+	material, notice, _ := s.materialFor(ctx, track, refresh, false, now)
 	if notice != "" {
 		res.Notice = notice
 		return res
@@ -96,6 +96,10 @@ func (s *Service) Track(ctx context.Context, track domain.Track, refresh bool) R
 	applyMaterial(&res, material)
 	if material.Primary.Kind == "" {
 		res.Notice = msgNoSources
+		return res
+	}
+
+	if material.Primary.Kind != "song" {
 		return res
 	}
 
@@ -134,7 +138,9 @@ func (s *Service) Track(ctx context.Context, track domain.Track, refresh bool) R
 func (s *Service) Source(ctx context.Context, track domain.Track, refresh bool) Result {
 	now := s.clock()
 	res := Result{SearchURL: searchURL(track)}
-	material, notice := s.materialFor(ctx, track, refresh, now)
+	material, notice, stale := s.materialFor(ctx, track, refresh, true, now)
+	res.Stale = stale
+	res.DetailsPending = material.Partial
 	if notice != "" {
 		res.Notice = notice
 		return res
@@ -144,6 +150,10 @@ func (s *Service) Source(ctx context.Context, track domain.Track, refresh bool) 
 		res.Notice = msgNoSources
 		return res
 	}
+	if material.Primary.Kind != "song" {
+		return res
+	}
+
 	llm, _, ok := s.provider()
 	if !ok {
 		res.NeedsSetup = true
@@ -161,32 +171,43 @@ func (s *Service) Source(ctx context.Context, track domain.Track, refresh bool) 
 // materialFor returns the cached material for a track, or resolves it when the
 // cache is stale, missing or refresh was asked. notice is set only when there
 // is nothing to show at all: the lookup failed and no cache exists.
-func (s *Service) materialFor(ctx context.Context, track domain.Track, refresh bool, now time.Time) (Material, string) {
-	cachedSource, hasRow, _ := s.db.AboutSource(ctx, track.ID)
-	var material Material
-	if hasRow {
-		_ = json.Unmarshal(cachedSource.Payload, &material)
+func (s *Service) materialFor(ctx context.Context, track domain.Track, refresh, leadOnly bool, now time.Time) (Material, string, bool) {
+	row, hasRow, _ := s.db.AboutSource(ctx, track.ID)
+	var cached Material
+	valid := hasRow && json.Unmarshal(row.Payload, &cached) == nil && cached.Version > 0
+	fresh := valid && now.Sub(row.FetchedAt) < ttl && cached.Version >= materialVersion
+	save := func(material Material, at time.Time) {
+		if encoded, err := json.Marshal(material); err == nil {
+			_ = s.db.SaveAboutSource(ctx, track.ID, encoded, at)
+		}
 	}
-	if !refresh && hasRow && now.Sub(cachedSource.FetchedAt) < ttl && material.Version >= materialVersion {
-		return material, ""
+	if !refresh && fresh {
+		if !leadOnly && cached.Partial {
+			cached = s.enrich(ctx, track, cached)
+			save(cached, row.FetchedAt)
+		}
+		return cached, "", false
+	}
+	if !refresh && leadOnly && valid {
+		return cached, "", true
 	}
 
-	found, err := s.resolve(ctx, track)
-	if err == nil {
-		found.FetchedAt = now.UnixMilli()
-		if encoded, mErr := json.Marshal(found); mErr == nil {
-			_ = s.db.SaveAboutSource(ctx, track.ID, encoded, now)
+	found, err := s.resolveLead(ctx, track)
+	if err != nil {
+		if valid {
+			return cached, "", true
 		}
-		return found, ""
+		if s.log != nil {
+			s.log.Warn("about: no se pudo consultar la fuente", "track", track.ID, "err", err)
+		}
+		return Material{}, msgNetwork, false
 	}
-	if hasRow {
-		// The refresh failed but the old material is still better than nothing.
-		return material, ""
+	found.FetchedAt = now.UnixMilli()
+	if !leadOnly && found.Partial {
+		found = s.enrich(ctx, track, found)
 	}
-	if s.log != nil {
-		s.log.Warn("about: no se pudo consultar la fuente", "track", track.ID, "err", err)
-	}
-	return Material{}, msgNetwork
+	save(found, now)
+	return found, "", false
 }
 
 // provider reports the configured provider and key. It is false when the user

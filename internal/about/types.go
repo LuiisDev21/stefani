@@ -58,6 +58,7 @@ type Section struct {
 type Material struct {
 	Version   int     `json:"version,omitempty"`
 	TrackID   string  `json:"trackId"`
+	Partial   bool    `json:"partial,omitempty"`
 	FetchedAt int64   `json:"fetchedAt"`
 	Primary   Article `json:"primary"`
 	// Extra is another language's article for the same song (or the Songfacts
@@ -86,16 +87,18 @@ type Result struct {
 	// Subject is what the primary article is about: song, album or artist.
 	// The panel labels the text when the sources only had an album or artist
 	// page, so an artist biography is never passed off as the song's story.
-	Subject    string
-	Artist     *Article
-	Photos     []Photo
-	Sources    []Source
-	Summary    string
-	Sections   []Section
-	Facts      []Fact
-	Generated  bool
-	NeedsSetup bool
-	Notice     string
-	UpdatedAt  int64
-	SearchURL  string
+	Subject        string
+	Artist         *Article
+	Photos         []Photo
+	Sources        []Source
+	Summary        string
+	Sections       []Section
+	Facts          []Fact
+	Generated      bool
+	DetailsPending bool
+	Stale          bool
+	NeedsSetup     bool
+	Notice         string
+	UpdatedAt      int64
+	SearchURL      string
 }

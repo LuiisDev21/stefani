@@ -539,18 +539,25 @@ func TestSourcePaintsTheMaterialWithoutAskingTheModel(t *testing.T) {
 	if env.chat.Calls() != 0 {
 		t.Fatalf("Source called the model %d times", env.chat.Calls())
 	}
-	if len(res.Sources) == 0 || len(res.Facts) == 0 {
-		t.Fatalf("sources = %d, facts = %d; the source side must be complete", len(res.Sources), len(res.Facts))
+	if len(res.Sources) == 0 || len(res.Facts) != 0 || !res.DetailsPending {
+		t.Fatalf("lead should expose its citation but defer details: %+v", res)
 	}
 
-	// Track then fills the blocks reading the fresh material again: no lookups.
 	before := env.site.counts()
-	full := env.svc.Track(context.Background(), track, false)
-	if !full.Generated || !strings.HasPrefix(full.Summary, "Angels convirtió") {
-		t.Fatalf("Track after Source: generated=%v summary=%q", full.Generated, full.Summary)
+	if before.extract != 0 || before.wd != 0 {
+		t.Fatalf("the lead waited on secondary calls: %+v", before)
 	}
-	if env.site.counts() != before {
-		t.Fatalf("Track re-fetched the sources after Source: %+v -> %+v", before, env.site.counts())
+	full := env.svc.Track(context.Background(), track, false)
+	if !full.Generated || full.DetailsPending || len(full.Facts) == 0 {
+		t.Fatalf("Track after Source should finish the details and summary: %+v", full)
+	}
+	after := env.site.counts()
+	if after.wd == 0 || after.extract == 0 {
+		t.Fatalf("Track did not fill in the deferred context: %+v", after)
+	}
+	env.svc.Source(context.Background(), track, false)
+	if env.site.counts() != after {
+		t.Fatalf("reopening reached the network: %+v -> %+v", after, env.site.counts())
 	}
 }
 
@@ -584,5 +591,21 @@ func TestSourceReportsTheMissingProviderAndTheMissingSources(t *testing.T) {
 	}
 	if bare.chat.Calls() != 0 {
 		t.Fatalf("chat calls = %d, want 0", bare.chat.Calls())
+	}
+}
+
+func TestSourceReturnsStaleMaterialWithoutWaitingOnNetwork(t *testing.T) {
+	env := newAboutEnv(t, validAboutReply, false)
+	track := env.seed(t, "Angels", "Robbie Williams", "Life thru a Lens")
+	env.svc.Track(context.Background(), track, false)
+	env.svc.now = func() time.Time { return fixedNow.Add(ttl + time.Hour) }
+	before := env.site.counts()
+	stale := env.svc.Source(context.Background(), track, false)
+	if !stale.Stale || stale.Primary.Extract == "" || env.site.counts() != before {
+		t.Fatalf("expected stale source without a network request: %+v, calls=%+v", stale, env.site.counts())
+	}
+	env.svc.Track(context.Background(), track, false)
+	if env.site.counts() == before || env.svc.Source(context.Background(), track, false).Stale {
+		t.Fatal("the second stage did not refresh the cache")
 	}
 }

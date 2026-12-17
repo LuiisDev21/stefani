@@ -672,3 +672,24 @@ html[data-window-effect="transparent"] #main-content {
 .favorite-icon { width: 15px; height: 15px; fill: transparent; transition: fill 140ms ease; }
 .favorite-button[data-favorite="on"] .favorite-icon { fill: currentColor; }
 .favorite-button:active .favorite-icon { transform: scale(.86); }
+
+/* The album sleeve belongs to the song; external images stay below the story. */
+.about-sleeve {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px;
+  border-radius: 11px;
+  background: linear-gradient(108deg, color-mix(in srgb, var(--about-pigment) 22%, var(--color-surface)), var(--color-elevated) 90%);
+}
+.about-sleeve-title {
+  font-size: clamp(19px, 2vw, 26px);
+  letter-spacing: -.045em;
+  line-height: 1.08;
+  overflow-wrap: anywhere;
+}
+.about-disclosure summary {
+  cursor: pointer;
+  color: var(--color-body);
+  font-size: 12px;
+}

@@ -35,6 +35,9 @@ export function AboutContent({
   pending: boolean;
   onRefresh: () => void;
 }) {
+  if (!about.available && about.notice.startsWith("No se pudo consultar")) {
+    return <LoadError onRetry={onRefresh} />;
+  }
   if (!about.available) {
     return (
       <EmptyState
@@ -57,45 +60,32 @@ export function AboutContent({
   }
 
   const busy = loading || pending;
+  const title = about.subject === "album" ? "Sobre el álbum"
+    : about.subject === "artist" ? "Sobre el artista" : "Historia de la canción";
+  const summary = about.generated && about.summary && about.subject === "song";
+  const credits = Boolean(about.sources.length || about.photos?.length || about.artist);
 
   return (
-    <div className="flex h-full min-h-0 flex-col" data-about-state={about.generated ? "generated" : "source"}>
-      <div className="flex items-center justify-end">
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={busy}
-          aria-label="Actualizar"
-          title="Buscar de nuevo las fuentes y regenerar el resumen"
-          className="inline-flex items-center gap-1 rounded-full px-1.5 py-[2px] text-[10.5px] text-faint hover:text-ink disabled:opacity-60"
-        >
-          <RefreshCw className={busy ? "h-3 w-3 animate-spin" : "h-3 w-3"} />
-          {loading ? "Actualizando…" : pending ? "Redactando…" : "Actualizar"}
+    <div className="space-y-3 px-1" data-about-state={summary ? "generated" : "source"}>
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-[15px] font-semibold tracking-[-0.025em] text-ink">{title}</h3>
+        <button type="button" onClick={onRefresh} disabled={busy} aria-label="Actualizar"
+          title="Volver a buscar fuentes"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-1 text-[11px] text-muted hover:text-ink disabled:opacity-60">
+          <RefreshCw className={busy ? "h-3 w-3 motion-safe:animate-spin" : "h-3 w-3"} />
+          {loading ? "Actualizando" : pending ? "Redactando" : "Actualizar"}
         </button>
       </div>
-
-      {about.subject === "artist" || about.subject === "album" ? (
-        <p
-          role="note"
-          className="mt-2 rounded-[10px] border border-line bg-elevated px-3 py-2 text-[11.5px] leading-[1.45] text-muted"
-        >
-          {about.subject === "artist"
-            ? "No hay un artículo sobre esta canción: este texto trata sobre el artista."
-            : "No hay un artículo sobre esta canción: este texto trata sobre el álbum."}
-        </p>
+      {summary ? <SummaryBlocks about={about} /> : <ExcerptBlock about={about} pending={pending} />}
+      <FactsRow facts={about.facts} />
+      {credits ? (
+        <details className="about-disclosure border-t border-line/70 pt-3">
+          <summary>Fuentes, créditos y más contexto</summary>
+          <SourcesCredit sources={about.sources} generated={Boolean(summary)} />
+          <ArtistRow artist={about.artist} />
+          <PhotoGallery photos={about.photos} />
+        </details>
       ) : null}
-
-      <div className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1">
-        <PhotoGallery photos={about.photos} />
-        {about.generated && about.summary ? (
-          <SummaryBlocks about={about} />
-        ) : (
-          <ExcerptBlock about={about} pending={pending} />
-        )}
-        <FactsRow facts={about.facts} />
-        <SourcesCredit sources={about.sources} generated={about.generated} />
-        <ArtistRow artist={about.artist} />
-      </div>
     </div>
   );
 }
@@ -120,8 +110,7 @@ function SummaryBlocks({ about }: { about: TrackAbout }) {
 function ExcerptBlock({ about, pending }: { about: TrackAbout; pending?: boolean }) {
   return (
     <>
-      <p className="text-[10.5px] text-faint">Texto original de la fuente</p>
-      <p className="mt-1 text-[13px] leading-[1.55] text-body">{about.excerpt}</p>
+      <p className="text-[13.5px] leading-[1.62] text-body">{about.excerpt}</p>
       {pending ? (
         <p className="mt-2 text-[11px] leading-[1.5] text-faint" role="status">
           Redactando el resumen con IA…
@@ -186,7 +175,7 @@ function PhotoGallery({ photos }: { photos?: AboutPhoto[] }) {
   if (list.length === 0) return null;
   const [lead, ...rest] = list;
   return (
-    <div className="mb-3" data-testid="about-photos">
+    <div className="mt-4" data-testid="about-photos">
       <button
         type="button"
         title={`${lead.title}${lead.license ? ` · ${lead.license}` : ""}`}
@@ -198,7 +187,7 @@ function PhotoGallery({ photos }: { photos?: AboutPhoto[] }) {
           alt={lead.title}
           loading="lazy"
           referrerPolicy="no-referrer"
-          className="h-40 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+          className="h-28 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
         />
         <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-2.5 pb-2 pt-8 text-left text-[10.5px] text-white/85">
           {lead.title}

@@ -55,21 +55,23 @@ type AboutDTO struct {
 	// Subject is what the sources describe: song, album or artist. When the
 	// song has no article the backend falls back to the album or the artist,
 	// and the panel says so instead of pretending it is about the song.
-	Subject    string            `json:"subject"`
-	Available  bool              `json:"available"`
-	Summary    string            `json:"summary"`
-	Sections   []AboutSectionDTO `json:"sections"`
-	Facts      []AboutFactDTO    `json:"facts"`
-	Sources    []AboutSourceDTO  `json:"sources"`
-	Excerpt    string            `json:"excerpt"`
-	ExcerptURL string            `json:"excerptUrl"`
-	Generated  bool              `json:"generated"`
-	NeedsSetup bool              `json:"needsSetup"`
-	Notice     string            `json:"notice"`
-	UpdatedAt  int64             `json:"updatedAt"`
-	SearchURL  string            `json:"searchUrl"`
-	Artist     *AboutArtistDTO   `json:"artist,omitempty"`
-	Photos     []AboutPhotoDTO   `json:"photos"`
+	Subject        string            `json:"subject"`
+	Available      bool              `json:"available"`
+	Summary        string            `json:"summary"`
+	Sections       []AboutSectionDTO `json:"sections"`
+	Facts          []AboutFactDTO    `json:"facts"`
+	Sources        []AboutSourceDTO  `json:"sources"`
+	Excerpt        string            `json:"excerpt"`
+	ExcerptURL     string            `json:"excerptUrl"`
+	Generated      bool              `json:"generated"`
+	DetailsPending bool              `json:"detailsPending"`
+	Stale          bool              `json:"stale"`
+	NeedsSetup     bool              `json:"needsSetup"`
+	Notice         string            `json:"notice"`
+	UpdatedAt      int64             `json:"updatedAt"`
+	SearchURL      string            `json:"searchUrl"`
+	Artist         *AboutArtistDTO   `json:"artist,omitempty"`
+	Photos         []AboutPhotoDTO   `json:"photos"`
 }
 
 // AboutTrack builds the panel for a track: real sources first (Wikipedia,
@@ -108,21 +110,23 @@ func (a *App) aboutPanel(trackID string, read func(ctx context.Context, track do
 
 func aboutDTO(trackID string, res about.Result) AboutDTO {
 	out := AboutDTO{
-		TrackID:    trackID,
-		Subject:    res.Subject,
-		Available:  res.Primary.Kind != "" || res.Summary != "",
-		Summary:    res.Summary,
-		Sections:   make([]AboutSectionDTO, 0, len(res.Sections)),
-		Facts:      make([]AboutFactDTO, 0, len(res.Facts)),
-		Sources:    make([]AboutSourceDTO, 0, len(res.Sources)),
-		Excerpt:    res.Primary.Extract,
-		ExcerptURL: res.Primary.URL,
-		Generated:  res.Generated,
-		NeedsSetup: res.NeedsSetup,
-		Notice:     res.Notice,
-		UpdatedAt:  res.UpdatedAt,
-		SearchURL:  res.SearchURL,
-		Photos:     make([]AboutPhotoDTO, 0, len(res.Photos)),
+		TrackID:        trackID,
+		Subject:        res.Subject,
+		Available:      res.Primary.Kind != "" || res.Summary != "",
+		Summary:        res.Summary,
+		Sections:       make([]AboutSectionDTO, 0, len(res.Sections)),
+		Facts:          make([]AboutFactDTO, 0, len(res.Facts)),
+		Sources:        make([]AboutSourceDTO, 0, len(res.Sources)),
+		Excerpt:        res.Primary.Extract,
+		ExcerptURL:     res.Primary.URL,
+		Generated:      res.Generated,
+		DetailsPending: res.DetailsPending,
+		Stale:          res.Stale,
+		NeedsSetup:     res.NeedsSetup,
+		Notice:         res.Notice,
+		UpdatedAt:      res.UpdatedAt,
+		SearchURL:      res.SearchURL,
+		Photos:         make([]AboutPhotoDTO, 0, len(res.Photos)),
 	}
 	for _, section := range res.Sections {
 		sources := make([]string, len(section.Sources))

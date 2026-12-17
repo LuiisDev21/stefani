@@ -32,6 +32,8 @@ export interface AboutDTO {
     "excerpt": string;
     "excerptUrl": string;
     "generated": boolean;
+    "detailsPending": boolean;
+    "stale": boolean;
     "needsSetup": boolean;
     "notice": string;
     "updatedAt": number;
