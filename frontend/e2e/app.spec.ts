@@ -271,3 +271,33 @@ test("switches the immersive visual scene without resetting local audio", async 
   expect(after.paused).toBe(false);
   await expect(scene.getByRole("region", { name: "Letra" })).toBeVisible();
 });
+
+test("uses the cover accent on both playback waves and restores the neutral theme stroke", async ({ page }) => {
+  const cover = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#19a998"/></svg>',
+  );
+  await page.addInitScript(() => localStorage.setItem("stefani.accent", "cover"));
+  await page.route("**/wails/runtime", async (route) => {
+    const request = route.request();
+    if (request.method() !== "POST" || request.postDataJSON()?.args?.methodID !== 3259567964) return route.continue();
+    const response = await route.fetch();
+    const data = await response.json();
+    for (const track of data.library ?? []) track.artworkUrl = cover;
+    return route.fulfill({ response, json: data });
+  });
+  await waitForApp(page);
+  await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+  const wave = page.locator(".app-playerbar svg[role=slider] path");
+  await expect(wave).toHaveAttribute("stroke", /^#[\da-f]{6}$/i);
+  const tint = await wave.getAttribute("stroke");
+  expect(tint).not.toBe("#ffffff");
+
+  await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
+  const immersive = page.getByRole("dialog", { name: "Modo inmersivo" });
+  await expect(immersive.locator("svg[role=slider] path")).toHaveAttribute("stroke", tint!);
+  await immersive.getByRole("button", { name: "Salir del modo inmersivo" }).click();
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await page.getByRole("button", { name: "Apariencia", exact: true }).click();
+  await page.getByRole("button", { name: "Del tema", exact: true }).click();
+  await expect(wave).toHaveAttribute("stroke", "var(--color-ink)");
+});

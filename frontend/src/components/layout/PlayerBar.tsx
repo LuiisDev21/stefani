@@ -54,6 +54,7 @@ export function PlayerBar() {
   const sidePanel = useApp((state) => state.sidePanel);
   const setSidePanel = useApp((state) => state.setSidePanel);
   const setImmersive = useApp((state) => state.setImmersive);
+  const immersive = useApp((state) => state.immersive);
 
   const caps = capabilitiesFor(current);
 
@@ -149,7 +150,7 @@ export function PlayerBar() {
             </IconButton>
           </div>
 
-          <PlayerProgress current={current} playing={playing} onSeek={seekMs} />
+          <PlayerProgress current={current} playing={playing && !immersive} onSeek={seekMs} />
           {error ? (
             <p className="max-w-[52ch] truncate text-[11px] text-danger" role="status">
               {error}

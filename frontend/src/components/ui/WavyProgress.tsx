@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
+import { useThemeStore } from "../../stores/themeStore";
 
 interface WavyProgressProps {
   valueMs: number;
@@ -46,6 +47,19 @@ export function WavyProgress({
   tone = "app",
   className,
 }: WavyProgressProps) {
+  const coverTint = useThemeStore((state) => state.accentMode === "cover" ? state.coverAccent : null);
+  const [canAnimate, setCanAnimate] = useState(false);
+  useEffect(() => {
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    const sync = () => setCanAnimate(!document.hidden && !motion?.matches);
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    motion?.addEventListener?.("change", sync);
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      motion?.removeEventListener?.("change", sync);
+    };
+  }, []);
   const ref = useRef<SVGSVGElement>(null);
   const waveRef = useRef<SVGPathElement>(null);
   const [width, setWidth] = useState(0);
@@ -66,6 +80,7 @@ export function WavyProgress({
   // The wave flattens below 10 % and above 95 %, as in WavyProgressIndicatorDefaults.
   const amplitude = ratio <= 0.1 ? ratio / 0.1 : ratio >= 0.95 ? (1 - ratio) / 0.05 : 1;
   const activeWidth = ratio * width;
+  const moving = canAnimate && playing && !disabled && amplitude > 0 && width > 0;
 
   const seekAt = useCallback(
     (clientX: number) => {
@@ -79,23 +94,26 @@ export function WavyProgress({
   );
 
   // Read inside the loop without restarting it on every progress tick.
-  const live = useRef({ activeWidth, amplitude, width, disabled, playing });
-  live.current = { activeWidth, amplitude, width, disabled, playing };
+  const live = useRef({ activeWidth, amplitude });
+  live.current = { activeWidth, amplitude };
   const level = useRef(0);
   const phase = useRef(0);
 
   useEffect(() => {
+    if (!moving) {
+      level.current = 0;
+      return;
+    }
     const speed = WAVELENGTH / 1100; // one wavelength per second
-    const started = performance.now();
+    let previous = performance.now();
     let frame = 0;
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       const state = live.current;
-      // A paused track shows a straight line: the wave eases flat instead of
-      // snapping, and the phase freezes where it was.
-      if (state.playing && !state.disabled) phase.current = ((now - started) * speed) % WAVELENGTH;
+      phase.current = (phase.current + Math.max(0, now - previous) * speed) % WAVELENGTH;
+      previous = now;
       const offset = phase.current;
-      const target = state.playing && !state.disabled ? state.amplitude : 0;
+      const target = state.amplitude;
       level.current += (target - level.current) * 0.18;
       if (Math.abs(target - level.current) < 0.002) level.current = target;
       const edge = state.activeWidth;
@@ -113,13 +131,11 @@ export function WavyProgress({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [moving]);
 
-  // The app tone follows the theme tokens: the light theme gets a dark wave on
-  // a warm hairline instead of the old near-white stroke. The immersive tone
-  // keeps its white ink because it sits on the black backdrop.
   const track = tone === "dark" ? "rgba(255,255,255,0.26)" : "var(--color-line-strong)";
-  const fill = tone === "dark" ? "rgba(255,255,255,0.95)" : "var(--color-ink)";
+  // If the art has no usable colour, preserve each player's neutral ink.
+  const fill = coverTint || (tone === "dark" ? "rgba(255,255,255,0.95)" : "var(--color-ink)");
   const stopX = Math.max(STOP, width - STOP);
 
   return (
@@ -179,6 +195,7 @@ export function WavyProgress({
 
       <path
         ref={waveRef}
+        d={moving ? undefined : "M0 14 H" + activeWidth}
         fill="none"
         stroke={fill}
         strokeWidth={STROKE}
