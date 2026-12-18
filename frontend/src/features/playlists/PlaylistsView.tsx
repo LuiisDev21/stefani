@@ -3,7 +3,7 @@ import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Plus, Search, Trash2, UploadCloud } from "lucide-react";
 import { useState } from "react";
-import { PLAYLIST_ORDERS, sortPlaylist, type PlaylistOrder } from "./playlistOrder";
+import { isPlaylistOrder, PLAYLIST_ORDERS, readPlaylistOrder, sortPlaylist, writePlaylistOrder, type PlaylistOrder } from "./playlistOrder";
 import { api } from "../../lib/api";
 import { formatRelativeDate, formatTime, plural } from "../../lib/format";
 import type { Playlist, Track } from "../../lib/types";
@@ -79,7 +79,7 @@ export function PlaylistsView() {
     const query = filter.id === active.id ? filter.text : "";
     const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const terms = fold(query.trim()).split(/\s+/).filter(Boolean);
-    const order = orders[active.id] ?? "manual";
+    const order = orders[active.id] ?? readPlaylistOrder(active.id);
     const sorted = sortPlaylist(tracks, order);
     const queue = sorted.map(row => row.track);
     const visibleTracks = sorted.map((row, queueIndex) => ({ ...row, queueIndex })).filter(({ track }) =>
@@ -108,7 +108,11 @@ export function PlaylistsView() {
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <SelectMenu label="Orden de la lista" prefix="Orden:" value={order}
-                  onValueChange={(value) => setOrders({ ...orders, [active.id]: value as PlaylistOrder })}
+                  onValueChange={(value) => {
+                    if (!isPlaylistOrder(value)) return;
+                    writePlaylistOrder(active.id, value);
+                    setOrders((previous) => ({ ...previous, [active.id]: value }));
+                  }}
                   options={PLAYLIST_ORDERS.map(([value, label]) => ({ value, label }))} className="rounded-full" />
               <label className="stage-playlist-filter">
                 <Search size={15} aria-hidden="true" />

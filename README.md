@@ -41,7 +41,8 @@ macOS (Apple silicon) artifacts.
   InnerTube's visionOS client first and `yt-dlp` as fallback, with the same
   lyrics panel. Unofficial integration, enabled by default.
 - **Library, favorites and playlists.** Local lists plus import of YouTube Music
-  playlists from a connected Google account.
+  playlists from a connected Google account. Each playlist remembers its display
+  order without changing its manual order.
 - **Immersive mode.** Full-screen lyrics with the current line highlighted.
   Word karaoke uses a soft sweep, glow, line scale and a blur ladder.
 - **AI settings.** Any OpenAI-compatible Chat Completions endpoint. The key lives

@@ -5,6 +5,29 @@ export const PLAYLIST_ORDERS = [
   ["title", "Título"], ["artist", "Artista"], ["album", "Álbum"],
 ] as const;
 export type PlaylistOrder = (typeof PLAYLIST_ORDERS)[number][0];
+const ORDER_KEY_PREFIX = "stefani:playlist-order:v1:";
+
+export function isPlaylistOrder(value: string | null): value is PlaylistOrder {
+  return PLAYLIST_ORDERS.some(([order]) => order === value);
+}
+
+export function readPlaylistOrder(id: string): PlaylistOrder {
+  try {
+    const value = window.localStorage.getItem(ORDER_KEY_PREFIX + id);
+    return isPlaylistOrder(value) ? value : "manual";
+  } catch {
+    return "manual";
+  }
+}
+
+export function writePlaylistOrder(id: string, order: PlaylistOrder): void {
+  try {
+    const key = ORDER_KEY_PREFIX + id;
+    if (order === "manual") window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, order);
+  } catch { /* The in-memory selection still works without storage. */ }
+}
+
 const collator = new Intl.Collator("es", { numeric: true, sensitivity: "base" });
 
 export function sortPlaylist(tracks: Track[], order: PlaylistOrder) {

@@ -811,20 +811,23 @@ test("opens playlists from the sidebar and filters without changing the queue or
   const name = "Discos " + Date.now();
   await waitForApp(page);
   await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
-  const add = async (track: string, create: boolean) => {
+  const add = async (track: string, create: boolean, playlistName = name) => {
     const row = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Reproducir " + track }) });
     await row.getByRole("button", { name: "Agregar a una lista" }).click();
     const dialog = page.getByRole("dialog", { name: "Agregar a una lista" });
     if (create) {
-      await dialog.getByLabel("Nueva lista").fill(name);
+      await dialog.getByLabel("Nueva lista").fill(playlistName);
       await dialog.getByRole("button", { name: "Crear y agregar" }).click();
     } else {
-      await dialog.getByRole("button", { name: new RegExp(name) }).click();
+      await dialog.getByRole("button", { name: new RegExp(playlistName) }).click();
     }
     await expect(dialog).toBeHidden();
   };
   await add("Paper Boats", true);
   await add("Midnight Signals", false);
+  const secondName = "Coleccion " + Date.now();
+  await add("Paper Boats", true, secondName);
+  const secondShortcut = page.getByRole("button", { name: "Abrir lista " + secondName });
   const shortcut = page.getByRole("button", { name: "Abrir lista " + name });
   await shortcut.click();
   await expect(shortcut).toHaveAttribute("aria-current", "location");
@@ -857,8 +860,25 @@ test("opens playlists from the sidebar and filters without changing the queue or
   await sort.click();
   await options.getByRole("option", { name: /T.tulo/ }).click();
   await expect(list.getByRole("listitem").first()).toContainText("Midnight Signals");
+  await secondShortcut.click();
+  await expect(sort).toContainText("Manual");
+  await sort.click();
+  await options.getByRole("option", { name: "Antiguas primero" }).click();
+
+  await page.reload();
+  await waitForApp(page);
+  await secondShortcut.click();
+  await expect(sort).toContainText("Antiguas primero");
+  await shortcut.click();
+  await expect(sort).toContainText(/T.tulo/);
+  await expect(list.getByRole("listitem").first()).toContainText("Midnight Signals");
+
   await sort.click();
   await options.getByRole("option", { name: "Manual" }).click();
+  await page.reload();
+  await waitForApp(page);
+  await shortcut.click();
+  await expect(sort).toContainText("Manual");
   await expect(list.getByRole("listitem").first()).toContainText("Paper Boats");
 });
 
