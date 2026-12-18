@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
-	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/LuiisDev21/stefani/internal/about"
 	"github.com/LuiisDev21/stefani/internal/ai"
@@ -312,10 +311,10 @@ func run() error {
 		})
 	})
 
-	geometry := appSvc.WindowState()
 	wailsApp = application.New(application.Options{
 		Name:        brand.Name,
 		Description: brand.Tagline,
+		Icon:        appIcon,
 		Services: []application.Service{
 			application.NewService(appSvc),
 		},
@@ -349,10 +348,11 @@ func run() error {
 	windowOptions := application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            brand.Name,
-		Width:            geometry.Width,
-		Height:           geometry.Height,
-		MinWidth:         960,
-		MinHeight:        620,
+		Width:            startupWidth,
+		Height:           startupHeight,
+		MinWidth:         minimumWidth,
+		MinHeight:        minimumHeight,
+		Hidden:           fitStartupWindow,
 		BackgroundColour: application.NewRGB(11, 14, 22),
 		Frameless:        true,
 		Windows:          application.WindowsWindow{BackdropType: application.None},
@@ -378,26 +378,7 @@ func run() error {
 	}
 	window := wailsApp.Window.NewWithOptions(windowOptions)
 	installTaskbarControls(wailsApp, window, logger)
-	if geometry.X != 0 || geometry.Y != 0 {
-		window.SetPosition(geometry.X, geometry.Y)
-	}
-	if geometry.Maximised {
-		window.Maximise()
-	}
-
-	saveGeometry := func() {
-		w, h := window.Size()
-		x, y := window.Position()
-		_ = appSvc.SaveWindowState(app.WindowStateInput{
-			Width: w, Height: h, X: x, Y: y, Maximised: window.IsMaximised(),
-		})
-	}
-	// WindowClosing fires while the window still has a valid size; OnShutdown is
-	// the backup for quits that bypass the close button.
-	window.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
-		saveGeometry()
-	})
-	wailsApp.OnShutdown(saveGeometry)
+	configureStartupWindow(wailsApp, window)
 
 	logger.Info("starting", "name", brand.Name, "version", brand.Version, "db", db.Path(),
 		"online", streamer.Detail())
