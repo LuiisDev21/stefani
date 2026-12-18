@@ -249,7 +249,7 @@ export function SettingsView() {
   return (
     <div className="min-h-0">
       <TopBar title="Ajustes" />
-      <div className="settings-width mx-auto max-w-[1090px] px-5 pb-20 sm:px-8">
+      <div className="stage-content settings-width max-w-[1090px] pb-20">
         <div className="settings-layout">
           <aside className="settings-index">
             <label className="relative block">

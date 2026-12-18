@@ -61,6 +61,7 @@ export interface ShelfItem {
   videoId: string;
   listId: string;
   artistId: string;
+  artworkCard?: boolean;
 }
 
 export interface Collection {

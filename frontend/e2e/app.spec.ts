@@ -689,3 +689,38 @@ test("styles only Lady Gaga's artist profile and leaves its playback controls us
     await expect(hero).toHaveCount(0);
   }
 });
+
+test("opens playlists from the sidebar and filters without changing the queue order", async ({ page }) => {
+  const name = "Discos " + Date.now();
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  const add = async (track: string, create: boolean) => {
+    const row = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Reproducir " + track }) });
+    await row.getByRole("button", { name: "Agregar a una lista" }).click();
+    const dialog = page.getByRole("dialog", { name: "Agregar a una lista" });
+    if (create) {
+      await dialog.getByLabel("Nueva lista").fill(name);
+      await dialog.getByRole("button", { name: "Crear y agregar" }).click();
+    } else {
+      await dialog.getByRole("button", { name: new RegExp(name) }).click();
+    }
+    await expect(dialog).toBeHidden();
+  };
+  await add("Paper Boats", true);
+  await add("Midnight Signals", false);
+  const shortcut = page.getByRole("button", { name: "Abrir lista " + name });
+  await shortcut.click();
+  await expect(shortcut).toHaveAttribute("aria-current", "location");
+  const list = page.getByRole("list", { name: "Canciones de la lista" });
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  const input = page.getByRole("searchbox", { name: "Buscar en esta lista" });
+  await input.fill("MIDNIGHT");
+  await expect(list.getByRole("listitem")).toHaveCount(1);
+  await expect(list.getByText("Midnight Signals")).toBeVisible();
+  await expect(list.getByText("Paper Boats")).toHaveCount(0);
+  await input.clear();
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await expect(list.getByRole("listitem").first().getByText("Paper Boats")).toBeVisible();
+  await expect(page.locator(".stage-workspace .app-playerbar")).toHaveCount(0);
+  await expect(page.locator(".app-playerbar")).toHaveCount(1);
+});

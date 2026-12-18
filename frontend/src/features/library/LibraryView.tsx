@@ -1,5 +1,5 @@
 import { MediaCard } from "../../components/home/MediaCard";
-import { SectionTitle } from "../../components/ui/SectionTitle";
+import { ArtworkRail } from "../../components/home/ArtworkRail";
 import { LibraryBig, Upload } from "lucide-react";
 import { useApp } from "../../stores/appStore";
 import { Button } from "../../components/ui/Button";
@@ -20,7 +20,7 @@ export function LibraryView() {
     if (!track.artworkUrl || !track.playable || track.unavailable || distinctCovers.has(track.artworkUrl)) continue;
     distinctCovers.add(track.artworkUrl);
     sleeves.push(track);
-    if (sleeves.length === 5) break;
+    if (sleeves.length === 10) break;
   }
   const focusSearch = useApp((state) => state.focusSearch);
 
@@ -45,15 +45,14 @@ export function LibraryView() {
         }
       />
 
-      <div className="px-7 pb-10">
+      <div className="stage-content pb-10">
         {sleeves.length > 1 && (
           <section className="mb-7" aria-label="Portadas de tu biblioteca">
-            <SectionTitle title="Portadas de tu biblioteca" />
-            <ul className="flex snap-x gap-4 overflow-x-auto px-1 pt-1 pb-3">
-              {sleeves.map((track) => <li key={track.id} className="w-[116px] shrink-0 snap-start sm:w-[138px]">
+            <ArtworkRail title="Portadas de tu biblioteca">
+              {sleeves.map((track) => <li key={track.id}>
                 <MediaCard track={track} onPlay={() => void openTrack(track, library)} />
               </li>)}
-            </ul>
+            </ArtworkRail>
           </section>
         )}
         {library.length === 0 ? (

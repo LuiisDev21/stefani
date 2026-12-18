@@ -389,6 +389,7 @@ export interface ShelfItemDTO {
     "videoId": string;
     "listId": string;
     "artistId": string;
+    "artworkCard"?: boolean;
 }
 
 /**

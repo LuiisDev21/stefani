@@ -13,7 +13,7 @@ interface SectionTitleProps {
  */
 export function SectionTitle({ title, hint, action }: SectionTitleProps) {
   return (
-    <div className="mb-4 flex items-end justify-between gap-4">
+    <div data-stage-heading className="mb-4 flex items-end justify-between gap-4">
       <div className="min-w-0">
         <h2 className="truncate text-[20px] font-medium leading-[1.25] tracking-[-0.02em] text-ink">{title}</h2>
         {hint ? <p className="mt-1 text-[13px] leading-[1.5] text-muted">{hint}</p> : null}

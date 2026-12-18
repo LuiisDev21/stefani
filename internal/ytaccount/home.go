@@ -18,11 +18,12 @@ type ShelfItem struct {
 	// Artist is the real performer, never the card kind. YouTube prefixes some
 	// shelf subtitles with "Canción", "Álbum" or "Single"; the UI must show and
 	// store the artist after that label.
-	Artist   string
-	Cover    string
-	VideoID  string
-	ListID   string
-	ArtistID string
+	Artist      string
+	Cover       string
+	VideoID     string
+	ListID      string
+	ArtistID    string
+	ArtworkCard bool // provider supplied a cover card rather than a compact list row
 }
 
 // Home reads the personalised rows YouTube Music builds for the account:
@@ -128,6 +129,7 @@ func twoRowItem(row map[string]any) (ShelfItem, bool) {
 		Artist:   shelfArtist(subtitle),
 		Cover:    thumbnail(row),
 	}
+	item.ArtworkCard = true
 	item.VideoID, _ = dig(row, "navigationEndpoint", "watchEndpoint", "videoId").(string)
 	if id, ok := dig(row, "navigationEndpoint", "watchEndpoint", "playlistId").(string); ok {
 		// RD* is the auto-radio of a song, not a list the user can open.

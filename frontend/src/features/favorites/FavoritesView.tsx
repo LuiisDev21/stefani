@@ -13,7 +13,7 @@ export function FavoritesView() {
   return (
     <div className="min-h-0">
       <TopBar title="Favoritos" subtitle={favorites.length > 0 ? plural(favorites.length, "canción", "canciones") : undefined} />
-      <div className="px-7 pb-10">
+      <div className="stage-content pb-10">
         {favorites.length === 0 ? (
           <EmptyState
             icon={<Heart className="h-5 w-5" />}

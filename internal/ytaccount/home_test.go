@@ -47,6 +47,9 @@ func TestTwoRowItemExposesTheRealArtist(t *testing.T) {
 	if item.Artist != "Kevin Kaarl" || item.Subtitle != "Kevin Kaarl" {
 		t.Fatalf("item artist=%q subtitle=%q, want Kevin Kaarl", item.Artist, item.Subtitle)
 	}
+	if !item.ArtworkCard {
+		t.Fatal("the song must keep its cover-card presentation")
+	}
 	if item.VideoID != "Oq79WOe2I_s" {
 		t.Fatalf("video = %q", item.VideoID)
 	}

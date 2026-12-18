@@ -3,6 +3,7 @@ import { useApp } from "../../stores/appStore";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ShelfRow } from "../../components/home/ShelfRow";
+import { SectionTitle } from "../../components/ui/SectionTitle";
 import { TrackList } from "../../components/track/TrackList";
 import { isLadyGagaProfile } from "./artistSpotlight";
 import { TopBar } from "../../components/layout/TopBar";
@@ -35,7 +36,7 @@ export function CollectionView() {
     return (
       <>
         <TopBar title="Abriendo" />
-        <div className="px-8 pb-28">
+        <div className="stage-content pb-28">
           {back}
           <div className="flex animate-pulse items-end gap-6" role="status" aria-label="Cargando colección">
             <div className="h-[168px] w-[168px] rounded-[10px] bg-surface" />
@@ -54,7 +55,7 @@ export function CollectionView() {
     return (
       <>
         <TopBar title="Colección" />
-        <div className="px-8 pb-28">
+        <div className="stage-content pb-28">
           {back}
           <EmptyState
             title="No se pudo abrir"
@@ -98,9 +99,10 @@ export function CollectionView() {
           </button>
         }
       />
-      <div className="px-8 pb-24">
+      <div className="stage-content pb-24">
         {collection.tracks.length > 0 && (
           <section className="mt-5" aria-label="Canciones">
+            <SectionTitle title={collection.kind === "artist" ? "Canciones destacadas" : "Canciones"} />
             <TrackList tracks={collection.tracks} />
           </section>
         )}

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { ArrowRight, Headphones, Heart, Library, ListMusic, Pause, Play, Search, Upload } from "lucide-react";
+import { Headphones, Heart, Library, ListMusic, Pause, Play, Search, Upload } from "lucide-react";
 import { formatTime, plural } from "../../lib/format";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
@@ -12,17 +12,11 @@ import { TopBar } from "../../components/layout/TopBar";
 import { MediaCard } from "../../components/home/MediaCard";
 import { QuickCard } from "../../components/home/QuickCard";
 import { ShelfRow } from "../../components/home/ShelfRow";
+import { ArtworkRail } from "../../components/home/ArtworkRail";
 
-/**
- * Home: the record that is playing (or the first one in the library) owns the
- * top of the page with its cover and the one white action. Below it: shortcuts,
- * the library, your lists, and what you played last. Every number comes from
- * the database.
- */
 export function HomeView() {
   const library = useApp((state) => state.library);
   const recently = useApp((state) => state.recently);
-  const playlists = useApp((state) => state.playlists);
   const counts = useApp((state) => state.counts);
   const openTrack = useApp((state) => state.openTrack);
   const go = useApp((state) => state.go);
@@ -31,204 +25,81 @@ export function HomeView() {
   const focusSearch = useApp((state) => state.focusSearch);
   const homeFeed = useApp((state) => state.homeFeed);
   const loadHomeFeed = useApp((state) => state.loadHomeFeed);
-
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
   const restored = usePlayer((state) => state.restored);
   const toggle = usePlayer((state) => state.toggle);
 
-  // The personalised rows come from the signed-in account, so they load after
-  // the first paint and never block the library.
-  useEffect(() => {
-    void loadHomeFeed();
-  }, [loadHomeFeed]);
+  useEffect(() => { void loadHomeFeed(); }, [loadHomeFeed]);
 
-  const hero = current ?? library[0] ?? recently[0];
-  const heroIsCurrent = Boolean(current && hero && current.id === hero.id);
-  const heroAction = !hero ? undefined : heroIsCurrent ? "toggle" : "open";
-  const shelf = library.slice(0, 8);
+  const feed = homeFeed.filter((shelf) => shelf.items.some((item) => item.videoId || item.listId || item.artistId));
+  const librarySection = library.length > 0 && (
+    <section className="stage-home-library mt-7">
+      <SectionTitle title="Tu biblioteca" action={
+        <Button size="sm" variant="ghost" onClick={() => go("library")}>Ver todo</Button>
+      } />
+      <TrackList tracks={library.slice(0, 8)} onAdd={openPicker} />
+    </section>
+  );
 
   return (
     <div className="min-h-0">
       <TopBar title="Inicio" />
+      <div className="stage-content pb-16">
+        <section className="mb-5" aria-label="Accesos rápidos">
+          <span className="sr-only">Accesos rápidos</span>
+          <div className="stage-filter-row">
+            <QuickCard icon={<Library size={15} />} label="Biblioteca"
+              detail={plural(counts?.libraryTracks ?? 0, "pista", "pistas")} onClick={() => go("library")} />
+            <QuickCard icon={<Heart size={15} />} label="Favoritos"
+              detail={plural(counts?.favorites ?? 0, "canción", "canciones")} onClick={() => go("favorites")} />
+            <QuickCard icon={<ListMusic size={15} />} label="Listas"
+              detail={plural(counts?.playlists ?? 0, "lista", "listas")} onClick={() => go("playlists")} />
+            <QuickCard icon={<Search size={15} />} label="Buscar"
+              detail="Biblioteca y catálogo" onClick={() => focusSearch()} />
+          </div>
+        </section>
 
-      <div className="px-8 pb-28">
-        {hero ? (
-          <section
-            aria-label={heroIsCurrent ? "Sonando ahora" : "Tu biblioteca"}
-            className="flex flex-wrap items-center gap-x-4 gap-y-3 home-now-playing rounded-xl p-3 sm:p-4"
-          >
-            <Cover
-              title={hero.title}
-              artist={hero.artist}
-              src={hero.artworkUrl}
-              size={64}
-              rounded="rounded-[10px]"
-              className="self-start"
-            />
-
+        {current && (
+          <section aria-label="Para seguir escuchando"
+            className="home-now-playing flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[10px] p-3">
+            <Cover title={current.title} artist={current.artist} src={current.artworkUrl} size={48} rounded="rounded-[7px]" />
             <div className="min-w-0 flex-1 basis-36">
-              <p className="text-[12px] text-muted">
-                {heroIsCurrent ? (playing ? "Sonando ahora" : "En pausa") : "De tu biblioteca"}
-              </p>
-              <h2 className="mt-0.5 truncate text-[20px] font-semibold leading-tight tracking-[-0.025em] text-ink">
-                {hero.title}
-              </h2>
-              <p className="mt-2 truncate text-[14px] text-body">
-                {hero.artist || "Artista desconocido"}
-                {hero.album ? ` · ${hero.album}` : ""}
-                {hero.durationMs ? ` · ${formatTime(hero.durationMs)}` : ""}
+              <p className="text-[11px] text-muted">{playing ? "Sonando ahora" : "En pausa"}</p>
+              <h2 className="truncate text-[17px] font-semibold leading-tight text-ink">{current.title}</h2>
+              <p className="mt-0.5 truncate text-[12px] text-muted">
+                {current.artist || "Artista desconocido"}
+                {current.durationMs ? " · " + formatTime(current.durationMs) : ""}
               </p>
             </div>
-            <div className="ml-auto shrink-0">
-              <Button
-                variant="primary"
-                icon={
-                  heroAction === "toggle" && playing ? (
-                    <Pause className="h-4 w-4 fill-current" />
-                  ) : (
-                    <Play className="h-4 w-4 fill-current" />
-                  )
-                }
-                onClick={() => {
-                  if (!hero) return;
-                  if (heroAction === "toggle") toggle();
-                  else void openTrack(hero, library);
-                }}
-              >
-                {heroAction === "toggle" ? (playing ? "Pausar" : restored ? "Continuar escuchando" : "Reanudar") : "Reproducir"}
-              </Button>
-            </div>
+            <Button size="sm" variant="primary" onClick={toggle}
+              icon={playing ? <Pause size={14} className="fill-current" /> : <Play size={14} className="fill-current" />}>
+              {playing ? "Pausar" : restored ? "Continuar escuchando" : "Reanudar"}
+            </Button>
           </section>
-        ) : homeFeed.some((shelf) => shelf.items.length > 0) ? null : (
-          <EmptyState
-            icon={<Headphones className="h-5 w-5" />}
-            title="Todavía no guardaste nada"
-            description="Importa tus archivos de audio o busca en el catálogo y guarda lo que quieras escuchar."
-            actions={
-              <Button size="sm" onClick={() => void importAudio()} icon={<Upload className="h-3.5 w-3.5" />}>
-                Importar audio
-              </Button>
-            }
-          />
         )}
 
-        {homeFeed.map((shelf) => (
-          <ShelfRow key={shelf.title} shelf={shelf} />
-        ))}
+        {feed.length > 0 ? <ShelfRow key={feed[0].title} shelf={feed[0]} /> : librarySection}
 
-        <section className="mt-10" aria-label="Accesos rápidos">
-          <SectionTitle title="Accesos rápidos" />
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <QuickCard
-              icon={<Library className="h-4 w-4" />}
-              label="Biblioteca"
-              detail={plural(counts?.libraryTracks ?? 0, "pista", "pistas")}
-              onClick={() => go("library")}
-            />
-            <QuickCard
-              icon={<Heart className="h-4 w-4" />}
-              label="Favoritos"
-              detail={plural(counts?.favorites ?? 0, "canción", "canciones")}
-              onClick={() => go("favorites")}
-            />
-            <QuickCard
-              icon={<ListMusic className="h-4 w-4" />}
-              label="Listas"
-              detail={plural(counts?.playlists ?? 0, "lista", "listas")}
-              onClick={() => go("playlists")}
-            />
-            <QuickCard
-              icon={<Search className="h-4 w-4" />}
-              label="Buscar"
-              detail="Biblioteca y catálogo"
-              onClick={() => focusSearch()}
-            />
-          </div>
-        </section>
-
-        <section className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)]">
-          <div>
-            <SectionTitle
-              title="Tu biblioteca"
-              action={
-                <Button size="sm" variant="ghost" onClick={() => go("library")}>
-                  Ver todo
-                </Button>
-              }
-            />
-            {shelf.length === 0 ? (
-              <p className="text-[14px] text-muted">Todavía no hay canciones guardadas.</p>
-            ) : (
-              <TrackList tracks={shelf} onAdd={openPicker} />
-            )}
-          </div>
-
-          <div>
-            <SectionTitle
-              title="Tus listas"
-              action={
-                playlists.length > 0 ? (
-                  <button
-                    type="button"
-                    onClick={() => go("playlists")}
-                    className="flex items-center gap-1 text-[13px] text-body transition-colors hover:text-ink"
-                  >
-                    Administrar <ArrowRight className="h-3 w-3" />
-                  </button>
-                ) : undefined
-              }
-            />
-            {playlists.length === 0 ? (
-              <div className="rounded-[10px] border border-line bg-elevated px-4 py-4">
-                <p className="text-[13px] leading-[1.5] text-muted">
-                  Aún no tienes listas. Crea una desde Listas o importa una playlist pública de YouTube Music.
-                </p>
-                <Button size="sm" variant="ghost" className="mt-2 px-0" onClick={() => go("playlists")}>
-                  Ir a Listas
-                </Button>
-              </div>
-            ) : (
-              <ul className="space-y-1">
-                {playlists.slice(0, 5).map((playlist) => (
-                  <li key={playlist.id}>
-                    <button
-                      type="button"
-                      onClick={() => go("playlists", playlist)}
-                      className="flex w-full items-center gap-3 rounded-[8px] px-2 py-2 text-left transition-colors hover:bg-surface"
-                    >
-                      <Cover title={playlist.name} src={playlist.artwork} size={36} rounded="rounded-[6px]" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] text-ink">{playlist.name}</span>
-                        <span className="block truncate text-[12px] text-ash tnum">
-                          {plural(playlist.trackCount, "canción", "canciones")}
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        {recently.length > 0 ? (
-          <section className="mt-12" aria-label="Escuchado hace poco">
-            <SectionTitle
-              title="Escuchado hace poco"
-              action={
-                <Button size="sm" variant="ghost" onClick={() => go("library")}>
-                  Ver biblioteca
-                </Button>
-              }
-            />
-            <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-5">
-              {recently.slice(0, 5).map((track) => (
-                <MediaCard key={track.id} track={track} onPlay={() => void openTrack(track, recently)} />
+        {recently.length > 0 && (
+          <section className="mt-9" aria-label="Escuchado hace poco">
+            <ArtworkRail title="Escuchado hace poco">
+              {recently.slice(0, 12).map((track) => (
+                <li key={track.id}><MediaCard track={track} onPlay={() => void openTrack(track, recently)} /></li>
               ))}
-            </div>
+            </ArtworkRail>
           </section>
-        ) : null}
+        )}
+
+        {feed.slice(1).map((shelf) => <ShelfRow key={shelf.title} shelf={shelf} />)}
+        {feed.length > 0 && librarySection}
+
+        {!library.length && !feed.length && !recently.length && !current && (
+          <EmptyState icon={<Headphones size={20} />} title="Todavía no guardaste nada"
+            description="Importa tus archivos de audio o busca en el catálogo."
+            actions={<Button size="sm" icon={<Upload size={14} />} onClick={() => void importAudio()}>Importar audio</Button>}
+          />
+        )}
       </div>
     </div>
   );

@@ -39,7 +39,7 @@ export function TrackRow({
   return (
     <li
       className={cn(
-        "group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 rounded-[7px] px-2 py-2",
+        "stage-track-row group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 rounded-[7px] px-2 py-2",
         "transition-colors hover:bg-surface/50",
         active && "bg-surface",
         unavailable && "opacity-45 hover:bg-transparent",
@@ -97,13 +97,14 @@ export function TrackRow({
               </span>
             ) : null}
           </span>
-          <span className="mt-[1px] block truncate text-[11.5px] text-muted">
+          <span className="mt-[1px] block truncate text-[12px] text-muted">
             {track.artist || "Artista desconocido"}
-            {track.album ? ` · ${track.album}` : ""}
+            {track.album && <span className="stage-row-artist-album"> · {track.album}</span>}
           </span>
         </span>
       </button>
 
+      <span className="stage-row-album truncate text-[12px] text-muted" title={track.album}>{track.album}</span>
       <div className="flex items-center gap-0.5">
         <span className="mr-1 w-9 text-right text-[10.5px] text-ash tnum">
           {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}

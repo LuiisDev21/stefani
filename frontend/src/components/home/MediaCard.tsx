@@ -23,7 +23,7 @@ export function MediaCard({ track, onPlay, className }: MediaCardProps) {
 
   return (
     <button type="button" onClick={onPlay} className={cn("group w-full text-left", className)}>
-      <div className="relative aspect-square w-full overflow-hidden rounded-[10px] bg-card">
+      <div className="stage-media-cover relative aspect-square w-full overflow-hidden rounded-[10px] bg-card">
         {track.artworkUrl ? (
           <img src={track.artworkUrl} alt="" loading="lazy" className="h-full w-full object-cover" draggable={false} />
         ) : (

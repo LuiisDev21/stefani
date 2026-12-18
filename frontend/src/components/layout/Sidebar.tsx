@@ -11,6 +11,8 @@ import { useRef, useState } from "react";
 import { cn } from "../../lib/cn";
 import { clampPanelWidth, readPanelWidth, writePanelWidth } from "../../lib/panelWidth";
 import { useApp, type View } from "../../stores/appStore";
+import { plural } from "../../lib/format";
+import { Cover } from "../ui/Cover";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 
@@ -61,6 +63,8 @@ interface SidebarProps {
  */
 export function Sidebar({ open, onNavigate }: SidebarProps) {
   const view = useApp((state) => state.view);
+  const playlists = useApp((state) => state.playlists);
+  const activePlaylistId = useApp((state) => state.activePlaylist?.id);
   const go = useApp((state) => state.go);
   const importAudio = useApp((state) => state.importAudio);
 
@@ -112,7 +116,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
         )}
         style={{ width: collapsed ? `${COLLAPSED_WIDTH}px` : `${width}px` }}
       >
-        <nav aria-label="Secciones">
+        <nav className="shrink-0" aria-label="Secciones">
           <ul className="space-y-0.5">
             {items.map(({ view: target, label, icon: Icon }) => {
               const active = view === target;
@@ -125,7 +129,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
                     aria-label={collapsed ? label : undefined}
                     title={collapsed ? label : undefined}
                     className={cn(
-                      "flex h-8 w-full items-center rounded-[6px] text-[13px] transition-colors",
+                      "flex h-10 w-full items-center rounded-[9px] text-[13px] transition-colors",
                       collapsed ? "justify-center px-0" : "gap-2.5 px-2.5",
                       active ? "bg-card text-ink" : "text-muted hover:bg-surface hover:text-ink",
                     )}
@@ -139,7 +143,37 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
           </ul>
         </nav>
 
-        <div className="mt-auto space-y-2 border-t border-line pt-3">
+        {playlists.length > 0 && (
+          <section className="stage-playlists scroll-area min-h-0 overflow-y-auto" aria-label="Tus listas de reproducción">
+            {!collapsed && <p className="px-2 pb-2 text-[12px] font-semibold text-muted">Tus listas</p>}
+            <ul className="space-y-0.5">
+              {playlists.map((playlist) => (
+                <li key={playlist.id}>
+                  <button
+                    type="button"
+                    onClick={() => { go("playlists", playlist); onNavigate(); }}
+                    aria-current={view === "playlists" && activePlaylistId === playlist.id ? "location" : undefined}
+                    aria-label={"Abrir lista " + playlist.name}
+                    title={playlist.name}
+                    className={cn(
+                      "flex w-full items-center rounded-lg text-left transition-colors hover:bg-surface",
+                      collapsed ? "justify-center" : "gap-2.5 px-2",
+                      view === "playlists" && activePlaylistId === playlist.id && "bg-card",
+                    )}
+                  >
+                    <Cover title={playlist.name} src={playlist.artwork} size={30} rounded="rounded-[5px]" bordered={false} />
+                    {!collapsed && <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-medium text-ink">{playlist.name}</span>
+                      <span className="block truncate text-[11.5px] text-muted">{plural(playlist.trackCount, "canción", "canciones")}</span>
+                    </span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="mt-auto shrink-0 space-y-2 border-t border-line pt-3">
           {collapsed ? (
             <div className="flex justify-center">
               <IconButton label="Importar audio" size="sm" onClick={() => void importAudio()}>

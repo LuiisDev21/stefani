@@ -1,6 +1,6 @@
 import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
-import { LoaderCircle, ArrowDown, ArrowLeft, ArrowUp, ListMusic, Plus, Trash2, UploadCloud } from "lucide-react";
+import { LoaderCircle, ArrowDown, ArrowLeft, ArrowUp, ListMusic, Plus, Search, Trash2, UploadCloud } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { formatRelativeDate, formatTime, plural } from "../../lib/format";
@@ -52,6 +52,7 @@ export function PlaylistsView() {
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [filter, setFilter] = useState({ id: "", text: "" });
 
   const openRename = (playlist: Playlist) => {
     setEditName(playlist.name);
@@ -73,6 +74,12 @@ export function PlaylistsView() {
   };
 
   if (active) {
+    const query = filter.id === active.id ? filter.text : "";
+    const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const terms = fold(query.trim()).split(/\s+/).filter(Boolean);
+    const visibleTracks = tracks.map((track, index) => ({ track, index })).filter(({ track }) =>
+      !terms.length || terms.every((term) => fold([track.title, track.artist, track.album].join(" ")).includes(term)));
+    const coverSources = [...new Set(tracks.filter((track) => track.artworkUrl).map((track) => track.artworkUrl))].slice(0, 4);
     const totalMs = tracks.reduce((sum, track) => sum + track.durationMs, 0);
     return (
       <div className="min-h-0">
@@ -80,7 +87,8 @@ export function PlaylistsView() {
           key={active.id}
           title={active.name}
           kind={active.origin === "ytmusic" ? "Lista de YouTube Music" : "Lista local"}
-          art={active.artwork || tracks[0]?.artworkUrl}
+          art={active.artwork || coverSources[0]}
+          mosaic={!active.artwork ? coverSources : undefined}
           detail={listLoading ? undefined : `${plural(tracks.length, "canción", "canciones")} · ${formatTime(totalMs)}`}
           description={active.description}
           navigation={<Button size="sm" variant="ghost" icon={<ArrowLeft className="h-3.5 w-3.5" />} onClick={() => go("playlists")}>Listas</Button>}
@@ -88,7 +96,19 @@ export function PlaylistsView() {
           onPlay={tracks.length ? () => void openTrack(tracks[0], tracks) : undefined}
         />
 
-        <div className="px-7 pt-5 pb-10">
+        <div className="stage-content pt-5 pb-10">
+          {!listLoading && tracks.length > 0 && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[13px] font-medium text-muted">
+                {query.trim() ? plural(visibleTracks.length, "coincidencia", "coincidencias") : "Canciones"}
+              </p>
+              <label className="stage-playlist-filter">
+                <Search size={15} aria-hidden="true" />
+                <input type="search" aria-label="Buscar en esta lista" placeholder="Buscar en esta lista" value={query}
+                  onChange={(event) => setFilter({ id: active.id, text: event.target.value })} />
+              </label>
+            </div>
+          )}
           {listLoading ? (
             <div role="status" aria-label="Cargando canciones" className="space-y-3 p-2">
               {[0, 1, 2].map((row) => <div key={row} className="h-8 rounded-md bg-surface motion-safe:animate-pulse" />)}
@@ -99,9 +119,11 @@ export function PlaylistsView() {
               title="Esta lista esta vacia"
               description="Agrega canciones desde la biblioteca, la busqueda o la pantalla de inicio con el boton de lista."
             />
+          ) : visibleTracks.length === 0 ? (
+            <EmptyState title="Sin coincidencias" description="Prueba con otro título, artista o álbum." />
           ) : (
-            <ol className="space-y-0.5">
-              {tracks.map((track, index) => (
+            <ol className="space-y-0.5" aria-label="Canciones de la lista">
+              {visibleTracks.map(({ track, index }) => (
                 <PlaylistRow
                   key={`${track.id}-${index}`}
                   track={track}
@@ -110,7 +132,7 @@ export function PlaylistsView() {
                   active={current?.id === track.id}
                   playing={playing}
                   loading={loading && current?.id === track.id}
-                  onPlay={() => (current?.id === track.id ? toggle() : void openTrack(track, tracks))}
+                  onPlay={() => (current?.id === track.id ? toggle() : void openTrack(track, tracks, index))}
                   onUp={() => void movePlaylistItem(active.id, index, index - 1)}
                   onDown={() => void movePlaylistItem(active.id, index, index + 1)}
                   onRemove={() => void removeFromPlaylist(active.id, index)}
@@ -206,7 +228,7 @@ export function PlaylistsView() {
         }
       />
 
-      <div className="px-7 pb-10">
+      <div className="stage-content pb-10">
         {account?.connected && accountPlaylists.length > 0 ? (
           <section className="mb-8">
             <div className="flex items-center justify-between">
@@ -259,7 +281,7 @@ export function PlaylistsView() {
             }
           />
         ) : (
-          <ul className="space-y-1">
+          <ul className="stage-playlist-cards">
             {playlists.map((playlist) => (
               <li key={playlist.id}>
                 <button
@@ -267,7 +289,7 @@ export function PlaylistsView() {
                   onClick={() => void openPlaylist(playlist)}
                   className="flex w-full items-center gap-3 rounded-[9px] px-2 py-2 text-left transition-colors hover:bg-surface/50"
                 >
-                  <Cover title={playlist.name} src={playlist.artwork} size={38} />
+                  <Cover title={playlist.name} src={playlist.artwork} size={52} bordered={false} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] text-ink">{playlist.name}</span>
                     <span className="block truncate text-[11.5px] text-faint tnum">
@@ -377,7 +399,7 @@ function PlaylistRow({ track, index, total, active, playing, loading, onPlay, on
   const unavailable = track.unavailable;
   return (
     <li
-      className={`group flex items-center gap-3 rounded-[7px] px-2 py-1.5 transition-colors hover:bg-surface ${unavailable ? "opacity-45 hover:bg-transparent" : ""}`}
+      className={`stage-playlist-row group flex items-center gap-3 rounded-[7px] px-2 py-1.5 transition-colors hover:bg-surface ${unavailable ? "opacity-45 hover:bg-transparent" : ""}`}
     >
       <button
         type="button"
@@ -413,6 +435,7 @@ function PlaylistRow({ track, index, total, active, playing, loading, onPlay, on
           <span className="block truncate text-[11px] text-faint">{track.artist || "Artista desconocido"}</span>
         </span>
       </button>
+      <span className="stage-row-album truncate text-[12px] text-muted" title={track.album}>{track.album}</span>
       <span className="w-9 text-right text-[10.5px] text-faint tnum">
         {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}
       </span>

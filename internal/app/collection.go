@@ -10,13 +10,14 @@ import (
 
 // ShelfItemDTO is one card of a home row.
 type ShelfItemDTO struct {
-	Title    string `json:"title"`
-	Subtitle string `json:"subtitle"`
-	Artist   string `json:"artist"`
-	Cover    string `json:"cover"`
-	VideoID  string `json:"videoId"`
-	ListID   string `json:"listId"`
-	ArtistID string `json:"artistId"`
+	Title       string `json:"title"`
+	Subtitle    string `json:"subtitle"`
+	Artist      string `json:"artist"`
+	Cover       string `json:"cover"`
+	VideoID     string `json:"videoId"`
+	ListID      string `json:"listId"`
+	ArtistID    string `json:"artistId"`
+	ArtworkCard bool   `json:"artworkCard,omitempty"`
 }
 
 // ShelfDTO is one row of the home feed.
@@ -67,13 +68,14 @@ func (a *App) HomeFeed() ([]ShelfDTO, error) {
 		dto := ShelfDTO{Title: shelf.Title, Items: make([]ShelfItemDTO, 0, len(shelf.Items))}
 		for _, item := range shelf.Items {
 			dto.Items = append(dto.Items, ShelfItemDTO{
-				Title:    item.Title,
-				Subtitle: item.Subtitle,
-				Artist:   item.Artist,
-				Cover:    item.Cover,
-				VideoID:  item.VideoID,
-				ListID:   item.ListID,
-				ArtistID: item.ArtistID,
+				Title:       item.Title,
+				Subtitle:    item.Subtitle,
+				Artist:      item.Artist,
+				Cover:       item.Cover,
+				VideoID:     item.VideoID,
+				ListID:      item.ListID,
+				ArtistID:    item.ArtistID,
+				ArtworkCard: item.ArtworkCard,
 			})
 		}
 		out = append(out, dto)
@@ -121,13 +123,14 @@ func (a *App) OpenCollection(id string) (CollectionDTO, error) {
 		row := ShelfDTO{Title: shelf.Title, Items: make([]ShelfItemDTO, 0, len(shelf.Items))}
 		for _, item := range shelf.Items {
 			row.Items = append(row.Items, ShelfItemDTO{
-				Title:    item.Title,
-				Subtitle: item.Subtitle,
-				Artist:   item.Artist,
-				Cover:    item.Cover,
-				VideoID:  item.VideoID,
-				ListID:   item.ListID,
-				ArtistID: item.ArtistID,
+				Title:       item.Title,
+				Subtitle:    item.Subtitle,
+				Artist:      item.Artist,
+				Cover:       item.Cover,
+				VideoID:     item.VideoID,
+				ListID:      item.ListID,
+				ArtistID:    item.ArtistID,
+				ArtworkCard: item.ArtworkCard,
 			})
 		}
 		dto.Shelves = append(dto.Shelves, row)

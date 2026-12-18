@@ -15,6 +15,7 @@ export function QuickCard({ icon, label, detail, onClick }: QuickCardProps) {
   return (
     <button
       type="button"
+      aria-label={label + ": " + detail}
       onClick={onClick}
       className="group flex w-full items-center gap-3 rounded-[10px] border border-line bg-elevated p-3 text-left transition-colors hover:bg-card"
     >

@@ -1,3 +1,4 @@
+import "./styles/listening-room.css";
 import { useEffect, useState } from "react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { TopNav } from "./components/layout/TopNav";
@@ -109,22 +110,24 @@ export default function App() {
   return (
     <TooltipProvider delayDuration={350}>
       <div className="app-shell flex h-full flex-col bg-bg">
-        <TopNav onToggleNav={() => setNavOpen((open) => !open)} />
-        <div className="relative flex min-h-0 flex-1 overflow-hidden">
-          <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
-          <main className="scroll-area min-w-0 flex-1" id="main-content">
-            {view === "home" && <HomeView />}
-            {view === "collection" && <CollectionView />}
-            {view === "library" && <LibraryView />}
-            {view === "favorites" && <FavoritesView />}
-            {view === "playlists" && <PlaylistsView />}
-            {view === "settings" && <SettingsView />}
-          </main>
-          {showSidePanel ? (
-            <div className="app-side-panel hidden border-l border-line lg:flex" data-panel={sidePanel}>
-              {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
-            </div>
-          ) : null}
+        <div className="stage-workspace flex min-h-0 flex-1 flex-col">
+          <TopNav onToggleNav={() => setNavOpen((open) => !open)} />
+          <div className="relative flex min-h-0 flex-1 overflow-hidden">
+            <Sidebar open={navOpen} onNavigate={() => setNavOpen(false)} />
+            <main className="scroll-area min-w-0 flex-1" id="main-content" data-view={view}>
+              {view === "home" && <HomeView />}
+              {view === "collection" && <CollectionView />}
+              {view === "library" && <LibraryView />}
+              {view === "favorites" && <FavoritesView />}
+              {view === "playlists" && <PlaylistsView />}
+              {view === "settings" && <SettingsView />}
+            </main>
+            {showSidePanel ? (
+              <div className="app-side-panel hidden border-l border-line lg:flex" data-panel={sidePanel}>
+                {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
+              </div>
+            ) : null}
+          </div>
         </div>
         <PlayerBar />
         <MediaSessionBridge />

@@ -54,8 +54,8 @@ export function QueuePanel() {
 
   return (
     <SidePanel className="queue-panel" label="Cola" resizeLabel="Cambiar el ancho del panel de la cola">
-      <header className="flex items-center justify-between px-6 pt-5 pb-2">
-        <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Cola</p>
+      <header className="flex items-center justify-between px-4 pt-4 pb-2">
+        <p className="text-[20px] font-bold tracking-[-0.025em] text-ink">Cola</p>
         <button
           type="button"
           onClick={() => setSidePanel("lyrics")}
@@ -68,8 +68,8 @@ export function QueuePanel() {
         </button>
       </header>
 
-      <div className="px-6 pt-2">
-        <div className="rounded-[10px] border border-line bg-elevated px-3 py-2.5">
+      <div className="mx-4 border-b border-line-soft pb-3 pt-1">
+        <div className="py-1">
           <Switch
             checked={prefs.autoplay}
             onChange={(autoplay) => updateQueuePrefs({ autoplay })}
@@ -79,11 +79,11 @@ export function QueuePanel() {
         </div>
       </div>
 
-      <div className="scroll-area min-h-0 flex-1 px-6 pb-8">
+      <div className="scroll-area min-h-0 flex-1 px-4 pb-8">
         {current ? (
           <>
             <p className="mt-2 text-[11px] text-muted">Sonando ahora</p>
-            <div className="mt-2 flex items-center gap-3">
+            <div className="stage-queue-current mt-2 flex items-center gap-3">
               <Cover title={current.title} src={current.artworkUrl} size={40} rounded="rounded-[6px]" />
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-medium text-ink">{current.title}</p>
@@ -105,7 +105,7 @@ export function QueuePanel() {
                       className="flex min-w-0 flex-1 items-center gap-3 rounded-[8px] px-1.5 py-1.5 text-left disabled:opacity-45"
                       title={`Reproducir ${track.title}`}
                     >
-                      <Cover title={track.title} src={track.artworkUrl} size={32} rounded="rounded-[5px]" />
+                      <Cover title={track.title} src={track.artworkUrl} size={38} rounded="rounded-[5px]" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[12.5px] text-body">{track.title}</p>
                         <p className="truncate text-[11px] text-muted">{track.artist || "Artista desconocido"}</p>
