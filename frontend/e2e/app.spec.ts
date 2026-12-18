@@ -1001,7 +1001,7 @@ test("announces a new release once, with notes and the installed version in Sett
     if (id === 3410966381) { installs++; return route.fulfill({ json: { ...release, ready: true } }); }
     return route.continue();
   });
-  await waitForApp(page);
+  await page.goto("/");
   const dialog = page.getByRole("dialog", { name: "Stefani v1.0.68 disponible" });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("heading", { name: "Reproducción" })).toBeVisible();
@@ -1009,6 +1009,7 @@ test("announces a new release once, with notes and the installed version in Sett
   await expect(dialog.getByText("<strong>Texto recibido</strong>", { exact: true })).toBeVisible();
   expect(installs).toBe(0);
   await dialog.getByRole("button", { name: "Ahora no" }).click();
+  await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
 
   await page.reload();
   const badge = page.getByRole("button", { name: "Nueva versión: v1.0.68" });
