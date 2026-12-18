@@ -6,6 +6,7 @@
  * file instead of the whole app. Results are cast to the interfaces in
  * ./types.ts, which mirror internal/app/dto.go.
  */
+import { Window as NativeWindow } from "@wailsio/runtime";
 import * as App from "../../bindings/github.com/LuiisDev21/stefani/internal/app/app.js";
 import {
   DEFAULT_TRANSLATION_PROVIDERS,
@@ -44,6 +45,7 @@ export const api = {
   updateYtDlp: () => as<OnlineStatus>(App.UpdateYtDlp()),
   checkAppUpdate: () => as<AppUpdate>(App.CheckAppUpdate()),
   heartbeat: (report: string) => as<void>(App.ClientHeartbeat(report)),
+  windowIsMaximised: () => NativeWindow.IsMaximised(),
   windowMinimise: () => as<void>(App.WindowMinimise()),
   windowToggleMaximise: () => as<void>(App.WindowToggleMaximise()),
   windowSetFullscreen: (on: boolean) => as<void>(App.WindowSetFullscreen(on)),

@@ -1,48 +1,76 @@
-import { Minus, Square, X } from "lucide-react";
+import { Events } from "@wailsio/runtime";
+import { Copy, Minus, Square, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { useApp } from "../../stores/appStore";
 
-/**
- * Minimise, maximise and close for the frameless window. Only rendered inside
- * the desktop app; the browser build keeps the system chrome. The three
- * buttons share neutral title bar tokens and sit beside the settings gear.
- */
+/** The icon follows actual native window state, including changes outside these buttons. */
 export function WindowControls() {
-  // The server build still gets the Wails runtime, so the runtime alone does
-  // not mean there is a window: the backend reports whether it owns a frame.
   const desktop = useApp((state) => state.info?.desktop ?? true);
+  const [maximised, setMaximised] = useState(false);
+  const [toggling, setToggling] = useState(false);
+  const query = useRef(0);
+  const refresh = useCallback(async () => {
+    const id = ++query.current;
+    try {
+      const state = await api.windowIsMaximised();
+      if (id === query.current) setMaximised(state);
+    } catch {
+      // The native window may be closing or not yet attached.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!desktop) return;
+    let timer: number | undefined;
+    const resized = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void refresh(), 90);
+    };
+    const off = [
+      Events.On("common:WindowMaximise", () => void refresh()),
+      Events.On("common:WindowUnMaximise", () => void refresh()),
+      Events.On("common:WindowRestore", () => void refresh()),
+    ];
+    window.addEventListener("resize", resized);
+    window.addEventListener("focus", resized);
+    void refresh();
+    return () => {
+      ++query.current;
+      window.clearTimeout(timer);
+      window.removeEventListener("resize", resized);
+      window.removeEventListener("focus", resized);
+      off.forEach((stop) => stop());
+    };
+  }, [desktop, refresh]);
+
   if (!desktop) return null;
+
+  const label = maximised ? "Restaurar ventana" : "Maximizar";
+  const toggle = async () => {
+    if (toggling) return;
+    setToggling(true);
+    try {
+      await api.windowToggleMaximise();
+      await refresh();
+    } finally {
+      setToggling(false);
+    }
+  };
+
   return (
-    <div
-      className="flex items-center"
-      style={{ ["--wails-draggable" as string]: "no-drag" }}
-    >
-      <button
-        type="button"
-        aria-label="Minimizar"
-        title="Minimizar"
-        onClick={() => void api.windowMinimise()}
-        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-titlebar-muted transition-colors hover:bg-titlebar-hover hover:text-titlebar-ink"
-      >
-        <Minus className="h-4 w-4" aria-hidden="true" />
+    <div className="window-controls" role="group" aria-label="Controles de ventana">
+      <button type="button" aria-label="Minimizar" title="Minimizar"
+        onClick={() => void api.windowMinimise().catch(() => undefined)}>
+        <Minus size={15} aria-hidden="true" />
       </button>
-      <button
-        type="button"
-        aria-label="Maximizar"
-        title="Maximizar"
-        onClick={() => void api.windowToggleMaximise()}
-        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-titlebar-muted transition-colors hover:bg-titlebar-hover hover:text-titlebar-ink"
-      >
-        <Square className="h-3 w-3" aria-hidden="true" />
+      <button type="button" aria-label={label} title={label} disabled={toggling}
+        onClick={() => void toggle().catch(() => undefined)}>
+        {maximised ? <Copy size={13} aria-hidden="true" /> : <Square size={12} aria-hidden="true" />}
       </button>
-      <button
-        type="button"
-        aria-label="Cerrar"
-        title="Cerrar"
-        onClick={() => void api.windowClose()}
-        className="flex h-8 w-[42px] items-center justify-center rounded-[6px] text-titlebar-muted transition-colors hover:bg-titlebar-close hover:text-titlebar-on-close"
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
+      <button type="button" aria-label="Cerrar" title="Cerrar" className="window-close"
+        onClick={() => void api.windowClose().catch(() => undefined)}>
+        <X size={15} aria-hidden="true" />
       </button>
     </div>
   );

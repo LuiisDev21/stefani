@@ -868,3 +868,76 @@ test("navigates back and forward across an artist, album and library without a f
   await back.click();
   await expect(page.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
 });
+
+test("replaces carousel scrollbars with circular controls and keeps horizontal input", async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/wails/runtime", (route) => {
+    if (route.request().postDataJSON()?.args?.methodID !== 2874917745) return route.continue();
+    const card = (i: number) => ({ title: "Portada " + i, subtitle: "Álbum", artist: "",
+      cover: "", videoId: "", listId: "test-rail-" + i, artistId: "" });
+    return route.fulfill({ json: [
+      { title: "Banda larga", items: Array.from({ length: 12 }, (_, i) => card(i)) },
+      { title: "Banda corta", items: [card(20), card(21)] },
+    ] });
+  });
+  await waitForApp(page);
+  const rail = page.getByRole("list", { name: "Banda larga", exact: true });
+  const position = () => rail.evaluate((el) => el.scrollLeft);
+  const back = page.getByRole("button", { name: "Anterior: Banda larga", exact: true });
+  const next = page.getByRole("button", { name: "Siguiente: Banda larga", exact: true });
+  await expect(back).toBeDisabled();
+  await expect(next).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Siguiente: Banda corta", exact: true })).toHaveCount(0);
+  expect(await rail.evaluate((el) => getComputedStyle(el).scrollbarWidth)).toBe("none");
+  expect(await next.evaluate((el) => getComputedStyle(el).borderRadius)).toBe("50%");
+  await page.screenshot({ path: testInfo.outputPath("carruseles.png") });
+  await next.click();
+  await expect.poll(position).toBeGreaterThan(0);
+  await expect(back).toBeEnabled();
+  await back.click();
+  await expect.poll(position).toBe(0);
+  await rail.focus();
+  await rail.press("End");
+  await expect(next).toBeDisabled();
+  await rail.press("Home");
+  await expect(back).toBeDisabled();
+  await rail.hover();
+  await page.mouse.wheel(420, 0);
+  await expect.poll(position).toBeGreaterThan(0);
+});
+
+test("places the window buttons against the right edge and shows the real restore state", async ({ page }) => {
+  let maximised = false;
+  await page.route("**/wails/runtime", async (route) => {
+    const body = route.request().postDataJSON();
+    if (body?.args?.methodID === 3259567964) {
+      const response = await route.fetch();
+      const data = await response.json();
+      return route.fulfill({ response, json: { ...data, app: { ...data.app, desktop: true } } });
+    }
+    if (body?.object === 6 && body.method === 14) return route.fulfill({ json: maximised });
+    if (body?.args?.methodID === 4112979021) {
+      maximised = !maximised;
+      return route.fulfill({ json: null });
+    }
+    return route.continue();
+  });
+  await waitForApp(page);
+  const header = page.locator(".app-titlebar");
+  const close = page.getByRole("button", { name: "Cerrar", exact: true });
+  const box = (await close.boundingBox())!;
+  const bar = (await header.boundingBox())!;
+  expect(Math.abs(box.x + box.width - bar.x - bar.width)).toBeLessThan(1);
+  expect(Math.abs(box.y - bar.y)).toBeLessThan(1);
+  const maximise = page.getByRole("button", { name: "Maximizar", exact: true });
+  const restore = page.getByRole("button", { name: "Restaurar ventana", exact: true });
+  await maximise.click();
+  await expect(restore.locator("svg.lucide-copy")).toBeVisible();
+  await restore.click();
+  await expect(maximise.locator("svg.lucide-square")).toBeVisible();
+  await header.dblclick({ position: { x: 240, y: 19 } });
+  await expect(restore).toBeVisible();
+  maximised = false;
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+  await expect(maximise).toBeVisible();
+});

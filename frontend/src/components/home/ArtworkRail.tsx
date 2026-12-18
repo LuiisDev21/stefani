@@ -28,14 +28,25 @@ export function ArtworkRail({ title, children, headed = true, layout }: {
       node.removeEventListener("scroll", measure);
     };
   }, [children]);
-  const scroll = (direction: number) => {
+  const overflow = edges.back || edges.forward;
+  const scroll = (direction: number, edge = false) => {
     const node = list.current;
     if (!node) return;
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    node.scrollBy({ left: direction * node.clientWidth * .86, behavior: reduced ? "instant" : "smooth" });
+    const behavior = reduced ? "instant" : "smooth";
+    if (edge) {
+      node.scrollTo({ left: direction > 0 ? node.scrollWidth - node.clientWidth : 0, behavior });
+      return;
+    }
+    const cards = node.children;
+    const pitch = cards.length > 1
+      ? (cards[1] as HTMLElement).offsetLeft - (cards[0] as HTMLElement).offsetLeft
+      : node.clientWidth;
+    const step = pitch > 0 ? Math.max(1, Math.floor(node.clientWidth / pitch)) * pitch : node.clientWidth;
+    node.scrollBy({ left: direction * step, behavior });
   };
-  const controls = edges.back || edges.forward ? (
-    <div className="stage-rail-controls">
+  const controls = overflow ? (
+    <div className="stage-rail-controls" role="group" aria-label={"Desplazar " + title}>
       <button type="button" aria-controls={id} aria-label={"Anterior: " + title} disabled={!edges.back}
         onClick={() => scroll(-1)}><ChevronLeft size={16} /></button>
       <button type="button" aria-controls={id} aria-label={"Siguiente: " + title} disabled={!edges.forward}
@@ -45,7 +56,14 @@ export function ArtworkRail({ title, children, headed = true, layout }: {
   return (
     <div className="min-w-0">
       {headed ? <SectionTitle title={title} action={controls} /> : controls && <div className="mb-2 flex justify-end">{controls}</div>}
-      <ul ref={list} id={id} aria-label={title} data-shelf-layout={layout} className="stage-artwork-rail">
+      <ul ref={list} id={id} aria-label={title} data-shelf-layout={layout} className="stage-artwork-rail"
+        tabIndex={overflow ? 0 : undefined}
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget || !overflow) return;
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+          event.preventDefault();
+          scroll(event.key === "ArrowLeft" || event.key === "Home" ? -1 : 1, event.key === "Home" || event.key === "End");
+        }}>
         {children}
       </ul>
     </div>

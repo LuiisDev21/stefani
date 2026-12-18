@@ -68,15 +68,22 @@
 .stage-filter-row button > span:nth-child(2) > span:nth-child(2) { display:none; }
 .stage-artwork-rail {
   display:flex; gap:clamp(12px,1.6cqw,20px); overflow-x:auto; scroll-snap-type:x mandatory;
-  padding:3px 2px 8px; scroll-padding-inline:2px; scrollbar-width:thin;
+  padding:3px 2px 6px; scroll-padding-inline:2px; scrollbar-width:none;
 }
+.stage-artwork-rail::-webkit-scrollbar { display:none; }
+.stage-artwork-rail:focus-visible { outline:1px solid var(--color-accent-focus); outline-offset:2px; border-radius:8px; }
 .stage-artwork-rail > li { width:clamp(120px,16cqw,184px); flex:none; scroll-snap-align:start; }
 .stage-artwork-rail .home-shelf-art { width:100% !important; height:auto !important; aspect-ratio:1; }
 .stage-artwork-rail .home-shelf-art:not(.rounded-full), .stage-artwork-rail .stage-media-cover { border-radius:14px; }
-.stage-rail-controls { display:flex; align-items:center; gap:5px; }
-.stage-rail-controls button { display:grid; place-items:center; width:31px; height:31px; border-radius:50%; color:var(--color-ink); }
-.stage-rail-controls button:hover:enabled { background:var(--color-surface); }
-.stage-rail-controls button:disabled { opacity:.32; cursor:default; }
+.stage-rail-controls { display:flex; align-items:center; gap:7px; }
+.stage-rail-controls button {
+  display:grid; place-items:center; width:34px; height:34px; border-radius:50%; color:var(--color-ink);
+  background:color-mix(in srgb,var(--color-ink) 9%,transparent);
+  border:1px solid var(--color-line-strong);
+}
+.stage-rail-controls button:hover:enabled { background:color-mix(in srgb,var(--color-ink) 17%,transparent); }
+.stage-rail-controls button:focus-visible { outline:2px solid var(--color-accent-focus); outline-offset:2px; }
+.stage-rail-controls button:disabled { opacity:.40; cursor:default; }
 .stage-song-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,244px),1fr)); gap:4px 14px; }
 .stage-home-library .record-tracks { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,292px),1fr)); column-gap:16px; }
 .stage-home-library .record-tracks > li { margin-block:0; }
@@ -187,4 +194,34 @@
   .stage-history { gap:0; margin-left:0; }
   .stage-history button { width:23px; }
   .stage-workspace .app-titlebar [aria-label="STEFANI, ir al inicio"] { display:none; }
+}
+
+/* Keep a full-height native-style hit target at the actual right edge. */
+.stage-workspace .app-titlebar { --caption-inset: 12px; }
+@media (min-width: 640px) {
+  .stage-workspace .app-titlebar { --caption-inset: 16px; }
+}
+.window-controls {
+  display:flex;
+  align-self:stretch;
+  flex:none;
+  height:100%;
+  margin-inline-end:calc(-1 * var(--caption-inset));
+}
+.window-controls button {
+  display:grid;
+  place-items:center;
+  width:46px;
+  height:100%;
+  color:var(--color-titlebar-ink);
+  transition:background-color 100ms ease;
+}
+.window-controls button:hover:enabled { background:var(--color-titlebar-hover); }
+.window-controls button.window-close:hover:enabled {
+  color:var(--color-titlebar-on-close);
+  background:var(--color-titlebar-close);
+}
+.window-controls button:focus-visible { outline:2px solid var(--color-accent-focus); outline-offset:-3px; }
+@media (max-width: 760px) {
+  .window-controls button { width:34px; }
 }

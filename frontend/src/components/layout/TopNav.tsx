@@ -1,5 +1,7 @@
+import { System } from "@wailsio/runtime";
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, Menu, Search, Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "../../lib/api";
 import { cn } from "../../lib/cn";
 import { formatTime } from "../../lib/format";
 import type { Track } from "../../lib/types";
@@ -22,6 +24,7 @@ const MAX_RESULTS = 12;
  */
 export function TopNav({ onToggleNav }: TopNavProps) {
   const view = useApp((state) => state.view);
+  const desktop = useApp((state) => state.info?.desktop ?? true);
   const go = useApp((state) => state.go);
   const back = useApp((state) => state.back);
   const forward = useApp((state) => state.forward);
@@ -152,9 +155,14 @@ export function TopNav({ onToggleNav }: TopNavProps) {
     <header
       className="app-titlebar grid h-[42px] shrink-0 grid-cols-[1fr_minmax(0,520px)_1fr] items-center gap-3 border-b border-titlebar-line bg-titlebar px-3 text-titlebar-ink sm:px-4"
       style={{ ["--wails-draggable" as string]: "drag" }}
+      onDoubleClick={(event) => {
+        if (desktop && !System.IsMac() && event.target === event.currentTarget) {
+          void api.windowToggleMaximise().catch(() => undefined);
+        }
+      }}
     >
       <div
-        className="flex min-w-0 items-center gap-2"
+        className="flex min-w-0 items-center gap-2 justify-self-start"
         style={{ ["--wails-draggable" as string]: "no-drag" }}
       >
         <button
@@ -276,7 +284,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
         ) : null}
       </div>
 
-      <div className="flex items-center justify-end gap-1" style={{ ["--wails-draggable" as string]: "no-drag" }}>
+      <div className="flex items-center gap-1 self-stretch justify-self-end" style={{ ["--wails-draggable" as string]: "no-drag" }}>
         {appUpdate?.available ? (
           <button
             type="button"
@@ -289,7 +297,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
             <span className="hidden font-medium md:inline">Nueva versión: {appUpdate.latest}</span>
           </button>
         ) : null}
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-0.5 self-stretch">
           <button
             type="button"
             data-testid="titlebar-settings"
