@@ -376,6 +376,7 @@ func run() error {
 		windowOptions.BackgroundType = application.BackgroundTypeTransparent
 	}
 	window := wailsApp.Window.NewWithOptions(windowOptions)
+	installTaskbarControls(wailsApp, window, logger)
 	if geometry.X != 0 || geometry.Y != 0 {
 		window.SetPosition(geometry.X, geometry.Y)
 	}

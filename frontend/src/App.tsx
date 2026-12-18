@@ -3,6 +3,7 @@ import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { TopNav } from "./components/layout/TopNav";
 import { Sidebar } from "./components/layout/Sidebar";
 import { PlayerBar } from "./components/layout/PlayerBar";
+import { TaskbarControlsBridge } from "./player/TaskbarControlsBridge";
 import { MediaSessionBridge } from "./player/MediaSessionBridge";
 import { QueuePanel } from "./components/layout/QueuePanel";
 import { StudyPanel } from "./components/layout/StudyPanel";
@@ -127,6 +128,7 @@ export default function App() {
         </div>
         <PlayerBar />
         <MediaSessionBridge />
+        <TaskbarControlsBridge />
         <Toast />
         <PlaylistPicker track={pickerTrack} playlists={playlists} onClose={closePicker} />
         {immersive ? <ImmersiveView /> : null}
