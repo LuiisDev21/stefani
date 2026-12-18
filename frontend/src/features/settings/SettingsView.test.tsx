@@ -48,7 +48,7 @@ const settings: Settings = {
 
 const info: Info = {
   desktop: true,
-  name: "STEFANI",
+  name: "Oscuro",
   tagline: "",
   version: "0.1.0",
   identifier: "stefani",
@@ -346,13 +346,13 @@ describe("SettingsView", () => {
 
     await user.click(screen.getByRole("button", { name: "Apariencia" }));
     expect(screen.getByRole("heading", { name: "Apariencia" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "STEFANI" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Papel" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Oscuro" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("button", { name: "Del tema" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "De la portada" })).toHaveAttribute("aria-pressed", "false");
 
-    await user.click(screen.getByRole("button", { name: "Papel" }));
-    expect(screen.getByRole("button", { name: "Papel" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "Claro" }));
+    expect(screen.getByRole("button", { name: "Claro" })).toHaveAttribute("aria-pressed", "true");
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("papel");
     expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe(THEME_TOKENS.papel["--color-bg"]);
 

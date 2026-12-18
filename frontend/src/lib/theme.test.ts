@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { contrastRatio } from "./lyricContrast";
 import { installMemoryStorage } from "../test/memoryStorage";
 import {
   ACCENT_STORAGE_KEY,
@@ -55,7 +56,7 @@ const TOKEN_NAMES = [
 ];
 
 describe("theme presets", () => {
-  it("define both presets with every colour token from index.css", () => {
+  it("defines every preset with the same colour tokens", () => {
     for (const tokens of Object.values(THEME_TOKENS)) {
       expect(Object.keys(tokens).sort()).toEqual([...TOKEN_NAMES].sort());
     }
@@ -70,6 +71,22 @@ describe("theme presets", () => {
     expect(THEME_TOKENS.papel["--color-accent"]).toBe("#1d1b17");
   });
 
+
+  it("keeps text and common controls readable in the four new palettes", () => {
+    const parse = (hex: string): [number, number, number] =>
+      [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16)) as [number, number, number];
+    for (const id of ["medianoche", "vino", "bosque", "niebla"] as const) {
+      const t = THEME_TOKENS[id];
+      const contrast = (a: string, b: string) => contrastRatio(parse(t[a]), parse(t[b]));
+      for (const fg of ["ink", "body", "muted", "faint", "ash", "accent"]) {
+        expect(contrast(`--color-${fg}`, "--color-card"), `${id} ${fg} on card`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast("--color-on-accent", "--color-accent"), id).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("--color-on-accent", "--color-accent-focus"), id).toBeGreaterThanOrEqual(4.5);
+      expect(contrast("--color-titlebar-muted", "--color-titlebar"), id).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("themeVars returns a copy and unknown ids fall back to stefani", () => {
     const vars = themeVars("papel");
     vars["--color-bg"] = "#000000";
@@ -78,14 +95,19 @@ describe("theme presets", () => {
     expect(themeVars("stefani")["--color-ink"]).toBe("#f4f4f6");
   });
 
-  it("nextThemeId cycles between stefani and papel", () => {
+  it("nextThemeId cycles through the base and colour presets", () => {
     expect(nextThemeId("stefani")).toBe("papel");
-    expect(nextThemeId("papel")).toBe("stefani");
+    expect(nextThemeId("papel")).toBe("medianoche");
+    expect(nextThemeId("medianoche")).toBe("vino");
+    expect(nextThemeId("vino")).toBe("bosque");
+    expect(nextThemeId("bosque")).toBe("niebla");
+    expect(nextThemeId("niebla")).toBe("stefani");
     expect(nextThemeId("unknown")).toBe("papel");
   });
 
   it("validates theme ids, accent modes and hex colours", () => {
     expect(isThemeId("papel")).toBe(true);
+    expect(isThemeId("bosque")).toBe(true);
     expect(isThemeId("claro")).toBe(false);
     expect(isAccentMode("cover")).toBe(true);
     expect(isAccentMode("portada")).toBe(false);

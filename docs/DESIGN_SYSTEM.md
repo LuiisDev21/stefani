@@ -56,7 +56,7 @@ Principios:
 
 Los tokens viven en `@theme` de `frontend/src/styles/index.css` (tema oscuro por
 defecto) y se duplican completos en `THEME_TOKENS` de
-`frontend/src/lib/theme.ts` para el tema `papel`. `applyTheme` escribe todos los
+`frontend/src/lib/theme.ts` para todos los temas. `applyTheme` escribe todos los
 tokens en `<html>` al cambiar de tema; un componente nunca necesita saber qué
 tema está activo.
 
@@ -307,7 +307,7 @@ pista ni alterar la sincronía. La preferencia se guarda en ese perfil.
 
 **Sí es personalizable (Ajustes):**
 
-- Tema: `STEFANI` (oscuro) o `Papel` (claro cálido).
+- Tema: Oscuro y Claro conservan los identificadores `stefani` y `papel` para no perder preferencias. Medianoche (azul), Vino (burdeos), Bosque (verde salvia) y Niebla (claro frío) son paletas adicionales.
 - Acento: del tema o calculado de la portada actual.
 - Efecto de ventana: sólida, mica, acrílico o transparente (se aplica al
   reiniciar).

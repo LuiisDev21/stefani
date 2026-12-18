@@ -606,3 +606,30 @@ test("selects Cerebras and serves every provider logo locally", async ({ page })
   expect(assets.every((asset) => asset?.exists)).toBe(true);
   expect(assets.map((asset) => asset?.url)).toContain("/provider-icons/cerebras.svg");
 });
+
+test("offers six themes, preserves the original names on disk and restores Bosque", async ({ page }, testInfo) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  const choices = page.getByRole("group", { name: "Tema", exact: true });
+  await expect(choices.getByRole("button")).toHaveCount(6);
+  const html = page.locator("html");
+  for (const [name, id, color] of [
+    ["Oscuro", "stefani", "#07080a"],
+    ["Claro", "papel", "#f5f1e8"],
+    ["Medianoche", "medianoche", "#0b1424"],
+    ["Vino", "vino", "#191117"],
+    ["Niebla", "niebla", "#edf2f7"],
+    ["Bosque", "bosque", "#0d1813"],
+  ]) {
+    const option = choices.getByRole("button", { name, exact: true });
+    await option.click();
+    await expect(option).toHaveAttribute("aria-pressed", "true");
+    await expect(html).toHaveAttribute("data-stefani-theme", id);
+    expect(await html.evaluate((el) => getComputedStyle(el).getPropertyValue("--color-bg").trim())).toBe(color);
+  }
+  await page.screenshot({ path: testInfo.outputPath("temas-bosque.png") });
+  await page.reload();
+  await expect(html).toHaveAttribute("data-stefani-theme", "bosque");
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await expect(choices.getByRole("button", { name: "Bosque", exact: true })).toHaveAttribute("aria-pressed", "true");
+});

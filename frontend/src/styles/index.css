@@ -756,3 +756,20 @@ html[data-window-effect="transparent"] #main-content {
   background-color: currentColor;
   mask: var(--provider-logo) center / contain no-repeat;
 }
+
+.settings-theme-preview {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+}
+.settings-theme-dot { border-radius: 50%; width: 4px; height: 4px; }
+
+/* The cool light palette needs a dark scroll thumb, unlike the dark defaults. */
+html[data-stefani-theme="niebla"] ::-webkit-scrollbar-thumb {
+  background-color: rgb(50 80 121 / .26);
+}
+html[data-stefani-theme="niebla"] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(50 80 121 / .43);
+}

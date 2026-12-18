@@ -9,19 +9,32 @@
 
 import type { WindowEffect } from "./types";
 
-export type ThemeId = "stefani" | "papel";
+export const THEME_IDS = ["stefani", "papel", "medianoche", "vino", "bosque", "niebla"] as const;
+export type ThemeId = (typeof THEME_IDS)[number];
 export type AccentMode = "theme" | "cover";
 
 export const THEME_STORAGE_KEY = "stefani.theme";
 export const ACCENT_STORAGE_KEY = "stefani.accent";
 
-export const THEME_IDS: ThemeId[] = ["stefani", "papel"];
 export const ACCENT_MODES: AccentMode[] = ["theme", "cover"];
 export const WINDOW_EFFECTS: WindowEffect[] = ["solid", "mica", "acrylic", "transparent"];
 
 export const THEME_LABELS: Record<ThemeId, string> = {
-  stefani: "STEFANI",
-  papel: "Papel",
+  stefani: "Oscuro",
+  papel: "Claro",
+  medianoche: "Medianoche",
+  vino: "Vino",
+  bosque: "Bosque",
+  niebla: "Niebla",
+};
+
+export const THEME_DESCRIPTIONS: Record<ThemeId, string> = {
+  stefani: "Negro neutro y texto claro.",
+  papel: "Fondo crema y texto oscuro.",
+  medianoche: "Azul profundo con acentos celestes.",
+  vino: "Burdeos oscuro con acentos rosa.",
+  bosque: "Verde oscuro con acentos salvia.",
+  niebla: "Fondo claro frío con acentos azules.",
 };
 
 export const ACCENT_LABELS: Record<AccentMode, string> = {
@@ -105,10 +118,138 @@ export const THEME_TOKENS: Record<ThemeId, Record<string, string>> = {
     "--color-window-border": "rgba(29, 27, 23, 0.18)",
     "--color-window-frame": "rgba(122, 54, 64, 0.30)",
   },
+  medianoche: {
+    "--color-bg": "#0b1424",
+    "--color-elevated": "#111e32",
+    "--color-surface": "#172640",
+    "--color-card": "#1d2d49",
+    "--color-ink": "#f0f6ff",
+    "--color-body": "#d4e2f3",
+    "--color-muted": "#a9bad1",
+    "--color-faint": "#92a6c2",
+    "--color-ash": "#8499b6",
+    "--color-line": "#34466a",
+    "--color-line-soft": "rgba(167, 198, 240, 0.10)",
+    "--color-line-strong": "rgba(167, 198, 240, 0.27)",
+    "--color-accent": "#8dc7ff",
+    "--color-accent-focus": "#b5dbff",
+    "--color-on-accent": "#0b192c",
+    "--color-danger": "#ff919c",
+    "--color-amber": "#f7c67a",
+    "--color-titlebar": "#0c1628",
+    "--color-titlebar-ink": "#ebf4ff",
+    "--color-titlebar-muted": "#a8bbd5",
+    "--color-titlebar-line": "#314362",
+    "--color-titlebar-field": "rgba(190, 218, 255, 0.08)",
+    "--color-titlebar-hover": "rgba(190, 218, 255, 0.14)",
+    "--color-titlebar-close": "#b63343",
+    "--color-titlebar-on-close": "#ffffff",
+    "--color-window-shell": "rgba(11, 20, 36, 0.43)",
+    "--color-window-panel": "rgba(17, 30, 50, 0.79)",
+    "--color-window-titlebar": "rgba(12, 22, 40, 0.91)",
+    "--color-window-border": "rgba(167, 198, 240, 0.22)",
+    "--color-window-frame": "rgba(117, 167, 222, 0.43)",
+  },
+  vino: {
+    "--color-bg": "#191117",
+    "--color-elevated": "#211720",
+    "--color-surface": "#2a1d27",
+    "--color-card": "#332330",
+    "--color-ink": "#fff2f7",
+    "--color-body": "#eddae4",
+    "--color-muted": "#d0aabb",
+    "--color-faint": "#c39bac",
+    "--color-ash": "#b88ea2",
+    "--color-line": "#563849",
+    "--color-line-soft": "rgba(238, 172, 195, 0.09)",
+    "--color-line-strong": "rgba(238, 172, 195, 0.26)",
+    "--color-accent": "#f5afc5",
+    "--color-accent-focus": "#ffd0df",
+    "--color-on-accent": "#2a1420",
+    "--color-danger": "#ff929b",
+    "--color-amber": "#f2c08a",
+    "--color-titlebar": "#1d131b",
+    "--color-titlebar-ink": "#fff0f7",
+    "--color-titlebar-muted": "#d2a9bb",
+    "--color-titlebar-line": "#573849",
+    "--color-titlebar-field": "rgba(244, 188, 209, 0.08)",
+    "--color-titlebar-hover": "rgba(244, 188, 209, 0.15)",
+    "--color-titlebar-close": "#bb394a",
+    "--color-titlebar-on-close": "#ffffff",
+    "--color-window-shell": "rgba(25, 17, 23, 0.43)",
+    "--color-window-panel": "rgba(33, 23, 32, 0.79)",
+    "--color-window-titlebar": "rgba(29, 19, 27, 0.91)",
+    "--color-window-border": "rgba(238, 172, 195, 0.22)",
+    "--color-window-frame": "rgba(209, 112, 149, 0.42)",
+  },
+  bosque: {
+    "--color-bg": "#0d1813",
+    "--color-elevated": "#132119",
+    "--color-surface": "#192b21",
+    "--color-card": "#21372a",
+    "--color-ink": "#eef8f0",
+    "--color-body": "#d2e8d9",
+    "--color-muted": "#adc9b5",
+    "--color-faint": "#97b9a3",
+    "--color-ash": "#8cac98",
+    "--color-line": "#365747",
+    "--color-line-soft": "rgba(164, 213, 180, 0.09)",
+    "--color-line-strong": "rgba(164, 213, 180, 0.24)",
+    "--color-accent": "#a9dfb8",
+    "--color-accent-focus": "#c8eed1",
+    "--color-on-accent": "#102519",
+    "--color-danger": "#ff9698",
+    "--color-amber": "#ecd18c",
+    "--color-titlebar": "#0f1c15",
+    "--color-titlebar-ink": "#edf8f0",
+    "--color-titlebar-muted": "#aad0b6",
+    "--color-titlebar-line": "#355345",
+    "--color-titlebar-field": "rgba(182, 226, 193, 0.08)",
+    "--color-titlebar-hover": "rgba(182, 226, 193, 0.14)",
+    "--color-titlebar-close": "#b63540",
+    "--color-titlebar-on-close": "#ffffff",
+    "--color-window-shell": "rgba(13, 24, 19, 0.45)",
+    "--color-window-panel": "rgba(19, 33, 25, 0.79)",
+    "--color-window-titlebar": "rgba(15, 28, 21, 0.91)",
+    "--color-window-border": "rgba(164, 213, 180, 0.20)",
+    "--color-window-frame": "rgba(110, 181, 136, 0.44)",
+  },
+  niebla: {
+    "--color-bg": "#edf2f7",
+    "--color-elevated": "#f6f8fc",
+    "--color-surface": "#e3eaf3",
+    "--color-card": "#dbe4ef",
+    "--color-ink": "#182639",
+    "--color-body": "#2c3a50",
+    "--color-muted": "#455875",
+    "--color-faint": "#4f6080",
+    "--color-ash": "#526584",
+    "--color-line": "#b4c2d3",
+    "--color-line-soft": "rgba(31, 54, 86, 0.10)",
+    "--color-line-strong": "rgba(31, 54, 86, 0.28)",
+    "--color-accent": "#2858a0",
+    "--color-accent-focus": "#1c4585",
+    "--color-on-accent": "#ffffff",
+    "--color-danger": "#a22a38",
+    "--color-amber": "#7b4a03",
+    "--color-titlebar": "#e6edf6",
+    "--color-titlebar-ink": "#182639",
+    "--color-titlebar-muted": "#465b77",
+    "--color-titlebar-line": "#b8c7d9",
+    "--color-titlebar-field": "rgba(24, 38, 57, 0.07)",
+    "--color-titlebar-hover": "rgba(24, 38, 57, 0.12)",
+    "--color-titlebar-close": "#b72e3d",
+    "--color-titlebar-on-close": "#ffffff",
+    "--color-window-shell": "rgba(237, 242, 247, 0.56)",
+    "--color-window-panel": "rgba(246, 248, 252, 0.87)",
+    "--color-window-titlebar": "rgba(230, 237, 246, 0.92)",
+    "--color-window-border": "rgba(31, 54, 86, 0.27)",
+    "--color-window-frame": "rgba(51, 99, 165, 0.48)",
+  },
 };
 
 export function isThemeId(value: unknown): value is ThemeId {
-  return typeof value === "string" && (THEME_IDS as string[]).includes(value);
+  return typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
 }
 
 export function isAccentMode(value: unknown): value is AccentMode {
@@ -162,7 +303,9 @@ function inkOn(hex: string): string {
  * the theme's own accent.
  */
 export function applyTheme(root: HTMLElement, id: string, accentHex?: string | null): void {
-  const tokens = themeVars(id);
+  const normalized = normalizeThemeId(id);
+  root.dataset.stefaniTheme = normalized;
+  const tokens = themeVars(normalized);
   for (const [name, value] of Object.entries(tokens)) {
     root.style.setProperty(name, value);
   }
