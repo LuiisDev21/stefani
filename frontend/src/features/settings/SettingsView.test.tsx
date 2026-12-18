@@ -109,6 +109,10 @@ function renderSettings(overrides?: { account?: Account; info?: Info }) {
 }
 
 beforeEach(() => {
+  // Radix focuses and scrolls the highlighted option; jsdom has no layout.
+  for (const name of ["scrollIntoView", "hasPointerCapture", "releasePointerCapture", "setPointerCapture"]) {
+    if (!(name in Element.prototype)) Object.defineProperty(Element.prototype, name, { configurable: true, value: () => false });
+  }
   vi.clearAllMocks();
   vi.mocked(api.trackOffset).mockResolvedValue(0);
   vi.mocked(api.saveTrackOffset).mockResolvedValue(undefined);
@@ -250,8 +254,10 @@ describe("SettingsView", () => {
     await user.click(screen.getByRole("button", { name: "Letras" }));
 
     const target = screen.getByRole("combobox", { name: "Idioma de la traducción" });
-    expect(target).toHaveValue("es");
-    expect(within(target).getAllByRole("option").map((option) => option.textContent)).toEqual([
+    expect(target).toHaveTextContent("Espa\u00f1ol");
+    target.focus();
+    await user.keyboard("{Enter}");
+    expect(within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent)).toEqual([
       "Español",
       "Inglés",
       "Francés",
@@ -261,8 +267,8 @@ describe("SettingsView", () => {
       "Chino",
       "Japonés",
     ]);
-    await user.selectOptions(target, "fr");
-    expect(target).toHaveValue("fr");
+    await user.click(screen.getByRole("option", { name: "Franc\u00e9s" }));
+    expect(target).toHaveTextContent("Franc\u00e9s");
 
     const weight = screen.getByRole("slider", { name: "Grosor de la letra" });
     expect(weight).toHaveValue("500");

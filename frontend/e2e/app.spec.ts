@@ -133,7 +133,8 @@ test.describe("STEFANI desktop shell", () => {
     if ((await eq.getAttribute("aria-checked")) !== "true") await eq.click();
     await expect(eq).toHaveAttribute("aria-checked", "true");
 
-    await page.getByLabel("Preset del ecualizador").selectOption("bass-boost");
+    await page.getByRole("combobox", { name: "Preset del ecualizador" }).click();
+    await page.getByRole("option", { name: "Graves", exact: true }).click();
     await expect(page.getByRole("slider", { name: "Banda 62 hercios" })).toHaveValue("5");
 
     // The store writes behind a debounce; the page must not reload first.
@@ -145,7 +146,7 @@ test.describe("STEFANI desktop shell", () => {
       .getByRole("button", { name: "Audio", exact: true })
       .click();
     await expect(page.getByRole("switch", { name: "Ecualizador" })).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByLabel("Preset del ecualizador")).toHaveValue("bass-boost");
+    await expect(page.getByRole("combobox", { name: "Preset del ecualizador" })).toHaveText("Graves");
   });
 
   test("creates a playlist that survives a reload", async ({ page }) => {
@@ -835,13 +836,24 @@ test("opens playlists from the sidebar and filters without changing the queue or
   await expect(page.locator(".stage-workspace .app-playerbar")).toHaveCount(0);
   await expect(page.locator(".app-playerbar")).toHaveCount(1);
   const sort = page.getByRole("combobox", { name: "Orden de la lista" });
-  await sort.selectOption("newest");
+  await sort.focus();
+  await sort.press("Enter");
+  const options = page.getByRole("listbox");
+  await expect(options).toBeVisible();
+  await expect(page.locator("[data-stefani-select]")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sort).toBeFocused();
+  await sort.click();
+  await options.getByRole("option", { name: "Recientes primero" }).click();
   await expect(list.getByRole("listitem").first()).toContainText("Midnight Signals");
-  await sort.selectOption("oldest");
+  await sort.click();
+  await options.getByRole("option", { name: "Antiguas primero" }).click();
   await expect(list.getByRole("listitem").first()).toContainText("Paper Boats");
-  await sort.selectOption("title");
+  await sort.click();
+  await options.getByRole("option", { name: /T.tulo/ }).click();
   await expect(list.getByRole("listitem").first()).toContainText("Midnight Signals");
-  await sort.selectOption("manual");
+  await sort.click();
+  await options.getByRole("option", { name: "Manual" }).click();
   await expect(list.getByRole("listitem").first()).toContainText("Paper Boats");
 });
 

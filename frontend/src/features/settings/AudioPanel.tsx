@@ -1,3 +1,4 @@
+import { SelectMenu } from "../../components/ui/SelectMenu";
 import { OutputPanel } from "./OutputPanel";
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
@@ -78,22 +79,10 @@ export function AudioPanel() {
                 />
               </div>
               <div className="flex items-center gap-2">
-                <select
-                  aria-label="Preset del ecualizador"
-                  value={settings.eq.preset}
-                  onChange={(event) => setPreset(event.target.value)}
+                <SelectMenu label="Preset del ecualizador" value={settings.eq.preset} onValueChange={setPreset}
                   disabled={!settings.eq.enabled}
-                  className="h-8 rounded-[8px] border border-line bg-transparent px-2 text-[12.5px] text-ink transition-colors hover:border-line-strong disabled:opacity-40"
-                >
-                  {PRESETS.map((preset) => (
-                    <option key={preset.id} value={preset.id} className="bg-elevated text-ink">
-                      {preset.label}
-                    </option>
-                  ))}
-                  <option value="custom" className="bg-elevated text-ink">
-                    Personalizado
-                  </option>
-                </select>
+                  options={[...PRESETS.map((preset) => ({ value: preset.id, label: preset.label })),
+                    { value: "custom", label: "Personalizado" }]} />
                 <button
                   type="button"
                   onClick={resetEq}

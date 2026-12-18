@@ -1,3 +1,4 @@
+import { SelectMenu } from "../../components/ui/SelectMenu";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import {
   LYRIC_SCALE_MAX,
@@ -115,21 +116,10 @@ export function LyricSettingsSection() {
           <label htmlFor="lyric-translation-target" className="block text-[13px] text-ink">
             Idioma de la traducción
           </label>
-          <select
-            id="lyric-translation-target"
-            aria-label="Idioma de la traducción"
-            value={prefs.target}
-            onChange={(event) =>
-              updateLyricPrefs({ target: event.target.value as TranslationTarget })
-            }
-            className="mt-1.5 w-full rounded-[8px] border border-line bg-surface px-2.5 py-1.5 text-[12.5px] text-ink outline-none focus-visible:border-line-strong"
-          >
-            {TRANSLATION_TARGETS.map((target) => (
-              <option key={target} value={target}>
-                {TARGET_LABELS[target]}
-              </option>
-            ))}
-          </select>
+          <SelectMenu id="lyric-translation-target" label="Idioma de la traducción" value={prefs.target}
+            onValueChange={(target) => updateLyricPrefs({ target: target as TranslationTarget })}
+            className="mt-1.5 w-full"
+            options={TRANSLATION_TARGETS.map((target) => ({ value: target, label: TARGET_LABELS[target] }))} />
         </div>
         <div className="mt-3 border-t border-line pt-3">
           <div className="flex items-center justify-between gap-4">

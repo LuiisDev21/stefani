@@ -1,3 +1,4 @@
+import { SelectMenu } from "../../components/ui/SelectMenu";
 import { ThemeGallery } from "./ThemeGallery";
 import { AudioPanel } from "./AudioPanel";
 import { LyricSettingsSection } from "./LyricSettingsSection";
@@ -324,10 +325,10 @@ export function SettingsView() {
                 <LyricSettingsSection />
                 <div className="mt-5 max-w-sm border-t border-line-soft pt-4">
                   <Field label="Inglés para la pronunciación generada">
-                    <select value={form.accent} onChange={(event) => setForm({ ...form, accent: event.target.value })} className={inputClass}>
-                      <option value="en-US">Inglés estadounidense</option>
-                      <option value="en-GB">Inglés británico</option>
-                    </select>
+                    <SelectMenu label="Inglés para la pronunciación generada" value={form.accent}
+                      onValueChange={(accent) => setForm({ ...form, accent })}
+                      options={[{ value: "en-US", label: "Inglés estadounidense" }, { value: "en-GB", label: "Inglés británico" }]}
+                      className="h-9 w-full" />
                   </Field>
                 </div>
               </>
@@ -532,24 +533,14 @@ function ProviderSection({
         </Field>
         <Field label="Modelo">
           {models.length > 0 ? (
-            <select
-              value={form.llm.model}
-              onChange={(event) => onUpdate({ model: event.target.value })}
-              className={inputClass}
-              aria-label="Modelo disponible en el proveedor"
-            >
-              <option value="" disabled>
-                Elegir modelo…
-              </option>
-              {Array.from(new Set([...(form.llm.model ? [form.llm.model] : []), ...models])).map((model) => (
-                <option key={model} value={model}>
-                  {model === form.llm.model ? `${model} (actual)` : model}
-                </option>
-              ))}
-            </select>
+            <SelectMenu value={form.llm.model} onValueChange={(model) => onUpdate({ model })}
+              label="Modelo disponible en el proveedor" placeholder="Elegir modelo…"
+              options={Array.from(new Set([...(form.llm.model ? [form.llm.model] : []), ...models]))
+                .map((model) => ({ value: model, label: model }))}
+              className="h-9 w-full" />
           ) : (
             <input
-              list="llm-model-options"
+
               value={form.llm.model}
               onChange={(event) => onUpdate({ model: event.target.value })}
               placeholder={activePreset?.model ?? "nombre-del-modelo"}
@@ -557,11 +548,11 @@ function ProviderSection({
               spellCheck={false}
             />
           )}
-          <datalist id="llm-model-options">
-            {(activePreset?.models ?? []).map((model) => (
-              <option key={model} value={model} />
-            ))}
-          </datalist>
+          {!models.length && !!activePreset?.models?.length && (
+            <SelectMenu label="Modelos sugeridos" value="" placeholder="Modelos sugeridos"
+              options={Array.from(new Set(activePreset.models)).map((model) => ({ value: model, label: model }))}
+              onValueChange={(model) => onUpdate({ model })} className="mt-1 h-8 max-w-full" />
+          )}
           {models.length > 0 ? (
             <p className="mt-1 text-[11px] text-faint">{models.length} modelos descubiertos. Elige uno y pulsa Guardar cambios.</p>
           ) : modelsNotice ? (

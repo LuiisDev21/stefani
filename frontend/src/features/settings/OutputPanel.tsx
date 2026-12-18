@@ -1,3 +1,4 @@
+import { SelectMenu } from "../../components/ui/SelectMenu";
 import { useCallback, useEffect, useState } from "react";
 import { audioEngine } from "../../audio/engine";
 import { DEFAULT_OUTPUT } from "../../audio/outputStage";
@@ -86,12 +87,10 @@ export function OutputPanel() {
         <Button type="button" size="sm" variant="subtle" onClick={() => void testSound()} disabled={testing}>Probar sonido</Button>
       </div>
       {options.length > 0 && (
-        <select aria-label="Dispositivo de salida" value={sink}
-          onChange={(event) => void selectDevice(event.target.value)}
-          className="max-w-full rounded-md border border-line bg-surface px-2 py-1.5 text-sm text-ink">
-          <option value="">Predeterminada del sistema</option>
-          {options.map(device => <option key={device.deviceId} value={device.deviceId}>{device.label}</option>)}
-        </select>
+        <SelectMenu label="Dispositivo de salida" value={sink || "@default"}
+          onValueChange={(value) => void selectDevice(value === "@default" ? "" : value)}
+          options={[{ value: "@default", label: "Predeterminada del sistema" },
+            ...options.map((device) => ({ value: device.deviceId, label: device.label }))]} />
       )}
       {!blocked && status?.sessionKnown && !sink ? <p className="text-[12px] text-muted">Volumen de Stefani en Windows: {status.sessionVolume} %</p> : null}
       {blocked ? <p role="status" className="text-sm text-danger">Stefani está silenciada o al 0 % en el mezclador de Windows.</p> : null}

@@ -1,3 +1,4 @@
+import { SelectMenu } from "../../components/ui/SelectMenu";
 import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Plus, Search, Trash2, UploadCloud } from "lucide-react";
@@ -106,11 +107,9 @@ export function PlaylistsView() {
                 {query.trim() ? plural(visibleTracks.length, "coincidencia", "coincidencias") : "Canciones"}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                <select aria-label="Orden de la lista" value={order}
-                  className="h-8 max-w-full rounded-full border border-line bg-elevated px-3 text-[12px] text-ink"
-                  onChange={(event) => setOrders({ ...orders, [active.id]: event.target.value as PlaylistOrder })}>
-                  {PLAYLIST_ORDERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </select>
+                <SelectMenu label="Orden de la lista" prefix="Orden:" value={order}
+                  onValueChange={(value) => setOrders({ ...orders, [active.id]: value as PlaylistOrder })}
+                  options={PLAYLIST_ORDERS.map(([value, label]) => ({ value, label }))} className="rounded-full" />
               <label className="stage-playlist-filter">
                 <Search size={15} aria-hidden="true" />
                 <input type="search" aria-label="Buscar en esta lista" placeholder="Buscar en esta lista" value={query}

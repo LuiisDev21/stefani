@@ -1,0 +1,74 @@
+.stefani-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: start;
+  transition: background-color 130ms, border-color 130ms;
+}
+
+.stefani-select-trigger:hover:enabled, .stefani-select-trigger[data-state="open"] {
+  border-color: var(--color-line-strong);
+  background: var(--color-elevated);
+}
+.stefani-select-trigger:focus-visible {
+  outline: 2px solid var(--color-accent-focus);
+  outline-offset: 2px;
+}
+.stefani-select-trigger:disabled { opacity: .48; }
+.stefani-select-trigger > svg { flex: none; color: var(--color-muted); }
+.stefani-select-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stefani-select-prefix { color: var(--color-muted); }
+
+.stefani-select-content {
+  position: relative;
+  z-index: 75;
+  min-width: min(160px, var(--radix-select-content-available-width));
+  width: max-content;
+  max-width: min(330px, var(--radix-select-content-available-width));
+  max-height: min(325px, var(--radix-select-content-available-height));
+  border: 1px solid var(--color-line-strong);
+  border-radius: 11px;
+  background: var(--color-elevated);
+  color: var(--color-ink);
+  box-shadow: 0 12px 38px rgb(0 0 0 / .31);
+  overflow: hidden;
+  animation: stefani-select-in 125ms ease-out both;
+}
+.stefani-select-viewport { padding: 4px; }
+.stefani-select-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: space-between;
+  min-height: 31px;
+  padding: 5px 29px 5px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  outline: none;
+  cursor: default;
+  user-select: none;
+}
+.stefani-select-item[data-highlighted] { background: var(--color-surface); }
+.stefani-select-item[data-state="checked"] { font-weight: 600; }
+.stefani-select-item[data-disabled] { opacity: .45; }
+.stefani-select-check { position: absolute; right: 8px; color: var(--color-accent); }
+.stefani-select-scroll { display: grid; place-items: center; height: 22px; color: var(--color-muted); }
+@keyframes stefani-select-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .stefani-select-content { animation: none; }
+  .stefani-select-trigger { transition: none; }
+}
