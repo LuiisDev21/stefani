@@ -763,3 +763,11 @@ assets del MSIX. Todos los fotogramas y logos quedan al 100 % opacos.
 **Consecuencia**: comprobado que `icon.ico` (16–256 px), `appicon.png` y
 `Square44x44Logo.png` / `Square150x150Logo.png` del MSIX tienen 0 píxeles
 transparentes y ningún píxel azulado.
+
+## ADR-047: volver al contorno redondeado de Stefani
+
+ADR-046 queda reemplazada para el icono de la aplicación. `build/icon.svg` es
+la fuente del icono redondeado, con alfa en las cuatro esquinas. La ventana, la
+bandeja, el ejecutable, los paquetes y los iconos web usan el mismo símbolo.
+El recurso PWA `maskable` conserva su fondo completo para que el sistema pueda
+aplicar su propia máscara. Windows sigue decidiendo el fondo de su barra de tareas.
