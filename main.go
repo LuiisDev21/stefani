@@ -379,6 +379,7 @@ func run() error {
 	window := wailsApp.Window.NewWithOptions(windowOptions)
 	installTaskbarControls(wailsApp, window, logger)
 	configureStartupWindow(wailsApp, window)
+	installBackgroundTray(wailsApp, window, appSvc.ResetRendererHealth)
 
 	logger.Info("starting", "name", brand.Name, "version", brand.Version, "db", db.Path(),
 		"online", streamer.Detail())
