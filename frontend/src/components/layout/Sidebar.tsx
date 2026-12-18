@@ -161,7 +161,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
                       view === "playlists" && activePlaylistId === playlist.id && "bg-card",
                     )}
                   >
-                    <Cover title={playlist.name} src={playlist.artwork} size={30} rounded="rounded-[5px]" bordered={false} />
+                    <Cover title={playlist.name} src={playlist.artwork} mosaic={playlist.coverSources} size={30} rounded="rounded-[5px]" bordered={false} />
                     {!collapsed && <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-medium text-ink">{playlist.name}</span>
                       <span className="block truncate text-[11.5px] text-muted">{plural(playlist.trackCount, "canción", "canciones")}</span>

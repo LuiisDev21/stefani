@@ -58,6 +58,24 @@ beforeEach(() => {
   usePlayer.getState().setRepeat("off");
 });
 
+it("starts playlist shuffle from a randomized playable track without rewriting the supplied order", () => {
+  const first = track("local", "first");
+  const second = track("local", "second");
+  const unavailable = track("local", "unavailable", { unavailable: true });
+  const input = [first, unavailable, second];
+  const random = vi.spyOn(Math, "random").mockReturnValue(0);
+  try {
+    usePlayer.getState().loadQueue(input, 0, false, "shuffle");
+    expect(usePlayer.getState()).toMatchObject({ current: second, index: 0, queue: [second, first] });
+    expect(input).toEqual([first, unavailable, second]);
+    expect(usePlayer.getState().shuffleOrder).toEqual(input.map(({ id }) => id));
+    usePlayer.getState().loadQueue(input, 0, false, "linear");
+    expect(usePlayer.getState()).toMatchObject({ current: first, index: 0, queue: input, shuffleOrder: null });
+  } finally {
+    random.mockRestore();
+  }
+});
+
 describe("playerStore autoplay at the end of the queue", () => {
   it("asks for similar songs, filters duplicates and starts the first added track", async () => {
     const seed = track("ytmusic", "seed");

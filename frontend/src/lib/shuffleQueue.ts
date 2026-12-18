@@ -33,3 +33,13 @@ export function restoreTail(queue: Track[], index: number, original: string[]): 
   tail.sort((a, b) => a.rank - b.rank);
   return [...queue.slice(0, index + 1), ...tail.map(({ track }) => track)];
 }
+
+/** Pick a random first track as well as a random sequence for the rest. */
+export function shuffleAll(queue: Track[], random = Math.random): Track[] {
+  const shuffled = queue.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}

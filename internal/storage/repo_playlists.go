@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -37,14 +38,14 @@ func (d *DB) CreatePlaylist(ctx context.Context, p domain.Playlist) (domain.Play
 	return p, nil
 }
 
-// UpdatePlaylist renames or re-describes a playlist.
-func (d *DB) UpdatePlaylist(ctx context.Context, id, name, description string) error {
+// UpdatePlaylist saves playlist details, optionally replacing or clearing its cover.
+func (d *DB) UpdatePlaylist(ctx context.Context, id, name, description, artwork string, replaceArtwork bool) error {
 	if name == "" {
 		return fmt.Errorf("playlist name is required")
 	}
 	res, err := d.sql.ExecContext(ctx,
-		`UPDATE playlists SET name = ?, description = ?, updated_at = ? WHERE id = ?`,
-		name, description, nowMs(), id)
+		`UPDATE playlists SET name = ?, description = ?, artwork = CASE WHEN ? THEN ? ELSE artwork END, updated_at = ? WHERE id = ?`,
+		name, description, replaceArtwork, artwork, nowMs(), id)
 	if err != nil {
 		return fmt.Errorf("update playlist: %w", err)
 	}
@@ -60,15 +61,18 @@ func (d *DB) DeletePlaylist(ctx context.Context, id string) error {
 	return requireAffected(res, "playlist")
 }
 
+// Take the earliest four distinct covers in the saved manual order.
+const playlistCoverSources = `(SELECT json_group_array(art) FROM (
+	SELECT t.artwork_url AS art FROM playlist_items pi
+	JOIN tracks t ON t.id = pi.track_id
+	WHERE pi.playlist_id = p.id AND t.artwork_url <> '' AND p.artwork = ''
+	GROUP BY t.artwork_url ORDER BY MIN(pi.position) LIMIT 4
+))`
+
 // Playlists lists playlists with their item counts.
 func (d *DB) Playlists(ctx context.Context) ([]domain.Playlist, error) {
 	rows, err := d.sql.QueryContext(ctx, `
-		SELECT p.id, p.name, p.description, COALESCE(NULLIF(p.artwork, ''), (
-		  SELECT t.artwork_url FROM playlist_items pi
-		  JOIN tracks t ON t.id = pi.track_id
-		  WHERE pi.playlist_id = p.id AND t.artwork_url <> ''
-		  ORDER BY pi.position LIMIT 1
-		), ''), p.origin, p.external_id,
+		SELECT p.id, p.name, p.description, p.artwork, `+playlistCoverSources+`, p.origin, p.external_id,
 		       p.created_at, p.updated_at, COUNT(i.id)
 		FROM playlists p LEFT JOIN playlist_items i ON i.playlist_id = p.id
 		GROUP BY p.id ORDER BY p.updated_at DESC`)
@@ -80,9 +84,13 @@ func (d *DB) Playlists(ctx context.Context) ([]domain.Playlist, error) {
 	for rows.Next() {
 		var p domain.Playlist
 		var created, updated int64
-		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Artwork, &p.Origin,
+		var covers string
+		if err := rows.Scan(&p.ID, &p.Name, &p.Description, &p.Artwork, &covers, &p.Origin,
 			&p.ExternalID, &created, &updated, &p.TrackCount); err != nil {
 			return nil, err
+		}
+		if err := json.Unmarshal([]byte(covers), &p.CoverSources); err != nil {
+			return nil, fmt.Errorf("decode playlist covers: %w", err)
 		}
 		p.CreatedAt = msToTime(created)
 		p.UpdatedAt = msToTime(updated)
@@ -95,21 +103,20 @@ func (d *DB) Playlists(ctx context.Context) ([]domain.Playlist, error) {
 func (d *DB) Playlist(ctx context.Context, id string) (domain.Playlist, error) {
 	var p domain.Playlist
 	var created, updated int64
+	var covers string
 	err := d.sql.QueryRowContext(ctx, `
-		SELECT p.id, p.name, p.description, COALESCE(NULLIF(p.artwork, ''), (
-		  SELECT t.artwork_url FROM playlist_items pi
-		  JOIN tracks t ON t.id = pi.track_id
-		  WHERE pi.playlist_id = p.id AND t.artwork_url <> ''
-		  ORDER BY pi.position LIMIT 1
-		), ''), p.origin, p.external_id,
+		SELECT p.id, p.name, p.description, p.artwork, `+playlistCoverSources+`, p.origin, p.external_id,
 		       p.created_at, p.updated_at, (SELECT COUNT(*) FROM playlist_items i WHERE i.playlist_id = p.id)
 		FROM playlists p WHERE p.id = ?`, id).
-		Scan(&p.ID, &p.Name, &p.Description, &p.Artwork, &p.Origin, &p.ExternalID, &created, &updated, &p.TrackCount)
+		Scan(&p.ID, &p.Name, &p.Description, &p.Artwork, &covers, &p.Origin, &p.ExternalID, &created, &updated, &p.TrackCount)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.Playlist{}, ErrNotFound
 	}
 	if err != nil {
 		return domain.Playlist{}, fmt.Errorf("load playlist: %w", err)
+	}
+	if err := json.Unmarshal([]byte(covers), &p.CoverSources); err != nil {
+		return domain.Playlist{}, fmt.Errorf("decode playlist covers: %w", err)
 	}
 	p.CreatedAt = msToTime(created)
 	p.UpdatedAt = msToTime(updated)

@@ -72,14 +72,15 @@ type TrackDTO struct {
 
 // PlaylistDTO is a playlist summary.
 type PlaylistDTO struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Artwork     string `json:"artwork"`
-	Origin      string `json:"origin"`
-	ExternalID  string `json:"externalId"`
-	TrackCount  int    `json:"trackCount"`
-	UpdatedAt   int64  `json:"updatedAt"`
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Description  string   `json:"description"`
+	Artwork      string   `json:"artwork"`
+	Origin       string   `json:"origin"`
+	ExternalID   string   `json:"externalId"`
+	TrackCount   int      `json:"trackCount"`
+	UpdatedAt    int64    `json:"updatedAt"`
+	CoverSources []string `json:"coverSources"`
 }
 
 // WordTimingDTO is one word with its span.
@@ -368,14 +369,15 @@ func toTrackDTO(t domain.Track, inLibrary, favorite, playable bool) TrackDTO {
 
 func toPlaylistDTO(p domain.Playlist) PlaylistDTO {
 	return PlaylistDTO{
-		ID:          p.ID,
-		Name:        p.Name,
-		Description: p.Description,
-		Artwork:     p.Artwork,
-		Origin:      p.Origin,
-		ExternalID:  p.ExternalID,
-		TrackCount:  p.TrackCount,
-		UpdatedAt:   p.UpdatedAt.UnixMilli(),
+		ID:           p.ID,
+		Name:         p.Name,
+		Description:  p.Description,
+		Artwork:      p.Artwork,
+		CoverSources: p.CoverSources,
+		Origin:       p.Origin,
+		ExternalID:   p.ExternalID,
+		TrackCount:   p.TrackCount,
+		UpdatedAt:    p.UpdatedAt.UnixMilli(),
 	}
 }
 

@@ -882,6 +882,78 @@ test("opens playlists from the sidebar and filters without changing the queue or
   await expect(list.getByRole("listitem").first()).toContainText("Paper Boats");
 });
 
+test("plays a playlist on shuffle and saves, clears and deletes it from its menu", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  const name = "Portadas " + Date.now();
+  for (const [i, track] of ["Paper Boats", "Midnight Signals"].entries()) {
+    const row = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Reproducir " + track }) });
+    await row.getByRole("button", { name: "Agregar a una lista" }).click();
+    const dialog = page.getByRole("dialog", { name: "Agregar a una lista" });
+    if (i === 0) {
+      await dialog.getByLabel("Nueva lista").fill(name);
+      await dialog.getByRole("button", { name: "Crear y agregar" }).click();
+    } else {
+      await dialog.getByRole("button", { name: new RegExp(name) }).click();
+    }
+    await expect(dialog).toBeHidden();
+  }
+  const link = page.getByRole("button", { name: "Abrir lista " + name });
+  await link.click();
+  const header = page.locator("header.collection-header");
+  await header.getByRole("button", { name: "Aleatorio" }).click();
+  await expect(page.getByRole("button", { name: /Desactivar reproducci.n aleatoria/ })).toBeVisible();
+  await page.getByRole("button", { name: /Cola de reproducci.n/ }).click();
+  const queue = page.getByRole("complementary", { name: "Cola", exact: true });
+  await expect(queue.getByText("Paper Boats", { exact: true })).toBeVisible();
+  await expect(queue.getByText("Midnight Signals", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /Cola de reproducci.n/ }).click();
+  await header.getByRole("button", { name: "Reproducir", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Activar reproducci.n aleatoria/ })).toBeVisible();
+
+  const menu = header.getByRole("button", { name: "Opciones de la lista" });
+  const edit = async () => {
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Editar lista" }).click();
+    const dialog = page.getByRole("dialog", { name: "Editar lista" });
+    await expect(dialog).toBeVisible();
+    return dialog;
+  };
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 24;
+    canvas.height = 16;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#617839";
+    context.fillRect(0, 0, 24, 16);
+    return canvas.toDataURL().split(",")[1];
+  });
+  const dialog = await edit();
+  await dialog.getByLabel("Elegir imagen de portada").setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await expect(dialog.locator('img[src^="data:image/jpeg"]')).toBeVisible();
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(dialog).toBeHidden();
+  await waitForApp(page);
+  await link.click();
+  const cover = header.locator('img[src^="data:image/jpeg"]');
+  await expect(cover).toBeVisible();
+  await expect.poll(() => cover.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(384);
+  await expect(link.locator('img[src^="data:image/jpeg"]')).toHaveCount(1);
+  await edit();
+  await dialog.getByRole("button", { name: /Usar portada autom.tica/ }).click();
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(cover).toHaveCount(0);
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Eliminar lista" }).click();
+  const deletion = page.getByRole("dialog", { name: "Eliminar lista" });
+  await deletion.getByRole("button", { name: "Cancelar" }).click();
+  await expect(link).toBeVisible();
+  await menu.click();
+  await page.getByRole("menuitem", { name: "Eliminar lista" }).click();
+  await deletion.getByRole("button", { name: "Eliminar definitivamente" }).click();
+  await expect(link).toHaveCount(0);
+});
+
 test("shares the listening room surface and heading rhythm across its side panels", async ({ page }, testInfo) => {
   await waitForApp(page);
   await page.getByRole("button", { name: "Reproducir Paper Boats" }).click();

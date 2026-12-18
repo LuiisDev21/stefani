@@ -16,11 +16,12 @@ interface Props {
   mosaic?: string[];
   variant?: "lady-gaga";
   extra?: ReactNode;
+  corner?: ReactNode;
   onPlay?: () => void;
 }
 
 /** A sleeve-led header; the compact transport is pinned only once the sleeve scrolls out. */
-export function CollectionHeader({ title, kind, art, detail, description, portrait, mosaic, variant, extra, onPlay }: Props) {
+export function CollectionHeader({ title, kind, art, detail, description, portrait, mosaic, variant, extra, corner, onPlay }: Props) {
   const [palette, setPalette] = useState<{ art: string; color: string | null }>();
   const [pinned, setPinned] = useState(false);
   const marker = useRef<HTMLSpanElement>(null);
@@ -55,7 +56,7 @@ export function CollectionHeader({ title, kind, art, detail, description, portra
     <>
       <div className="collection-pin" data-pinned={pinned}>
         <div className="collection-mini" inert={!pinned}>
-          <Cover title={title} src={art} size={30} bordered={false} />
+          <Cover title={title} src={art} mosaic={mosaic} size={30} bordered={false} />
           <span className="min-w-0 flex-1 truncate font-semibold">{title}</span>
           {play(true)}
         </div>
@@ -82,14 +83,12 @@ export function CollectionHeader({ title, kind, art, detail, description, portra
           <div className="stage-content stage-collection-controls">{play()}{extra}</div>
         </>
       ) : (
-        <header className="collection-header" style={{ "--sleeve-pigment": accent ?? "var(--color-muted)" } as CSSProperties}>
+        <header className="collection-header relative" data-corner={corner ? true : undefined}
+          style={{ "--sleeve-pigment": accent ?? "var(--color-muted)" } as CSSProperties}>
+          {corner && <div className="absolute right-3 top-3">{corner}</div>}
           <div className="collection-layout">
-            {mosaic?.length === 4 ? (
-              <div className="collection-cover stage-collage rounded-[12px]" aria-hidden="true">
-                {mosaic.map((src) => <img key={src} src={src} alt="" loading="lazy" />)}
-              </div>
-            ) : <Cover title={title} src={hiResArtwork(art ?? "")} size={192} bordered={false}
-              rounded="rounded-[12px]" className="collection-cover" />}
+            <Cover title={title} src={hiResArtwork(art ?? "")} mosaic={mosaic} size={192} bordered={false}
+              rounded="rounded-[12px]" className="collection-cover" />
             <div className="min-w-0">
               <p className="text-[13px] font-medium text-body">{kind}</p>
               <h1 className="collection-title">{title}</h1>

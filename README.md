@@ -42,7 +42,8 @@ macOS (Apple silicon) artifacts.
   lyrics panel. Unofficial integration, enabled by default.
 - **Library, favorites and playlists.** Local lists plus import of YouTube Music
   playlists from a connected Google account. Each playlist remembers its display
-  order without changing its manual order.
+  order without changing its manual order. Start a shuffled queue in one click,
+  and choose a custom cover or let the playlist combine up to four track covers.
 - **Immersive mode.** Full-screen lyrics with the current line highlighted.
   Word karaoke uses a soft sweep, glow, line scale and a blur ladder.
 - **AI settings.** Any OpenAI-compatible Chat Completions endpoint. The key lives

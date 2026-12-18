@@ -134,15 +134,16 @@ type Annotation struct {
 
 // Playlist is a local (or imported copy of an external) collection.
 type Playlist struct {
-	ID          string
-	Name        string
-	Description string
-	Artwork     string
-	Origin      string // local | ytmusic | file
-	ExternalID  string
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	TrackCount  int
+	ID           string
+	Name         string
+	Description  string
+	Artwork      string
+	CoverSources []string
+	Origin       string // local | ytmusic | file
+	ExternalID   string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	TrackCount   int
 }
 
 // PlaylistItem is one ordered entry of a playlist.

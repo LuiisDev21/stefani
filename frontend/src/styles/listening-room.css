@@ -116,6 +116,9 @@
 .stage-artist-banner[data-portrait] .collection-nav button { color:#efedf3; }
 .stage-collection-controls { margin-top:14px; display:flex; flex-wrap:wrap; gap:8px; }
 .stage-collage { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; overflow:hidden; }
+.stage-collage[data-count="2"] { grid-template-rows: 1fr; }
+.stage-collage[data-count="3"] > :first-child { grid-row: span 2; }
+.stage-collage-tile { min-height: 0; overflow: hidden; background: var(--color-surface); }
 .stage-collage img { width:100%; height:100%; min-height:0; object-fit:cover; }
 .stage-row-album { display:none; }
 .stage-playlist-filter { display:flex; min-width:min(100%,230px); align-items:center; gap:7px; padding:5px 10px; color:var(--color-muted); border:1px solid var(--color-line); border-radius:9px; }

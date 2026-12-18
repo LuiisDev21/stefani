@@ -584,14 +584,26 @@ func (a *App) CreatePlaylist(name string) (PlaylistDTO, error) {
 	return toPlaylistDTO(p), nil
 }
 
-// UpdatePlaylist renames or re-describes a playlist.
-func (a *App) UpdatePlaylist(id, name, description string) error {
+// UpdatePlaylist saves details and optionally replaces or clears the cover.
+func (a *App) UpdatePlaylist(id, name, description, artwork string, replaceArtwork bool) (PlaylistDTO, error) {
 	ctx, cancel := a.opCtx()
 	defer cancel()
 	if strings.TrimSpace(name) == "" {
-		return fmt.Errorf("la lista necesita un nombre")
+		return PlaylistDTO{}, fmt.Errorf("la lista necesita un nombre")
 	}
-	return a.db.UpdatePlaylist(ctx, id, strings.TrimSpace(name), strings.TrimSpace(description))
+	if replaceArtwork {
+		if err := validatePlaylistArtwork(artwork); err != nil {
+			return PlaylistDTO{}, err
+		}
+	}
+	if err := a.db.UpdatePlaylist(ctx, id, strings.TrimSpace(name), strings.TrimSpace(description), artwork, replaceArtwork); err != nil {
+		return PlaylistDTO{}, err
+	}
+	p, err := a.db.Playlist(ctx, id)
+	if err != nil {
+		return PlaylistDTO{}, err
+	}
+	return toPlaylistDTO(p), nil
 }
 
 // DeletePlaylist removes a playlist.

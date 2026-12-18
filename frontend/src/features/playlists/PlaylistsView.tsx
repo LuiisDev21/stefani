@@ -1,8 +1,10 @@
 import { SelectMenu } from "../../components/ui/SelectMenu";
 import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
-import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Plus, Search, Trash2, UploadCloud } from "lucide-react";
-import { useState } from "react";
+import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Plus, Search, Shuffle, Trash2, UploadCloud } from "lucide-react";
+import { useRef, useState } from "react";
+import { PlaylistActions } from "./PlaylistActions";
+import { preparePlaylistArtwork } from "./playlistArtwork";
 import { isPlaylistOrder, PLAYLIST_ORDERS, readPlaylistOrder, sortPlaylist, writePlaylistOrder, type PlaylistOrder } from "./playlistOrder";
 import { api } from "../../lib/api";
 import { formatRelativeDate, formatTime, plural } from "../../lib/format";
@@ -52,6 +54,10 @@ export function PlaylistsView() {
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editArtwork, setEditArtwork] = useState<string | null>(null);
+  const [editingImage, setEditingImage] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const artworkRequest = useRef(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [orders, setOrders] = useState<Record<string, PlaylistOrder>>({});
   const [filter, setFilter] = useState({ id: "", text: "" });
@@ -59,19 +65,42 @@ export function PlaylistsView() {
   const openRename = (playlist: Playlist) => {
     setEditName(playlist.name);
     setEditDescription(playlist.description);
+    setEditArtwork(null);
+    setEditingImage(false);
     setEditing(true);
   };
 
-  const saveRename = async () => {
-    if (!active) return;
+  const closeEdit = () => {
+    artworkRequest.current++;
+    setEditing(false);
+  };
+
+  const pickArtwork = async (file: File) => {
+    const request = ++artworkRequest.current;
+    setEditingImage(true);
     try {
-      await api.updatePlaylist(active.id, editName, editDescription);
+      const image = await preparePlaylistArtwork(file);
+      if (request === artworkRequest.current) setEditArtwork(image);
+    } catch (error) {
+      if (request === artworkRequest.current) notify("error", error instanceof Error ? error.message : String(error));
+    } finally {
+      if (request === artworkRequest.current) setEditingImage(false);
+    }
+  };
+
+  const saveRename = async () => {
+    if (!active || saving || editingImage) return;
+    setSaving(true);
+    try {
+      const updated = await api.updatePlaylist(active.id, editName, editDescription, editArtwork);
       await rename();
-      await openPlaylist({ ...active, name: editName, description: editDescription });
-      setEditing(false);
+      if (useApp.getState().activePlaylist?.id === updated.id) await openPlaylist(updated);
+      closeEdit();
       notify("ok", "Lista actualizada");
     } catch (error) {
       notify("error", error instanceof Error ? error.message : String(error));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -84,7 +113,8 @@ export function PlaylistsView() {
     const queue = sorted.map(row => row.track);
     const visibleTracks = sorted.map((row, queueIndex) => ({ ...row, queueIndex })).filter(({ track }) =>
       !terms.length || terms.every((term) => fold([track.title, track.artist, track.album].join(" ")).includes(term)));
-    const coverSources = [...new Set(tracks.filter((track) => track.artworkUrl).map((track) => track.artworkUrl))].slice(0, 4);
+    const coverSources = listLoading ? active.coverSources : [...new Set(tracks.map((track) => track.artworkUrl).filter(Boolean))].slice(0, 4);
+    const canShuffle = queue.some((track) => track.playable && !track.unavailable);
     const totalMs = tracks.reduce((sum, track) => sum + track.durationMs, 0);
     return (
       <div className="min-h-0">
@@ -92,12 +122,18 @@ export function PlaylistsView() {
           key={active.id}
           title={active.name}
           kind={active.origin === "ytmusic" ? "Lista de YouTube Music" : "Lista local"}
-          art={active.artwork || coverSources[0]}
+          art={active.artwork || coverSources?.[0]}
           mosaic={!active.artwork ? coverSources : undefined}
           detail={listLoading ? undefined : `${plural(tracks.length, "canción", "canciones")} · ${formatTime(totalMs)}`}
           description={active.description}
-          extra={<Button size="sm" variant="subtle" onClick={() => openRename(active)}>Editar</Button>}
-          onPlay={queue.length ? () => void openTrack(queue[0], queue, 0) : undefined}
+          extra={<Button variant="subtle" onClick={() => void openTrack(queue[0], queue, 0, "shuffle")} disabled={listLoading || !canShuffle}>
+            <Shuffle size={15} aria-hidden="true" /> Aleatorio
+          </Button>}
+          corner={<PlaylistActions onEdit={() => openRename(active)} onDelete={() => setConfirmDelete(true)} />}
+          onPlay={canShuffle && !listLoading ? () => {
+            const first = queue.findIndex((track) => track.playable && !track.unavailable);
+            void openTrack(queue[first], queue, first, "linear");
+          } : undefined}
         />
 
         <div className="stage-content pt-5 pb-10">
@@ -158,23 +194,41 @@ export function PlaylistsView() {
 
         <Modal
           open={editing}
-          onOpenChange={setEditing}
+          onOpenChange={(open) => { if (!open && !saving) closeEdit(); }}
           title="Editar lista"
           footer={
             <>
-              <Button variant="danger" size="sm" icon={<Trash2 className="h-3.5 w-3.5" />} onClick={() => setConfirmDelete(true)}>
-                Eliminar
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+              <Button variant="ghost" size="sm" onClick={closeEdit} disabled={saving}>
                 Cancelar
               </Button>
-              <Button variant="primary" size="sm" onClick={() => void saveRename()} disabled={!editName.trim()}>
-                Guardar
+              <Button variant="primary" size="sm" onClick={() => void saveRename()} disabled={!editName.trim() || saving || editingImage}>
+                {saving ? "Guardando..." : "Guardar"}
               </Button>
             </>
           }
         >
           <div className="space-y-3">
+            <div className="flex items-center gap-3 border-b border-line pb-3">
+              <Cover title={editName} src={editArtwork ?? active.artwork}
+                mosaic={!(editArtwork ?? active.artwork) ? coverSources : undefined} size={66} bordered={false} />
+              <div className="min-w-0 space-y-1">
+                <p className="text-[13px] font-medium text-ink">Portada</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="cursor-pointer rounded-md border border-line px-2.5 py-1.5 text-xs text-ink hover:bg-surface focus-within:ring-2 focus-within:ring-accent">
+                    {editingImage ? "Preparando..." : "Elegir imagen"}
+                    <input type="file" className="sr-only" aria-label="Elegir imagen de portada" accept="image/jpeg,image/png,image/webp"
+                      disabled={saving || editingImage} onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) void pickArtwork(file);
+                      }} />
+                  </label>
+                  {(editArtwork ?? active.artwork) && <Button size="sm" variant="ghost" disabled={saving || editingImage}
+                    onClick={() => setEditArtwork("")}>Usar portada automática</Button>}
+                </div>
+                <p className="text-[11px] text-muted">JPG, PNG o WebP. Sin imagen propia, se usan las carátulas de las canciones.</p>
+              </div>
+            </div>
             <label className="block">
               <span className="mb-1 block text-[11px] text-faint">Nombre</span>
               <input
@@ -303,7 +357,7 @@ export function PlaylistsView() {
                   onClick={() => void openPlaylist(playlist)}
                   className="flex w-full items-center gap-3 rounded-[9px] px-2 py-2 text-left transition-colors hover:bg-surface/50"
                 >
-                  <Cover title={playlist.name} src={playlist.artwork} size={52} bordered={false} />
+                  <Cover title={playlist.name} src={playlist.artwork} mosaic={playlist.coverSources} size={52} bordered={false} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] text-ink">{playlist.name}</span>
                     <span className="block truncate text-[11.5px] text-faint tnum">

@@ -88,8 +88,8 @@ export const api = {
   playlist: (id: string) => as<Playlist>(App.Playlist(id)),
   playlistTracks: (id: string) => as<Track[]>(App.PlaylistTracks(id)),
   createPlaylist: (name: string) => as<Playlist>(App.CreatePlaylist(name)),
-  updatePlaylist: (id: string, name: string, description: string) =>
-    as<void>(App.UpdatePlaylist(id, name, description)),
+  updatePlaylist: (id: string, name: string, description: string, artwork: string | null) =>
+    as<Playlist>(App.UpdatePlaylist(id, name, description, artwork ?? "", artwork !== null)),
   deletePlaylist: (id: string) => as<void>(App.DeletePlaylist(id)),
   addToPlaylist: (playlistId: string, trackId: string) =>
     as<void>(App.AddToPlaylist(playlistId, trackId)),

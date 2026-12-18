@@ -1,4 +1,4 @@
-import { restoreTail, shuffleTail } from "../lib/shuffleQueue";
+import { restoreTail, shuffleAll, shuffleTail } from "../lib/shuffleQueue";
 import { audioEngine } from "../audio/engine";
 import { create } from "zustand";
 import { api } from "../lib/api";
@@ -40,7 +40,7 @@ interface PlayerState {
   shuffleOrder: string[] | null;
   error: string | null;
 
-  loadQueue: (tracks: Track[], startIndex?: number, autoplay?: boolean) => void;
+  loadQueue: (tracks: Track[], startIndex?: number, autoplay?: boolean, order?: "shuffle" | "linear") => void;
   playTrack: (track: Track, queue?: Track[]) => void;
   enqueue: (track: Track) => boolean;
   moveUpcoming: (from: number, to: number) => boolean;
@@ -475,16 +475,23 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   shuffleOrder: null,
   error: null,
 
-  loadQueue: (tracks, startIndex = 0, autoplay = false) => {
+  loadQueue: (tracks, startIndex = 0, autoplay = false, order) => {
     if (tracks.length === 0) return;
     autoplayExhaustedSeed = null;
+    if (order === "shuffle") {
+      const queue = shuffleAll(tracks.filter((track) => track.playable && !track.unavailable));
+      if (!queue.length) return;
+      set({ queue, shuffleOrder: tracks.map((track) => track.id), index: 0, current: queue[0], error: null });
+      loadAndPlay(queue[0], autoplay);
+      return;
+    }
     const index = Math.min(Math.max(0, startIndex), tracks.length - 1);
     const track = tracks[index];
     const state = get();
-    const newShuffleOrder = state.shuffleOrder && tracks !== state.queue ? tracks.map((item) => item.id) : null;
+    const newShuffleOrder = order !== "linear" && state.shuffleOrder && tracks !== state.queue ? tracks.map((item) => item.id) : null;
     set({
       queue: newShuffleOrder ? shuffleTail(tracks, index) : tracks,
-      shuffleOrder: newShuffleOrder ?? state.shuffleOrder,
+      shuffleOrder: order === "linear" ? null : newShuffleOrder ?? state.shuffleOrder,
       index, current: track, error: null,
     });
     loadAndPlay(track, autoplay);

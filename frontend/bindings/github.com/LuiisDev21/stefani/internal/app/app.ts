@@ -507,10 +507,10 @@ export function TranslateLyrics(trackID: string, target: string, providers: stri
 }
 
 /**
- * UpdatePlaylist renames or re-describes a playlist.
+ * UpdatePlaylist saves details and optionally replaces or clears the cover.
  */
-export function UpdatePlaylist(id: string, name: string, description: string): $CancellablePromise<void> {
-    return $Call.ByID(2230436177, id, name, description);
+export function UpdatePlaylist(id: string, name: string, description: string, artwork: string, replaceArtwork: boolean): $CancellablePromise<$models.PlaylistDTO> {
+    return $Call.ByID(2230436177, id, name, description, artwork, replaceArtwork);
 }
 
 /**

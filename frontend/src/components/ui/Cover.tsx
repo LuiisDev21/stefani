@@ -5,6 +5,7 @@ interface CoverProps {
   title: string;
   artist?: string;
   src?: string;
+  mosaic?: string[];
   size?: number;
   className?: string;
   rounded?: string;
@@ -24,6 +25,7 @@ export function Cover({
   title,
   artist,
   src,
+  mosaic,
   size = 40,
   className,
   rounded = "rounded-[8px]",
@@ -33,8 +35,10 @@ export function Cover({
   // Some YouTube thumbnails 404; fall back to the typographic sleeve instead
   // of leaving a broken image icon.
   const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [src]);
-  const image = Boolean(src) && !broken;
+  const tiles = mosaic?.slice(0, 4) ?? [];
+  const source = src || tiles[0];
+  useEffect(() => setBroken(false), [source]);
+  const image = Boolean(source) && !broken;
 
   return (
     <div
@@ -47,9 +51,17 @@ export function Cover({
       )}
       style={{ width: size, height: size }}
     >
-      {image ? (
+      {tiles.length > 1 ? (
+        <div className="stage-collage h-full w-full" data-count={tiles.length}>
+          {tiles.map((tile) => (
+            <div key={tile} className="stage-collage-tile">
+              <img src={tile} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
+            </div>
+          ))}
+        </div>
+      ) : image ? (
         <img
-          src={src}
+          src={source}
           alt=""
           loading="lazy"
           onError={() => setBroken(true)}

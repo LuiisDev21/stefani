@@ -507,6 +507,7 @@
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
+.collection-header[data-corner] .collection-title { padding-inline-end: 26px; }
 .collection-detail, .collection-description { font-size: 13px; color: var(--color-body); }
 .collection-description { max-width: 56ch; margin-top: 8px; }
 .collection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }

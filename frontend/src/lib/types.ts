@@ -89,6 +89,7 @@ export interface Playlist {
   name: string;
   description: string;
   artwork: string;
+  coverSources?: string[];
   origin: string;
   externalId: string;
   trackCount: number;

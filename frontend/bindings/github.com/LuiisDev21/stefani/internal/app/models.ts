@@ -336,6 +336,7 @@ export interface PlaylistDTO {
     "externalId": string;
     "trackCount": number;
     "updatedAt": number;
+    "coverSources": string[] | null;
 }
 
 /**

@@ -103,7 +103,7 @@ interface AppState {
   back: () => void;
   forward: () => void;
   navigate: (target: Destination, index?: number) => Promise<void>;
-  openTrack: (track: Track, queue?: Track[], queueIndex?: number) => Promise<void>;
+  openTrack: (track: Track, queue?: Track[], queueIndex?: number, order?: "shuffle" | "linear") => Promise<void>;
   loadLyrics: (trackId: string, refresh?: boolean) => Promise<void>;
   annotate: () => Promise<void>;
   toggleLibrary: (track: Track) => Promise<void>;
@@ -302,9 +302,11 @@ export const useApp = create<AppState>((set, get) => ({
     }
   },
 
-  openTrack: async (track, queue, queueIndex) => {
-    if (queue && queueIndex !== undefined && queue[queueIndex] === track) {
-      usePlayer.getState().loadQueue(queue, queueIndex, true);
+  openTrack: async (track, queue, queueIndex, order) => {
+    if (order === "shuffle" && queue?.some((item) => item.playable && !item.unavailable)) {
+      usePlayer.getState().loadQueue(queue, 0, true, order);
+    } else if (queue && queueIndex !== undefined && queue[queueIndex] === track) {
+      usePlayer.getState().loadQueue(queue, queueIndex, true, order);
     } else {
       usePlayer.getState().playTrack(track, queue);
     }
@@ -317,7 +319,7 @@ export const useApp = create<AppState>((set, get) => ({
       .filter(Boolean);
     if (upcoming.length > 0) void api.warmTracks(upcoming);
     set({ lyrics: null, lyricsLoading: true });
-    await get().loadLyrics(track.id);
+    if (player.current) await get().loadLyrics(player.current.id);
   },
 
   loadLyrics: async (trackId, refresh = false) => {
