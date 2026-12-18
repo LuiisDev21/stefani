@@ -751,6 +751,40 @@ test("offers six themes, preserves the original names on disk and restores Bosqu
   await expect(choices.getByRole("button", { name: "Bosque", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("offers ARTPOP separately and loads its local typefaces in the immersive player", async ({ page }, testInfo) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  const section = page.getByRole("region", { name: /Selecci.n del desarrollador/ });
+  const artpop = section.getByRole("button", { name: "ARTPOP", exact: true });
+  await expect(artpop.locator("[data-theme-preview]")).toHaveAttribute("data-theme-preview", "artpop");
+  await expect(page.getByRole("group", { name: "Tema", exact: true }).getByRole("button", { name: "ARTPOP" })).toHaveCount(0);
+  await artpop.click();
+  await expect(artpop).toHaveAttribute("aria-pressed", "true");
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-stefani-theme", "artpop");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(13, 12, 19)");
+  await expect(page.locator(".app-playerbar .transport-play")).toHaveCSS("background-color", "rgb(22, 75, 255)");
+  await page.screenshot({ path: testInfo.outputPath("artpop-settings.png") });
+  await waitForApp(page);
+  await expect(html).toHaveAttribute("data-stefani-theme", "artpop");
+  await expect(page.locator("body")).toHaveCSS("font-family", /Space Grotesk/);
+  await expect(page.getByRole("heading", { name: "Inicio" })).toHaveCSS("font-family", /Syne/);
+  await page.getByRole("button", { name: "Reproducir Paper Boats" }).click();
+  await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
+  const immersive = page.getByRole("dialog", { name: "Modo inmersivo" });
+  await expect(immersive.locator("[data-line-scale]").first()).toHaveCSS("font-family", /Bodoni Moda/);
+  const families = await page.evaluate(async () => Promise.all([
+    ['500 18px "Space Grotesk"', "Porcelana"], ['800 28px "Syne"', "Inicio"], ['650 32px "Bodoni Moda"', "Música"],
+  ].map(async ([font, sample]) => (await document.fonts.load(font, sample)).length)));
+  expect(families).toEqual([1, 1, 1]);
+  await page.screenshot({ path: testInfo.outputPath("artpop-immersive.png") });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await page.getByRole("button", { name: "Bosque", exact: true }).click();
+  await expect(html).toHaveAttribute("data-stefani-theme", "bosque");
+  await expect(page.locator("body")).toHaveCSS("font-family", /^Inter/);
+});
+
 test("styles only Lady Gaga's artist profile and leaves its playback controls usable", async ({ page }, testInfo) => {
   const gagaId = "UCGKXb1syicud01CJOOFRykg";
   const cover = "data:image/svg+xml," + encodeURIComponent(

@@ -101,7 +101,8 @@ describe("theme presets", () => {
     expect(nextThemeId("medianoche")).toBe("vino");
     expect(nextThemeId("vino")).toBe("bosque");
     expect(nextThemeId("bosque")).toBe("niebla");
-    expect(nextThemeId("niebla")).toBe("stefani");
+    expect(nextThemeId("niebla")).toBe("artpop");
+    expect(nextThemeId("artpop")).toBe("stefani");
     expect(nextThemeId("unknown")).toBe("papel");
   });
 

@@ -250,7 +250,7 @@ export function ImmersiveView() {
             onClick={toggle}
             disabled={!current || trackLoading}
             aria-label={trackLoading ? "Cargando" : playing ? "Pausar" : "Reproducir"}
-            className="mx-1 flex h-12 w-12 items-center justify-center rounded-full bg-white text-black transition-transform active:scale-[0.96] disabled:opacity-40"
+            className="transport-play mx-1 flex h-12 w-12 items-center justify-center rounded-full bg-white text-black transition-transform active:scale-[0.96] disabled:opacity-40"
           >
             {trackLoading ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />

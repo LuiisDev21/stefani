@@ -1,0 +1,67 @@
+@font-face {
+  font-family: "Space Grotesk";
+  src: url("/artpop/spacegrotesk.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Syne";
+  src: url("/artpop/syne.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/artpop/bodonimoda.woff2") format("woff2");
+  font-weight: 600 800;
+  font-display: swap;
+}
+
+/* Keep the neon at the controls and edges, not behind body text. */
+[data-stefani-theme="artpop"] {
+  --font-sans: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-display: "Syne", "Inter", system-ui, sans-serif;
+  --artpop-blue: #164bff;
+  --artpop-cyan: #65d9ff;
+  --transport-pigment: color-mix(in srgb, var(--artpop-blue) 55%, var(--artpop-cyan));
+}
+[data-stefani-theme="artpop"] :is(h1, .collection-title, .stage-heading h1) { font-weight: 800; }
+[data-stefani-theme="artpop"] .collection-title {
+  font-size: clamp(20px, 5.8cqw, 48px);
+  letter-spacing: -0.045em;
+  line-height: 1.07;
+}
+[data-stefani-theme="artpop"] .collection-layout { align-items: center; }
+@media (max-width: 560px) {
+  [data-stefani-theme="artpop"] .collection-layout { align-items: start; }
+}
+[data-stefani-theme="artpop"] :is(h2, h3):not(.collection-title) { font-family: var(--font-sans); }
+[data-stefani-theme="artpop"] .stage-workspace {
+  background: radial-gradient(ellipse at 42% -20%, #30203c 0%, transparent 70%),
+              radial-gradient(ellipse at 100% 0%, #1c1d40 0%, transparent 64%);
+}
+[data-stefani-theme="artpop"] .stage-workspace .app-sidebar button:is([aria-current="page"], [aria-current="location"]) {
+  background: color-mix(in srgb, var(--artpop-blue) 25%, var(--color-elevated));
+  box-shadow: inset 2px 0 var(--artpop-cyan);
+}
+[data-stefani-theme="artpop"] .app-playerbar {
+  background-image: linear-gradient(105deg, #291831, #191522 50%, #191f37);
+  border-top-color: #6e617f;
+}
+[data-stefani-theme="artpop"] .transport-play { background: var(--artpop-blue); color: #fff; }
+[data-stefani-theme="artpop"] .transport-play:hover { background: #295bff; }
+[data-stefani-theme="artpop"] .immersive-enter { background-color: var(--color-bg); }
+[data-stefani-theme="artpop"] .immersive-scene-content h2,
+[data-stefani-theme="artpop"] .lyric-scroll-immersive [data-line-scale] {
+  font-family: "Bodoni Moda", Georgia, serif;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+[data-stefani-theme="artpop"] .immersive-scene-content h2 { color: var(--color-ink); }
+[data-stefani-theme="artpop"] .lyric-scroll-immersive {
+  --lyric-emphasis: var(--color-ink);
+  --lyric-glow-rgb: 245, 240, 237;
+}
+[data-stefani-theme="artpop"] .immersive-style-switch {
+  border-color: color-mix(in srgb, var(--artpop-cyan) 24%, transparent);
+}

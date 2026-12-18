@@ -9,7 +9,9 @@
 
 import type { WindowEffect } from "./types";
 
-export const THEME_IDS = ["stefani", "papel", "medianoche", "vino", "bosque", "niebla"] as const;
+export const STANDARD_THEME_IDS = ["stefani", "papel", "medianoche", "vino", "bosque", "niebla"] as const;
+export const DEVELOPER_THEME_IDS = ["artpop"] as const;
+export const THEME_IDS = [...STANDARD_THEME_IDS, ...DEVELOPER_THEME_IDS] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 export type AccentMode = "theme" | "cover";
 
@@ -26,6 +28,7 @@ export const THEME_LABELS: Record<ThemeId, string> = {
   vino: "Vino",
   bosque: "Bosque",
   niebla: "Niebla",
+  artpop: "ARTPOP",
 };
 
 export const THEME_DESCRIPTIONS: Record<ThemeId, string> = {
@@ -35,6 +38,7 @@ export const THEME_DESCRIPTIONS: Record<ThemeId, string> = {
   vino: "Burdeos oscuro con acentos rosa.",
   bosque: "Verde oscuro con acentos salvia.",
   niebla: "Fondo claro frío con acentos azules.",
+  artpop: "Fucsia, azul eléctrico y plata sobre violeta oscuro.",
 };
 
 export const ACCENT_LABELS: Record<AccentMode, string> = {
@@ -252,6 +256,38 @@ export const THEME_TOKENS: Record<ThemeId, Record<string, string>> = {
     "--color-window-titlebar": "rgba(230, 237, 246, 0.92)",
     "--color-window-border": "rgba(31, 54, 86, 0.27)",
     "--color-window-frame": "rgba(51, 99, 165, 0.48)",
+  },
+  artpop: {
+    "--color-bg": "#0d0c13",
+    "--color-elevated": "#191522",
+    "--color-surface": "#20192c",
+    "--color-card": "#251c31",
+    "--color-ink": "#f5f0ed",
+    "--color-body": "#c4c7d0",
+    "--color-muted": "#aea8bd",
+    "--color-faint": "#a19ab3",
+    "--color-ash": "#968faa",
+    "--color-line": "#463c55",
+    "--color-line-soft": "rgba(196, 199, 208, 0.14)",
+    "--color-line-strong": "rgba(196, 199, 208, 0.32)",
+    "--color-accent": "#ff3eae",
+    "--color-accent-focus": "#ff83c9",
+    "--color-on-accent": "#0d0c13",
+    "--color-danger": "#ff99ab",
+    "--color-amber": "#d9b4ac",
+    "--color-titlebar": "#0d0c13",
+    "--color-titlebar-ink": "#f5f0ed",
+    "--color-titlebar-muted": "#c4c7d0",
+    "--color-titlebar-line": "#463c55",
+    "--color-titlebar-field": "rgba(196, 199, 208, 0.10)",
+    "--color-titlebar-hover": "rgba(101, 217, 255, 0.14)",
+    "--color-titlebar-close": "#a92157",
+    "--color-titlebar-on-close": "#ffffff",
+    "--color-window-shell": "rgba(13, 12, 19, 0.48)",
+    "--color-window-panel": "rgba(25, 21, 34, 0.82)",
+    "--color-window-titlebar": "rgba(13, 12, 19, 0.90)",
+    "--color-window-border": "rgba(196, 199, 208, 0.24)",
+    "--color-window-frame": "rgba(101, 217, 255, 0.40)",
   },
 };
 

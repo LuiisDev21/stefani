@@ -4,6 +4,7 @@ import App from "./App";
 import { applyWindowEffect } from "./lib/theme";
 import { useThemeStore } from "./stores/themeStore";
 import "./styles/index.css";
+import "./styles/artpop.css";
 
 declare global {
   interface Window {

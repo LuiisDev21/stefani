@@ -1,12 +1,13 @@
 import { Check } from "lucide-react";
 import { useId, type CSSProperties } from "react";
-import { THEME_DESCRIPTIONS, THEME_IDS, THEME_LABELS, themeVars, type ThemeId } from "../../lib/theme";
+import { DEVELOPER_THEME_IDS, STANDARD_THEME_IDS, THEME_DESCRIPTIONS, THEME_LABELS, themeVars, type ThemeId } from "../../lib/theme";
 import { useThemeStore } from "../../stores/themeStore";
 import "./theme-gallery.css";
 
 function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) {
   const glow = useId();
   const cover = useId();
+  const playback = id === "artpop" ? "#164bff" : "var(--color-accent)";
   return (
     <svg aria-hidden="true" focusable="false" className="theme-shot" data-theme-preview={id}
       style={themeVars(id, accent) as CSSProperties} viewBox="0 0 256 150">
@@ -17,7 +18,7 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
         </radialGradient>
         <linearGradient id={cover} x2="1" y2="1" gradientUnits="objectBoundingBox">
           <stop stopColor="color-mix(in srgb, var(--color-accent) 48%, var(--color-card))" />
-          <stop offset="1" stopColor="var(--color-elevated)" />
+          <stop offset="1" stopColor={id === "artpop" ? "#164bff" : "var(--color-elevated)"} />
         </linearGradient>
       </defs>
       <rect width="256" height="150" fill="var(--color-bg)" />
@@ -52,8 +53,8 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
       <path d="M95 143h73" stroke="var(--color-line-strong)" strokeWidth="1.2" />
       <path d="M95 143c3-3 6 3 9 0s6-3 9 0 6 3 9 0" stroke="var(--color-accent)" strokeWidth="1.2" fill="none" />
       <circle cx="122" cy="143" r="1.8" fill="var(--color-accent)" />
-      <circle cx="130" cy="132" r="6" fill="var(--color-accent)" />
-      <path d="m129 129.5 4 2.5-4 2.5z" fill="var(--color-on-accent)" />
+      <circle cx="130" cy="132" r="6" fill={playback} />
+      <path d="m129 129.5 4 2.5-4 2.5z" fill={id === "artpop" ? "#f5f0ed" : "var(--color-on-accent)"} />
       <path d="M231 135h14m-14 4h14" stroke="var(--color-muted)" strokeWidth="1.2" opacity=".7" />
     </svg>
   );
@@ -64,29 +65,35 @@ export function ThemeGallery() {
   const accent = useThemeStore((s) => s.accentMode === "cover" ? s.coverAccent : null);
   const setTheme = useThemeStore((s) => s.setTheme);
   const description = useId();
+  const renderTheme = (id: ThemeId) => {
+    const active = id === selected;
+    const detail = description + "-" + id;
+    return (
+      <button key={id} type="button" className="theme-card" aria-label={THEME_LABELS[id]}
+        aria-pressed={active} aria-describedby={detail} onClick={() => setTheme(id)}>
+        <ThemeThumbnail id={id} accent={accent} />
+        <span className="theme-caption">
+          <span className="min-w-0">
+            <span className="block text-[13px] font-semibold text-ink">{THEME_LABELS[id]}</span>
+            <span id={detail} className="mt-0.5 block text-[11.5px] leading-snug text-muted">{THEME_DESCRIPTIONS[id]}</span>
+          </span>
+          {active && <span className="theme-applied" aria-hidden="true"><Check size={13} strokeWidth={2.5} /></span>}
+        </span>
+      </button>
+    );
+  };
+  const developer = description + "-developer";
   return (
     <div>
       <p className="text-[12px] font-semibold text-ink">Tema</p>
       <p id={description} className="mt-1 text-[12.5px] text-muted">Compara el fondo, las letras y el reproductor. Elige una tarjeta para aplicar el tema.</p>
       <div className="theme-gallery mt-3" role="group" aria-label="Tema" aria-describedby={description}>
-        {THEME_IDS.map((id) => {
-          const active = id === selected;
-          const detail = `${description}-${id}`;
-          return (
-            <button key={id} type="button" className="theme-card" aria-label={THEME_LABELS[id]}
-              aria-pressed={active} aria-describedby={detail} onClick={() => setTheme(id)}>
-              <ThemeThumbnail id={id} accent={accent} />
-              <span className="theme-caption">
-                <span className="min-w-0">
-                  <span className="block text-[13px] font-semibold text-ink">{THEME_LABELS[id]}</span>
-                  <span id={detail} className="mt-0.5 block text-[11.5px] leading-snug text-muted">{THEME_DESCRIPTIONS[id]}</span>
-                </span>
-                {active && <span className="theme-applied" aria-hidden="true"><Check size={13} strokeWidth={2.5} /></span>}
-              </span>
-            </button>
-          );
-        })}
+        {STANDARD_THEME_IDS.map(renderTheme)}
       </div>
+      <section className="mt-5 border-t border-line pt-4" aria-labelledby={developer}>
+        <h3 id={developer} className="text-[13px] font-semibold text-ink">Selección del desarrollador</h3>
+        <div className="theme-gallery mt-3">{DEVELOPER_THEME_IDS.map(renderTheme)}</div>
+      </section>
     </div>
   );
 }

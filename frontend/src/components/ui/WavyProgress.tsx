@@ -81,6 +81,7 @@ export function WavyProgress({
   tone = "app",
   className,
 }: WavyProgressProps) {
+  const artpop = useThemeStore((state) => state.themeId === "artpop");
   const coverTint = useThemeStore((state) => state.accentMode === "cover" ? state.coverAccent : null);
   const [canAnimate, setCanAnimate] = useState(false);
   useEffect(() => {
@@ -150,8 +151,8 @@ export function WavyProgress({
   }, [moving]);
 
   const track = tone === "dark" ? "rgba(255,255,255,0.26)" : "var(--color-line-strong)";
-  // If the art has no usable colour, preserve each player's neutral ink.
-  const fill = coverTint || (tone === "dark" ? "rgba(255,255,255,0.95)" : "var(--color-ink)");
+  // Keep album-derived color first, then the theme transport tint or neutral ink.
+  const fill = coverTint || (artpop ? "var(--transport-pigment)" : tone === "dark" ? "rgba(255,255,255,0.95)" : "var(--color-ink)");
 
   return (
     <svg

@@ -110,7 +110,7 @@ export function PlayerBar() {
               disabled={!current || loading}
               aria-label={loading ? "Cargando" : playing ? "Pausar" : "Reproducir"}
               className={cn(
-                "mx-1 flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,transform]",
+                "transport-play mx-1 flex h-10 w-10 items-center justify-center rounded-full transition-[background-color,transform]",
                 "bg-accent text-on-accent hover:bg-accent-focus active:scale-[0.95] disabled:opacity-40",
               )}
             >
