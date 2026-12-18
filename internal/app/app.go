@@ -772,8 +772,7 @@ func (a *App) ResolveAudioSource(trackID string) (media.Source, error) {
 	if !a.streamable(track) {
 		return media.Source{}, media.ErrNoAudio
 	}
-	track, _ = a.playbackRecording(ctx, track)
-	stream, err := a.streamer.Resolve(ctx, track.ProviderID)
+	track, stream, err := a.resolvePlaybackStream(ctx, track)
 	if err != nil {
 		a.log.Warn("online stream could not be resolved", "track", track.ID, "error", err)
 		return media.Source{}, media.ErrNoAudio

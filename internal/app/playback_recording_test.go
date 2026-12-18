@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -131,5 +132,51 @@ func TestStudioLookupRejectsLyricsForDifferentLength(t *testing.T) {
 	dto, err := env.app.LyricsWithSources(id, false, []string{"lrclib-line"})
 	if err != nil || !dto.Available || len(dto.Lines) != 1 || dto.Lines[0].StartMs != 1000 || !strings.HasSuffix(dto.Source, "#song_000001") || calls != 1 {
 		t.Fatalf("lyrics=%+v error=%v calls=%d", dto, err, calls)
+	}
+}
+
+type overlapCatalog struct {
+	fakeCatalog
+	originalStarted <-chan struct{}
+	result          music.Recording
+}
+
+func (c *overlapCatalog) PreferredRecording(ctx context.Context, _ domain.Track) music.Recording {
+	// A sequential implementation would wait here until the context expires.
+	select {
+	case <-c.originalStarted:
+		return c.result
+	case <-ctx.Done():
+		return music.Recording{}
+	}
+}
+
+func TestPlaybackStartsResolvingBeforeRecordingDecision(t *testing.T) {
+	const clip = "clip_000001"
+	const studio = "song_000001"
+	originalStarted := make(chan struct{})
+	var once sync.Once
+	runner := music.NewYtDlpWithRunner("yt-dlp", func(ctx context.Context, _ string, args ...string) ([]byte, []byte, error) {
+		if strings.HasSuffix(args[len(args)-1], clip) {
+			once.Do(func() { close(originalStarted) })
+			<-ctx.Done()
+			return nil, nil, ctx.Err()
+		}
+		return []byte(testStreamURL + "\n"), nil, nil
+	}, nil, time.Hour)
+	catalog := &overlapCatalog{
+		originalStarted: originalStarted,
+		result:          music.Recording{Video: true, Studio: domain.Track{ProviderID: studio, DurationMs: 210000}},
+	}
+	cfg := config.Default()
+	cfg.Features.YouTubeMusic = true
+	env := newTestEnvFull(t, cfg, runner, catalog)
+	env.app.recordingProbe = func(_ context.Context, _ string) error { return nil }
+	track := domain.Track{ID: "cold-track", Provider: domain.ProviderYTMusic, ProviderID: clip}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	selected, stream, err := env.app.resolvePlaybackStream(ctx, track)
+	if err != nil || selected.ProviderID != studio || stream.VideoID != studio {
+		t.Fatalf("did not choose the verified studio recording after parallel startup: %s %s %v", selected.ProviderID, stream.VideoID, err)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/LuiisDev21/stefani/internal/domain"
+	"github.com/LuiisDev21/stefani/internal/music"
 )
 
 type playbackRecording struct {
@@ -68,4 +69,45 @@ func (a *App) playbackRecording(ctx context.Context, track domain.Track) (domain
 		track.DurationMs = studio.DurationMs
 	}
 	return track, entry.video
+}
+
+type preparedStream struct {
+	stream music.StreamURL
+	err    error
+}
+
+// Resolve the selected stream while the catalogue checks which recording it is.
+// Do not deliver a byte until that decision is final: if a verified studio
+// counterpart wins, lyrics and audio must still use the same recording.
+func (a *App) resolvePlaybackStream(ctx context.Context, track domain.Track) (domain.Track, music.StreamURL, error) {
+	if existing, ok := a.recordings.Load(track.ID); ok {
+		select {
+		case <-existing.(*playbackRecording).ready:
+			recording, _ := a.playbackRecording(ctx, track)
+			stream, err := a.streamer.Resolve(ctx, recording.ProviderID)
+			return recording, stream, err
+		default:
+		}
+	}
+
+	originalCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	original := make(chan preparedStream, 1)
+	go func() {
+		stream, err := a.streamer.Resolve(originalCtx, track.ProviderID)
+		original <- preparedStream{stream: stream, err: err}
+	}()
+
+	recording, _ := a.playbackRecording(ctx, track)
+	if recording.ProviderID != track.ProviderID {
+		cancel()
+		stream, err := a.streamer.Resolve(ctx, recording.ProviderID)
+		return recording, stream, err
+	}
+	select {
+	case result := <-original:
+		return recording, result.stream, result.err
+	case <-ctx.Done():
+		return recording, music.StreamURL{}, ctx.Err()
+	}
 }
