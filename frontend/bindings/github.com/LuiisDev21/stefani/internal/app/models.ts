@@ -291,6 +291,7 @@ export interface LineDTO {
  * LyricsDTO is a lyric document plus its availability state.
  */
 export interface LyricsDTO {
+    "language"?: string;
     "trackId": string;
     "available": boolean;
     "provider": string;

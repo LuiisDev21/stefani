@@ -147,3 +147,14 @@ func TestTranslateLyricsWithoutTranslatorReportsIt(t *testing.T) {
 		t.Fatalf("notice = %q", got.Notice)
 	}
 }
+
+func TestTranslateLyricsSkipsSpanishToSpanish(t *testing.T) {
+	env, hits := newTranslationEnv(t, "")
+	id := seedLyricsForTranslation(t, env, "spanish-1", "Cuando llegue la noche, quiero estar contigo", "Sé que también puedo volver a tus ojos, aunque estemos lejos")
+	if answer := env.app.TranslateLyrics(id, "es", nil); len(answer.Lines) != 0 || atomic.LoadInt32(hits) != 0 {
+		t.Fatalf("Spanish to Spanish sent a translation request: %+v", answer)
+	}
+	if answer := env.app.TranslateLyrics(id, "en", nil); len(answer.Lines) != 2 || atomic.LoadInt32(hits) == 0 {
+		t.Fatalf("Spanish to English did not send a translation request: %+v", answer)
+	}
+}

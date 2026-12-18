@@ -146,6 +146,7 @@ export interface Line {
 }
 
 export interface Lyrics {
+  language?: string;
   trackId: string;
   available: boolean;
   provider: string;

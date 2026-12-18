@@ -76,10 +76,10 @@ const lyrics: Lyrics = {
   ],
 };
 
-function renderImmersive() {
+function renderImmersive(lyricDocument = lyrics) {
   const appState = {
     setImmersive: vi.fn(),
-    lyrics,
+    lyrics: lyricDocument,
     lyricsLoading: false,
     info: { desktop: false },
   };
@@ -150,6 +150,21 @@ describe("ImmersiveView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Portada" }));
     expect(screen.getByRole("dialog")).toHaveAttribute("data-immersive-scene", "cover");
     expect(screen.getByRole("dialog").querySelector("canvas")).toBeNull();
+  });
+
+  it("keeps the original Spanish lyrics without pronunciation or a redundant translation", async () => {
+    const spanish = { ...lyrics, language: "es" };
+    const { unmount } = renderImmersive(spanish);
+    expect(screen.getByRole("button", { name: /hola mundo/i })).toBeVisible();
+    expect(screen.queryByText(lyrics.lines[0].annotation!.spanishApprox)).not.toBeInTheDocument();
+    expect(translateLyrics).not.toHaveBeenCalled();
+    unmount();
+
+    updateLyricPrefs({ target: "en" });
+    renderImmersive(spanish);
+    await waitFor(() => expect(screen.getByText("Hello world")).toBeVisible());
+    expect(translateLyrics).toHaveBeenCalledWith("t1", "en", ["unison", "google", "chrome"]);
+    expect(screen.queryByText(lyrics.lines[0].annotation!.spanishApprox)).not.toBeInTheDocument();
   });
 
   it("paints the machine translation and pronunciation according to prefs", async () => {

@@ -21,6 +21,8 @@ export function StudyPanel() {
   const current = usePlayer((state) => state.current);
   const seekMs = usePlayer((state) => state.seekMs);
   const prefs = useLyricPrefs();
+  const spanishLyrics = lyrics?.language === "es";
+  const showTranslation = prefs.translation && (!spanishLyrics || prefs.target !== "es");
   const lines = lyrics?.lines ?? [];
   const hasGeneratedAnnotations = useMemo(
     () => lines.some((line) => line.annotation?.source === "ai"),
@@ -47,8 +49,8 @@ export function StudyPanel() {
   );
   const { translations, notice: machineNotice } = useMachineTranslations(
     current?.id,
-    prefs.translation && lyricsReady,
-    hasGeneratedAnnotations,
+    showTranslation && lyricsReady,
+    hasGeneratedAnnotations && !spanishLyrics,
     prefs.target,
     prefs.providers,
   );
@@ -69,6 +71,7 @@ export function StudyPanel() {
         "aria-description": syncLabel || undefined,
         "data-lyrics-state": lyrics ? (lyrics.available ? "ready" : "empty") : "none",
         "data-lyrics-lines": lines.length,
+        "data-lyrics-language": lyrics?.language || undefined,
         "data-lyrics-notice": lyrics?.notice ?? "",
       }}
     >
@@ -81,8 +84,8 @@ export function StudyPanel() {
             lyrics={lyrics}
             loading={loading}
             offsetMs={offsetMs}
-            showIPA={prefs.pronunciation}
-            showTranslation={prefs.translation}
+            showIPA={prefs.pronunciation && !spanishLyrics}
+            showTranslation={showTranslation}
             translations={translations}
             onSeek={seekMs}
           />

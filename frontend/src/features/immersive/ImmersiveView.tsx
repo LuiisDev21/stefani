@@ -104,6 +104,8 @@ export function ImmersiveView() {
 
   const desktop = useApp((state) => state.info?.desktop ?? true);
   const prefs = useLyricPrefs();
+  const spanishLyrics = lyrics?.language === "es";
+  const showTranslation = prefs.translation && (!spanishLyrics || prefs.target !== "es");
   const [scene, setScene] = useState<Scene>(initialScene);
   const [sceneChanged, setSceneChanged] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
@@ -137,8 +139,8 @@ export function ImmersiveView() {
   );
   const { translations } = useMachineTranslations(
     current?.id,
-    prefs.translation && lyricsReady,
-    hasGeneratedAnnotations,
+    showTranslation && lyricsReady,
+    hasGeneratedAnnotations && !spanishLyrics,
     prefs.target,
     prefs.providers,
   );
@@ -228,8 +230,8 @@ export function ImmersiveView() {
             lyrics={lyrics}
             loading={loading}
             offsetMs={offsetMs}
-            showIPA={prefs.pronunciation}
-            showTranslation={prefs.translation}
+            showIPA={prefs.pronunciation && !spanishLyrics}
+            showTranslation={showTranslation}
             translations={translations}
             palette={palette}
             immersive

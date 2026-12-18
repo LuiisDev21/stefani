@@ -59,10 +59,14 @@ func (a *App) TranslateLyrics(trackID, target string, providers []string) Transl
 		out.Notice = "No hay letra que traducir."
 		return out
 	}
+	language := lyricSourceLanguage(lyrics)
+	if language == "es" && target == "es" {
+		return out
+	}
 	cached, _ := a.db.Translations(ctx, trackID, target)
 	ids, texts := pendingLyricLines(lyrics.Lines, cached)
 	if len(ids) > 0 {
-		a.translatePending(ctx, &out, trackID, lyrics.Language, target, providers, ids, texts, cached)
+		a.translatePending(ctx, &out, trackID, language, target, providers, ids, texts, cached)
 	}
 	for _, line := range lyrics.Lines {
 		if text := cached[line.ID]; text != "" {

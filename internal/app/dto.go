@@ -122,6 +122,7 @@ type LineDTO struct {
 
 // LyricsDTO is a lyric document plus its availability state.
 type LyricsDTO struct {
+	Language  string    `json:"language,omitempty"`
 	TrackID   string    `json:"trackId"`
 	Available bool      `json:"available"`
 	Provider  string    `json:"provider"`
@@ -381,7 +382,7 @@ func toPlaylistDTO(p domain.Playlist) PlaylistDTO {
 // toLineDTOs attaches study data to each line. When a line has no generated
 // annotation, the local dictionary fills IPA and the Spanish reading, so a
 // freshly fetched lyric is usable before any AI provider is configured.
-func (a *App) toLineDTOs(lines []domain.Line, annotations map[string]domain.Annotation) []LineDTO {
+func (a *App) toLineDTOs(lines []domain.Line, annotations map[string]domain.Annotation, pronunciation bool) []LineDTO {
 	out := make([]LineDTO, 0, len(lines))
 	for _, line := range lines {
 		dto := LineDTO{
@@ -410,7 +411,7 @@ func (a *App) toLineDTOs(lines []domain.Line, annotations map[string]domain.Anno
 				Model:         a2.Model,
 				Source:        "ai",
 			}
-		} else if a.localPhon != nil {
+		} else if pronunciation && a.localPhon != nil {
 			if ipa, spanish, ok := a.localPhon.Line(line.Text, 0.55); ok {
 				dto.Annotation = &AnnotationDTO{
 					LineID:        line.ID,

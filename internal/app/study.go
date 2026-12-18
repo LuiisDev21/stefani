@@ -82,12 +82,17 @@ func (a *App) lyricsWithSources(trackID string, refresh bool, sources []string) 
 		}
 		return LyricsDTO{TrackID: trackID, Notice: err.Error()}, nil
 	}
+	language := lyricSourceLanguage(doc)
+	var annotations map[string]domain.Annotation
+	if language != "es" {
+		annotations = a.annotationsMap(ctx, trackID)
+	}
+	lines := a.toLineDTOs(doc.Lines, annotations, language != "es")
 	if video && doc.Provider != "file" {
-		lines := a.toLineDTOs(doc.Lines, a.annotationsMap(ctx, trackID))
 		for i := range lines {
 			lines[i].StartMs, lines[i].EndMs, lines[i].Words = 0, 0, nil
 		}
-		return LyricsDTO{TrackID: trackID, Available: true, Provider: doc.Provider,
+		return LyricsDTO{TrackID: trackID, Available: true, Provider: doc.Provider, Language: language,
 			Sync: string(domain.SyncUnsynced), Source: doc.Source, License: doc.License, Lines: lines,
 			Notice: "Se reproduce el videoclip. La letra se muestra sin sincronizar porque sus tiempos pueden ser distintos."}, nil
 	}
@@ -95,11 +100,12 @@ func (a *App) lyricsWithSources(trackID string, refresh bool, sources []string) 
 		TrackID:   trackID,
 		Available: true,
 		Provider:  doc.Provider,
+		Language:  language,
 		Sync:      string(doc.Sync),
 		Source:    doc.Source,
 		License:   doc.License,
 		HasWords:  doc.HasWordTimings(),
-		Lines:     a.toLineDTOs(doc.Lines, a.annotationsMap(ctx, trackID)),
+		Lines:     lines,
 	}, nil
 }
 
