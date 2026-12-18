@@ -51,6 +51,29 @@ test.describe("STEFANI desktop shell", () => {
     expect(consoleErrors).toEqual([]);
   });
 
+  test("shows the startup credit while the library loads", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    let allowBootstrap!: () => void;
+    const pending = new Promise<void>((resolve) => { allowBootstrap = resolve; });
+    await page.route("**/wails/runtime", async (route) => {
+      const req = route.request();
+      if (req.method() === "POST" && req.postDataJSON()?.args?.methodID === 3259567964) await pending;
+      await route.continue();
+    });
+    await page.goto("/");
+    const intro = page.getByRole("region", { name: "Iniciando Stefani" });
+    try {
+      await expect(intro.getByRole("status")).toHaveText("Cargando tu biblioteca…");
+      await expect(intro.getByText("@LuiisDev21")).toBeVisible();
+      await expect(intro.locator("i").first()).toHaveCSS("animation-name", "none");
+      await expect(page.getByRole("heading", { name: "Inicio" })).toHaveCount(0);
+    } finally {
+      allowBootstrap();
+    }
+    await expect(page.getByRole("heading", { name: "Inicio" })).toBeVisible();
+    await expect(intro).toHaveCount(0);
+  });
+
   test("keeps the playback output controls without a speed button", async ({ page }) => {
     await waitForApp(page);
     await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();

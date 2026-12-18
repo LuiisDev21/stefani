@@ -2,6 +2,7 @@ import "./styles/listening-room.css";
 import "./styles/window-material.css";
 import { useEffect, useState } from "react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
+import { StartupScreen } from "./components/layout/StartupScreen";
 import { TopNav } from "./components/layout/TopNav";
 import { Sidebar } from "./components/layout/Sidebar";
 import { PlayerBar } from "./components/layout/PlayerBar";
@@ -44,6 +45,7 @@ export default function App() {
   const accentMode = useThemeStore((state) => state.accentMode);
   const refreshCoverAccent = useThemeStore((state) => state.refreshCoverAccent);
   const [navOpen, setNavOpen] = useState(false);
+  const [introPlayed, setIntroPlayed] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   const showSidePanel = trackLoaded || sidePanel !== "lyrics";
 
   // When the accent follows the cover, every track change asks for the new
@@ -81,16 +83,16 @@ export default function App() {
     document.getElementById("main-content")?.scrollTo(0, 0);
   }, [view, pageId]);
 
+  useEffect(() => {
+    if (introPlayed) return;
+    // A short minimum avoids a flash on fast starts. It runs alongside bootstrap.
+    const timer = window.setTimeout(() => setIntroPlayed(true), 360);
+    return () => window.clearTimeout(timer);
+  }, [introPlayed]);
+
   useKeyboardShortcuts();
 
-  if (!ready) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center bg-bg" aria-busy="true" aria-label="Iniciando STEFANI">
-        <LogoMark size={64} className="animate-pulse text-ink" />
-        <p className="mt-5 font-display text-[13px] font-semibold tracking-[0.02em] text-muted">STEFANI</p>
-      </div>
-    );
-  }
+  if (!ready || (!fatalError && !introPlayed)) return <StartupScreen />;
 
   if (fatalError) {
     return (
