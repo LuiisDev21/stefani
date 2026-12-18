@@ -17,6 +17,8 @@ import {
   WINDOW_EFFECT_DESCRIPTIONS,
   applyWindowEffect,
   normalizeWindowEffect,
+  normalizeWindowTransparency,
+  MAX_WINDOW_TRANSPARENCY,
 } from "../../lib/theme";
 import { plural } from "../../lib/format";
 import type { Account, AppUpdate, Info, Settings, WindowEffect } from "../../lib/types";
@@ -113,6 +115,7 @@ export function SettingsView() {
       if (JSON.stringify(previous.llm) === JSON.stringify(settings.llm)) next.llm = draft.llm;
       if (previous.accent === settings.accent) next.accent = draft.accent;
       if (previous.windowEffect === settings.windowEffect) next.windowEffect = draft.windowEffect;
+      if (previous.windowTransparency === settings.windowTransparency) next.windowTransparency = draft.windowTransparency;
       return next;
     });
   }, [settings]);
@@ -121,7 +124,11 @@ export function SettingsView() {
     if (current === "cuenta") void loadAccount();
   }, [current, loadAccount]);
 
-  useEffect(() => () => { applyWindowEffect(baseline.current?.windowEffect); }, []);
+  const preview = current === "apariencia" ? form : settings;
+  const previewEffect = preview?.windowEffect;
+  const previewTransparency = preview?.windowTransparency;
+  useEffect(() => { applyWindowEffect(previewEffect, previewTransparency); }, [previewEffect, previewTransparency]);
+  useEffect(() => () => { applyWindowEffect(baseline.current?.windowEffect, baseline.current?.windowTransparency); }, []);
 
   if (!form) {
     return (
@@ -193,6 +200,7 @@ export function SettingsView() {
           features: { ...settings.features, youtubeMusic: true },
           accent: section === "letras" ? form.accent : settings.accent,
           windowEffect: normalizeWindowEffect(section === "apariencia" ? form.windowEffect : settings.windowEffect),
+          windowTransparency: section === "apariencia" ? normalizeWindowTransparency(form.windowTransparency) : undefined,
           apiKey: "",
         });
       }
@@ -233,14 +241,15 @@ export function SettingsView() {
     baseline.current = current;
     useApp.setState({ settings: current });
     setForm(current);
-    applyWindowEffect(current.windowEffect);
+    applyWindowEffect(current.windowEffect, current.windowTransparency);
   };
 
   const canSave = ["proveedor", "apariencia", "letras"].includes(current);
   const dirty = current === "proveedor"
     ? Boolean(apiKey.trim()) || JSON.stringify(form.llm) !== JSON.stringify(settings?.llm)
     : current === "letras" ? form.accent !== settings?.accent
-    : normalizeWindowEffect(form.windowEffect) !== normalizeWindowEffect(settings?.windowEffect);
+    : normalizeWindowEffect(form.windowEffect) !== normalizeWindowEffect(settings?.windowEffect) ||
+      normalizeWindowTransparency(form.windowTransparency) !== normalizeWindowTransparency(settings?.windowTransparency);
 
   const clearSearch = () => { setQuery(""); searchRef.current?.focus(); };
 
@@ -328,10 +337,9 @@ export function SettingsView() {
             {current === "apariencia" ? (
               <AppearanceSection
                 windowEffect={normalizeWindowEffect(form.windowEffect)}
-                onWindowEffectChange={(value) => {
-                  setForm({ ...form, windowEffect: value });
-                  applyWindowEffect(value);
-                }}
+                windowTransparency={normalizeWindowTransparency(form.windowTransparency)}
+                onWindowEffectChange={(value) => setForm({ ...form, windowEffect: value })}
+                onWindowTransparencyChange={(value) => setForm({ ...form, windowTransparency: normalizeWindowTransparency(value) })}
               />
             ) : null}
 
@@ -692,10 +700,14 @@ function MusicSection() {
 
 function AppearanceSection({
   windowEffect,
+  windowTransparency,
   onWindowEffectChange,
+  onWindowTransparencyChange,
 }: {
   windowEffect: WindowEffect;
+  windowTransparency: number;
   onWindowEffectChange: (value: WindowEffect) => void;
+  onWindowTransparencyChange: (value: number) => void;
 }) {
   const accentMode = useThemeStore((state) => state.accentMode);
   const setAccentMode = useThemeStore((state) => state.setAccentMode);
@@ -749,6 +761,28 @@ function AppearanceSection({
               );
             })}
           </div>
+          {windowEffect === "transparent" && (
+            <div className="mt-3 max-w-[330px]">
+              <div className="flex items-center justify-between gap-3 text-[12.5px] text-body">
+                <span>Transparencia</span>
+                <span className="font-semibold text-ink tnum" aria-hidden="true">{windowTransparency}%</span>
+              </div>
+              <input
+                type="range"
+                aria-label="Transparencia"
+                aria-valuetext={windowTransparency + " por ciento"}
+                min={0}
+                max={MAX_WINDOW_TRANSPARENCY}
+                step={1}
+                value={windowTransparency}
+                onChange={(event) => onWindowTransparencyChange(event.currentTarget.valueAsNumber)}
+                className="mt-1 h-6 w-full cursor-pointer accent-accent"
+              />
+              <div aria-hidden="true" className="flex justify-between text-[11px] text-muted">
+                <span>0% · Opaco</span><span>{MAX_WINDOW_TRANSPARENCY}% · Más transparente</span>
+              </div>
+            </div>
+          )}
           <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
             {WINDOW_EFFECT_DESCRIPTIONS[windowEffect]} El tinte se previsualiza aquí; guarda para aplicar al reiniciar el efecto nativo.
           </p>

@@ -5,7 +5,7 @@
   background: radial-gradient(ellipse 90% 82% at 53% -19%, var(--stage-glow), transparent 91%);
 }
 .stage-workspace .app-titlebar {
-  grid-template-columns: minmax(165px, 17%) minmax(0, 556px) minmax(100px, 1fr);
+  grid-template-columns: minmax(0,1fr) minmax(0,min(556px,52vw)) minmax(0,1fr);
   background-color: transparent;
   border-bottom-color: transparent;
 }
@@ -96,7 +96,7 @@
   min-height: clamp(205px, 27cqw, 365px);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 .stage-artist-banner > img, .stage-artist-shade {
   position: absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none;
@@ -176,4 +176,15 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .stage-side-panel.queue-panel { animation: none; }
+}
+
+.stage-history { display:inline-flex; align-items:center; gap:2px; margin-left:6px; }
+.stage-history button { display:grid; place-items:center; width:27px; height:28px; border-radius:6px; color:var(--color-titlebar-ink); }
+.stage-history button:enabled:hover { background:var(--color-titlebar-hover); }
+.stage-history button:disabled { opacity:.32; cursor:default; }
+.stage-workspace #main-content:not([data-view="home"]) .stage-heading h1 { font-size:clamp(22px,2.6cqw,29px); }
+@media(max-width:540px) {
+  .stage-history { gap:0; margin-left:0; }
+  .stage-history button { width:23px; }
+  .stage-workspace .app-titlebar [aria-label="STEFANI, ir al inicio"] { display:none; }
 }

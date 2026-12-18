@@ -252,11 +252,12 @@ func (a *App) Settings() (SettingsDTO, error) {
 			MaxRetries:     cfg.LLM.MaxRetries,
 			JSONMode:       cfg.LLM.JSONMode,
 		},
-		Features:     FeaturesDTO{YouTubeMusic: cfg.Features.YouTubeMusic},
-		Accent:       cfg.Accent,
-		WindowEffect: windowEffectOr(cfg.WindowEffect),
-		ConfigPath:   a.configs.Path(),
-		KeyAvailable: a.secrets.Available(),
+		Features:           FeaturesDTO{YouTubeMusic: cfg.Features.YouTubeMusic},
+		Accent:             cfg.Accent,
+		WindowEffect:       windowEffectOr(cfg.WindowEffect),
+		WindowTransparency: cfg.WindowTransparency,
+		ConfigPath:         a.configs.Path(),
+		KeyAvailable:       a.secrets.Available(),
 	}
 	if _, err := a.secrets.Get(secret.KeyLLMAPIKey); err == nil {
 		dto.HasKey = true
@@ -288,6 +289,9 @@ func (a *App) SaveSettings(in SettingsInput) (SettingsDTO, error) {
 	}
 	if effect := normalizeWindowEffect(in.WindowEffect); effect != "" {
 		cfg.WindowEffect = effect
+	}
+	if in.WindowTransparency != nil {
+		cfg.WindowTransparency = config.ClampWindowTransparency(*in.WindowTransparency)
 	}
 	if err := a.configs.Save(cfg); err != nil {
 		return SettingsDTO{}, err

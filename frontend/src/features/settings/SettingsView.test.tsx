@@ -40,6 +40,7 @@ const settings: Settings = {
   features: { youtubeMusic: false },
   accent: "en-US",
   windowEffect: "solid",
+  windowTransparency: 24,
   hasKey: false,
   keyStoreAvailable: true,
   configPath: "",

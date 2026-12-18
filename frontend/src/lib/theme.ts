@@ -328,10 +328,21 @@ export function applyTheme(root: HTMLElement, id: string, accentHex?: string | n
  * translucent. The native window itself applies the effect on startup; this
  * attribute only mirrors the choice for styling and live preview.
  */
-export function applyWindowEffect(effect: unknown): WindowEffect {
+export const DEFAULT_WINDOW_TRANSPARENCY = 24;
+export const MAX_WINDOW_TRANSPARENCY = 60;
+
+export function normalizeWindowTransparency(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.min(MAX_WINDOW_TRANSPARENCY, Math.round(value)))
+    : DEFAULT_WINDOW_TRANSPARENCY;
+}
+
+export function applyWindowEffect(effect: unknown, transparency?: unknown): WindowEffect {
   const value = normalizeWindowEffect(effect);
   if (typeof document !== "undefined") {
-    document.documentElement.setAttribute("data-window-effect", value);
+    const root = document.documentElement;
+    root.setAttribute("data-window-effect", value);
+    root.style.setProperty("--window-transparent-tint", (100 - normalizeWindowTransparency(transparency)) + "%");
   }
   return value;
 }

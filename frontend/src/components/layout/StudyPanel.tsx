@@ -1,4 +1,3 @@
-import { Mic2 } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useLyricPrefs } from "../../lib/lyricPrefs";
 import { useMachineTranslations } from "../../lib/useMachineTranslations";
@@ -7,7 +6,6 @@ import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { LyricsView } from "../lyrics/LyricsView";
 import { SidePanel } from "./SidePanel";
-import { SidePanelHeading } from "./SidePanelHeading";
 
 /**
  * Right panel: the lyrics of the current track.
@@ -68,22 +66,16 @@ export function StudyPanel() {
       label="Letra"
       resizeLabel="Cambiar el ancho del panel de letras"
       dataAttributes={{
+        "aria-description": syncLabel || undefined,
         "data-lyrics-state": lyrics ? (lyrics.available ? "ready" : "empty") : "none",
         "data-lyrics-lines": lines.length,
         "data-lyrics-notice": lyrics?.notice ?? "",
       }}
     >
-      <SidePanelHeading title="Letra" icon={<Mic2 size={16} />} hint={syncLabel || undefined}
-        status={!lyrics?.available && loading && current ? (
-          <span className="truncate text-[11px] text-muted">Buscando…</span>
-        ) : undefined}>
-        {!hasGeneratedAnnotations && prefs.translation && Object.keys(translations).length > 0 ? (
-          <p>Traducción automática</p>
-        ) : null}
-        {!hasGeneratedAnnotations && prefs.translation && machineNotice ? <p>{machineNotice}</p> : null}
-      </SidePanelHeading>
-
-      <div className="stage-panel-body mt-3 min-h-0 flex-1">
+      {!hasGeneratedAnnotations && prefs.translation && machineNotice ? (
+        <p className="stage-panel-body pt-3 text-[11.5px] text-muted">{machineNotice}</p>
+      ) : null}
+      <div className="stage-panel-body mt-2 min-h-0 flex-1">
         <div className="mx-auto h-full w-full max-w-[860px]">
           <LyricsView
             lyrics={lyrics}

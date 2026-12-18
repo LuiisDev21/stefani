@@ -64,12 +64,29 @@ type Config struct {
 	// WindowEffect is the desktop window material: solid, mica, acrylic or
 	// transparent. It is read before the main window is created, so a change
 	// lands on the next launch.
-	WindowEffect string `json:"windowEffect,omitempty"`
+	WindowEffect       string `json:"windowEffect,omitempty"`
+	WindowTransparency int    `json:"windowTransparency"`
 }
 
 // CurrentSchema is the settings layout version. Bump it when a default must be
 // migrated for documents written by an older build.
 const CurrentSchema = 2
+
+const (
+	DefaultWindowTransparency = 24
+	MaxWindowTransparency     = 60
+)
+
+// ClampWindowTransparency limits background transparency without fading controls.
+func ClampWindowTransparency(value int) int {
+	if value < 0 {
+		return 0
+	}
+	if value > MaxWindowTransparency {
+		return MaxWindowTransparency
+	}
+	return value
+}
 
 // Default returns a usable configuration.
 func Default() Config {
@@ -89,7 +106,8 @@ func Default() Config {
 		Features: Features{YouTubeMusic: true},
 		Accent:   DefaultAccent,
 
-		WindowEffect: "solid",
+		WindowEffect:       "solid",
+		WindowTransparency: DefaultWindowTransparency,
 	}
 }
 
@@ -169,6 +187,7 @@ func (s *Store) Save(cfg Config) error {
 }
 
 func (c *Config) normalize() {
+	c.WindowTransparency = ClampWindowTransparency(c.WindowTransparency)
 	d := Default()
 	c.LLM.BaseURL = strings.TrimRight(strings.TrimSpace(c.LLM.BaseURL), "/")
 	if c.LLM.BaseURL == "" {

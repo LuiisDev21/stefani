@@ -47,8 +47,8 @@ export function LibraryView() {
 
       <div className="stage-content pb-10">
         {sleeves.length > 1 && (
-          <section className="mb-7" aria-label="Portadas de tu biblioteca">
-            <ArtworkRail title="Portadas de tu biblioteca">
+          <section className="mb-7" aria-label="Portadas guardadas">
+            <ArtworkRail title="Portadas guardadas">
               {sleeves.map((track) => <li key={track.id}>
                 <MediaCard track={track} onPlay={() => void openTrack(track, library)} />
               </li>)}

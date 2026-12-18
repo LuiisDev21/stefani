@@ -353,6 +353,7 @@ export interface SettingsDTO {
     "features": FeaturesDTO;
     "accent": string;
     "windowEffect": string;
+    "windowTransparency": number;
     "hasKey": boolean;
     "keyStoreAvailable": boolean;
     "configPath": string;
@@ -367,6 +368,7 @@ export interface SettingsInput {
     "features": FeaturesDTO;
     "accent": string;
     "windowEffect": string;
+    "windowTransparency"?: number | null;
     "apiKey": string;
 }
 

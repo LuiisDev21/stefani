@@ -75,8 +75,8 @@ test.describe("STEFANI desktop shell", () => {
     await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
 
     const panel = page.locator("aside[data-lyrics-state]");
-    // The sync wording moved to the heading's tooltip when the header was tidied.
-    await expect(panel.getByTitle(/palabra por palabra/)).toBeVisible();
+    // Sync information remains accessible without a visible panel heading.
+    await expect(panel).toHaveAttribute("aria-description", "palabra por palabra");
     // The IPA transcription was removed; only the reading in Spanish remains.
     await expect(panel.getByText("/wiː ˈfoʊldɪd wɜːrdz ˈɪntuː ə boʊt/")).toHaveCount(0);
     await expect(panel.getByText("uii fóuldid uérds íntu a bóut")).toBeVisible();
@@ -130,7 +130,7 @@ test.describe("STEFANI desktop shell", () => {
     await waitForApp(page);
     await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
     const panel = page.locator("aside[data-lyrics-state]");
-    await expect(panel.getByTitle(/palabra por palabra/)).toBeVisible();
+    await expect(panel).toHaveAttribute("aria-description", "palabra por palabra");
 
     await expect(page.getByRole("button", { name: "Generar traducción" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Importar archivo .lrc" })).toHaveCount(0);
@@ -693,7 +693,7 @@ test("styles only Lady Gaga's artist profile and leaves its playback controls us
   await expect.poll(() => page.locator("audio[data-stefani-player]").evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
 
   for (const link of ["Abrir Homenaje a Lady Gaga", "Abrir Álbum de Lady Gaga"]) {
-    await page.getByRole("button", { name: "Volver al inicio" }).click();
+    await page.getByRole("button", { name: "Retroceder", exact: true }).click();
     await page.getByRole("button", { name: link, exact: true }).click();
     await expect(page.getByRole("heading", { name: "Lady Gaga", exact: true, level: 1 })).toBeVisible();
     await expect(hero).toHaveCount(0);
@@ -740,18 +740,18 @@ test("shares the listening room surface and heading rhythm across its side panel
   await page.getByRole("button", { name: "Reproducir Paper Boats" }).click();
   const workspace = page.locator(".stage-workspace");
   const pane = workspace.locator(".app-side-panel");
-  await expect(pane.getByRole("heading", { name: "Letra", exact: true })).toBeVisible();
+  await expect(pane.getByRole("complementary", { name: "Letra", exact: true })).toBeVisible();
+  await expect(pane.getByRole("heading", { name: "Letra", exact: true })).toHaveCount(0);
+  await expect(pane.getByText("Traducción automática")).toHaveCount(0);
   await expect(pane.locator("[data-line-id]").first()).toBeVisible();
 
   const readSurface = () => pane.locator("aside").evaluate((el) => ({
     wrapper: getComputedStyle(el.parentElement!).backgroundColor,
     fill: getComputedStyle(el).backgroundImage,
-    heading: getComputedStyle(el.querySelector("h2")!).fontSize,
   }));
   const lyricSurface = await readSurface();
   expect(lyricSurface.wrapper).toBe("rgba(0, 0, 0, 0)");
   expect(lyricSurface.fill).toContain("linear-gradient");
-  expect(lyricSurface.heading).toBe("20px");
   await page.screenshot({ path: testInfo.outputPath("panel-letra.png") });
 
   await page.getByRole("button", { name: "Cola de reproducción" }).click();
@@ -781,4 +781,90 @@ test("previews window materials continuously across the main shell and keeps sol
   await options.getByRole("button", { name: "Sólida", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-window-effect", "solid");
   expect(await page.locator(".app-shell").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(7, 8, 10)");
+});
+
+test("centers desktop search and saves the transparency applied to the whole shell", async ({ page }) => {
+  await waitForApp(page);
+  const search = page.getByRole("combobox", { name: "Buscar canciones" });
+  const header = page.locator(".app-titlebar");
+  const midpoint = async () => {
+    const input = (await search.boundingBox())!;
+    const bar = (await header.boundingBox())!;
+    return Math.abs(input.x + input.width / 2 - bar.x - bar.width / 2);
+  };
+  expect(await midpoint()).toBeLessThan(2);
+  await page.setViewportSize({ width: 1024, height: 760 });
+  expect(await midpoint()).toBeLessThan(2);
+
+  const settings = page.getByRole("button", { name: "Ajustes", exact: true });
+  await settings.click();
+  const control = page.getByRole("slider", { name: "Transparencia" });
+  await expect(control).toHaveCount(0);
+  await page.getByRole("button", { name: "Transparente", exact: true }).click();
+  await expect(control).toHaveValue("24");
+  await control.fill("46");
+  await expect(control).toHaveAttribute("aria-valuetext", "46 por ciento");
+  const fill = () => page.locator(".app-shell").evaluate((s) => getComputedStyle(s).backgroundColor);
+  expect(await fill()).toMatch(/0\.54\)/);
+  await page.getByRole("button", { name: "Guardar cambios", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Guardar cambios", exact: true })).toBeDisabled();
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.windowEffect === "transparent");
+  await settings.click();
+  await expect(control).toHaveValue("46");
+  await control.fill("0");
+  expect(await fill()).not.toMatch(/0\.54\)/);
+  await page.getByRole("button", { name: "Inicio", exact: true }).click();
+  expect(await fill()).toMatch(/0\.54\)/);
+});
+
+test("navigates back and forward across an artist, album and library without a forced Home jump", async ({ page }) => {
+  const item = (title: string, id: string, artist = false) => ({
+    title, subtitle: artist ? "Artista" : "Álbum", cover: "", artist: "",
+    videoId: "", listId: artist ? "" : id, artistId: artist ? id : "",
+  });
+  await page.route("**/wails/runtime", async (route) => {
+    const args = route.request().postDataJSON()?.args;
+    if (args?.methodID === 2874917745) return route.fulfill({ json: [ {
+      title: "Para escuchar", items: [item("Artista de prueba", "test-artist", true), item("Álbum inaccesible", "inaccessible")],
+    } ] });
+    if (args?.methodID === 3916917430) {
+      const id = args.args[0];
+      await new Promise((resolve) => setTimeout(resolve, 320));
+      if (id === "inaccessible") return route.fulfill({ status: 422, body: "No disponible" });
+      return route.fulfill({ json: {
+        id, kind: id === "test-artist" ? "artist" : "album",
+        title: id === "test-artist" ? "Artista de prueba" : "Álbum interior",
+        artist: "", artistId: "", subtitle: "", meta: "", cover: "", tracks: [],
+        shelves: id === "test-artist" ? [{ title: "Álbumes", items: [item("Álbum interior", "inner-album")] }] : [],
+      } });
+    }
+    return route.continue();
+  });
+  await waitForApp(page);
+  const back = page.getByRole("button", { name: "Retroceder", exact: true });
+  const forward = page.getByRole("button", { name: "Avanzar", exact: true });
+  await expect(back).toBeDisabled();
+  await expect(forward).toBeDisabled();
+  await page.getByRole("button", { name: "Abrir Artista de prueba" }).click();
+  await expect(page.getByRole("heading", { name: "Abriendo", exact: true })).toHaveCount(0);
+  await expect(back).toBeEnabled();
+  await page.getByRole("button", { name: "Abrir Álbum interior" }).click();
+  await expect(page.getByRole("heading", { name: "Álbum interior", level: 1 })).toBeVisible();
+  await back.click();
+  await expect(page.getByRole("heading", { name: "Artista de prueba", level: 1 })).toBeVisible();
+  await forward.click();
+  await expect(page.getByRole("heading", { name: "Álbum interior", level: 1 })).toBeVisible();
+  await back.click();
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Biblioteca", level: 1 })).toBeVisible();
+  await expect(forward).toBeDisabled();
+  await back.click();
+  await expect(page.getByRole("heading", { name: "Artista de prueba", level: 1 })).toBeVisible();
+  await back.click();
+  await page.getByRole("button", { name: "Abrir Álbum inaccesible" }).click();
+  await expect(page.getByText("No se pudo abrir", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inicio", level: 1 })).toHaveCount(0);
+  await back.click();
+  await expect(page.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
 });

@@ -5,7 +5,6 @@ import { Cover } from "../ui/Cover";
 interface Props {
   title: string;
   art?: string;
-  navigation: ReactNode;
   actions: ReactNode;
 }
 
@@ -17,12 +16,11 @@ const points = Array.from({ length: 84 }, (_, i) => {
   return `${(112 + Math.cos(angle) * radius).toFixed(2)},${(112 + Math.sin(angle) * radius).toFixed(2)}`;
 }).join(" ");
 
-export function GagaSleeve({ title, art, navigation, actions }: Props) {
+export function GagaSleeve({ title, art, actions }: Props) {
   const steel = useId();
   const rim = useId();
   return (
     <header className="collection-header gaga-sleeve" data-artist-spotlight="lady-gaga">
-      <div className="collection-nav">{navigation}</div>
       <div className="gaga-layout">
         <div className="gaga-portrait">
           <svg viewBox="0 0 224 224" aria-hidden="true" className="gaga-halo">

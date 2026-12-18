@@ -31,6 +31,21 @@ export type View =
   | "favorites"
   | "settings";
 
+type Destination =
+  | { view: Exclude<View, "collection" | "playlists"> }
+  | { view: "playlists"; playlist?: Playlist }
+  | { view: "collection"; key: string; source: "id" | "artist" };
+
+function destinationKey(target: Destination): string {
+  if (target.view === "collection") return "collection:" + target.source + ":" + target.key;
+  if (target.view === "playlists") return "playlists:" + (target.playlist?.id ?? "");
+  return target.view;
+}
+
+const HISTORY_LIMIT = 48;
+let navigationRequest = 0;
+const collectionPages = new Map<string, Collection>();
+
 export type ToastKind = "ok" | "error" | "info";
 
 export interface Toast {
@@ -61,6 +76,8 @@ interface AppState {
   counts: StoredCounts | null;
 
   view: View;
+  history: Destination[];
+  historyIndex: number;
   activePlaylist: Playlist | null;
   playlistTracks: Track[];
   playlistLoading: boolean;
@@ -81,6 +98,9 @@ interface AppState {
 
   init: () => Promise<void>;
   go: (view: View, playlist?: Playlist) => void;
+  back: () => void;
+  forward: () => void;
+  navigate: (target: Destination, index?: number) => Promise<void>;
   openTrack: (track: Track, queue?: Track[], queueIndex?: number) => Promise<void>;
   loadLyrics: (trackId: string, refresh?: boolean) => Promise<void>;
   annotate: () => Promise<void>;
@@ -173,6 +193,8 @@ export const useApp = create<AppState>((set, get) => ({
   counts: null,
 
   view: "home",
+  history: [{ view: "home" }],
+  historyIndex: 0,
   activePlaylist: null,
   playlistTracks: [],
   playlistLoading: false,
@@ -196,7 +218,7 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const data = await api.bootstrap();
       set(applyBootstrap(data));
-      applyWindowEffect(data.settings?.windowEffect);
+      applyWindowEffect(data.settings?.windowEffect, data.settings?.windowTransparency);
       listenForProgress();
       void get().loadAccount();
       // The top bar announces a new build; a failed check stays silent.
@@ -209,11 +231,70 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   go: (view, playlist) => {
-    set({ view, activePlaylist: playlist ?? null, immersive: false });
-    if (view === "playlists" && playlist) {
-      void get().openPlaylist(playlist);
+    if (view === "collection") return;
+    void get().navigate(view === "playlists" ? { view, playlist } : { view });
+  },
+
+  back: () => {
+    const { history, historyIndex } = get();
+    if (historyIndex > 0) void get().navigate(history[historyIndex - 1], historyIndex - 1);
+  },
+
+  forward: () => {
+    const { history, historyIndex } = get();
+    if (historyIndex + 1 < history.length) void get().navigate(history[historyIndex + 1], historyIndex + 1);
+  },
+
+  navigate: async (target, index) => {
+    const key = destinationKey(target);
+    const { history, historyIndex } = get();
+    const same = key === destinationKey(history[historyIndex]);
+    const request = ++navigationRequest;
+    const active = () => request === navigationRequest;
+    const nextHistory = index !== undefined ? history : same
+      ? history.map((item, i) => i === historyIndex ? target : item)
+      : [...history.slice(0, historyIndex + 1), target].slice(-HISTORY_LIMIT);
+    const nextIndex = index ?? (same ? historyIndex : nextHistory.length - 1);
+
+    const cached = target.view === "collection" ? collectionPages.get(key) ?? null : null;
+    const freshPlaylist = target.view === "playlists" && target.playlist
+      ? get().playlists.find((item) => item.id === target.playlist?.id) ?? target.playlist
+      : null;
+    set({
+      history: nextHistory, historyIndex: nextIndex, view: target.view, immersive: false,
+      activePlaylist: freshPlaylist, playlistTracks: [], playlistLoading: Boolean(freshPlaylist),
+      collection: cached, collectionLoading: target.view === "collection" && !cached,
+    });
+
+    if (target.view === "favorites") {
+      void get().refreshLibrary();
+    } else if (freshPlaylist) {
+      try {
+        const tracks = await api.playlistTracks(freshPlaylist.id);
+        if (active()) set({ playlistTracks: tracks ?? [], playlistLoading: false });
+      } catch (error) {
+        if (!active()) return;
+        set({ playlistLoading: false });
+        get().notify("error", errorMessage(error));
+      }
+    } else if (target.view === "collection" && !cached) {
+      try {
+        const collection = await (target.source === "artist" ? api.openArtist(target.key) : api.openCollection(target.key));
+        if (!active()) return;
+        if (collectionPages.size >= HISTORY_LIMIT) {
+          const oldest = collectionPages.keys().next().value;
+          if (oldest !== undefined) collectionPages.delete(oldest);
+        }
+        collectionPages.set(key, collection);
+        set({ collection, collectionLoading: false });
+        const first = collection.tracks[0]?.providerId;
+        if (first) void api.warmTracks([first]);
+      } catch (error) {
+        if (!active()) return;
+        set({ collectionLoading: false });
+        get().notify("error", errorMessage(error));
+      }
     }
-    if (view === "favorites") void get().refreshLibrary();
   },
 
   openTrack: async (track, queue, queueIndex) => {
@@ -256,7 +337,7 @@ export const useApp = create<AppState>((set, get) => ({
       set({ annotating: false, annotateProgress: null });
       if (outcome.needsSetup) {
         get().notify("info", outcome.message || "Configura la IA en Ajustes");
-        set({ view: "settings" });
+        get().go("settings");
         return;
       }
       if (outcome.message) {
@@ -423,32 +504,13 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   openCollection: async (id) => {
-    if (!id) return;
-    set({ collectionLoading: true, view: "collection", collection: null });
-    try {
-      const collection = await api.openCollection(id);
-      set({ collection, collectionLoading: false });
-      // The first song is the one most likely to be pressed, so its URL is
-      // fetched while the page is being read.
-      const first = collection.tracks[0]?.providerId;
-      if (first) void api.warmTracks([first]);
-    } catch (error) {
-      set({ collectionLoading: false, view: "home" });
-      get().notify("error", errorMessage(error));
-    }
+    if (id) await get().navigate({ view: "collection", key: id, source: "id" });
   },
 
   setSidePanel: (panel) => set({ sidePanel: panel }),
 
   openArtist: async (name) => {
-    if (!name) return;
-    set({ collectionLoading: true, view: "collection", collection: null });
-    try {
-      set({ collection: await api.openArtist(name), collectionLoading: false });
-    } catch (error) {
-      set({ collectionLoading: false });
-      get().notify("error", errorMessage(error));
-    }
+    if (name) await get().navigate({ view: "collection", key: name, source: "artist" });
   },
 
   loadAppUpdate: async () => {
@@ -504,25 +566,13 @@ export const useApp = create<AppState>((set, get) => ({
       await get().refreshPlaylists();
       if (result.playlist) {
         await get().openPlaylist(result.playlist);
-        set({ view: "playlists" });
       }
     } catch (error) {
       get().notify("error", errorMessage(error));
     }
   },
 
-  openPlaylist: async (playlist) => {
-    set({ activePlaylist: playlist, playlistTracks: [], playlistLoading: true });
-    try {
-      const tracks = await api.playlistTracks(playlist.id);
-      if (get().activePlaylist !== playlist) return;
-      set({ playlistTracks: tracks ?? [], playlistLoading: false });
-    } catch (error) {
-      if (get().activePlaylist !== playlist) return;
-      set({ playlistLoading: false });
-      get().notify("error", errorMessage(error));
-    }
-  },
+  openPlaylist: (playlist) => get().navigate({ view: "playlists", playlist }),
 
   createPlaylist: async (name) => {
     try {
@@ -539,7 +589,12 @@ export const useApp = create<AppState>((set, get) => ({
   deletePlaylist: async (id) => {
     try {
       await api.deletePlaylist(id);
-      set({ activePlaylist: null, playlistTracks: [] });
+      const { history, historyIndex } = get();
+      const keep = (item: Destination) => item.view !== "playlists" || item.playlist?.id !== id;
+      const cursor = history.slice(0, historyIndex + 1).filter(keep).length - 1;
+      const entries = history.filter(keep);
+      set({ history: entries, historyIndex: Math.max(0, cursor) });
+      if (!keep(history[historyIndex])) get().go("playlists");
       await get().refreshPlaylists();
       get().notify("ok", "Lista eliminada");
     } catch (error) {
@@ -564,7 +619,7 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       await api.removeFromPlaylist(playlistId, position);
       const playlist = get().activePlaylist;
-      if (playlist) await get().openPlaylist(playlist);
+      if (playlist?.id === playlistId) await get().openPlaylist(playlist);
       await get().refreshPlaylists();
     } catch (error) {
       get().notify("error", errorMessage(error));
@@ -575,7 +630,7 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       await api.movePlaylistItem(playlistId, from, to);
       const playlist = get().activePlaylist;
-      if (playlist) await get().openPlaylist(playlist);
+      if (playlist?.id === playlistId) await get().openPlaylist(playlist);
     } catch (error) {
       get().notify("error", errorMessage(error));
     }
@@ -585,7 +640,7 @@ export const useApp = create<AppState>((set, get) => ({
     try {
       const settings = await api.saveSettings(input);
       set({ settings });
-      applyWindowEffect(settings.windowEffect);
+      applyWindowEffect(settings.windowEffect, settings.windowTransparency);
       if (!settings.keyStoreAvailable || settings.keyStoreError) {
         get().notify("error", settings.keyStoreError || "El almacen de credenciales no esta disponible");
         return false;

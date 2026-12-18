@@ -186,6 +186,7 @@ export interface Settings {
   features: Features;
   accent: string;
   windowEffect: WindowEffect;
+  windowTransparency: number;
   hasKey: boolean;
   keyStoreAvailable: boolean;
   configPath: string;
@@ -251,6 +252,7 @@ export interface SettingsInput {
   features: Features;
   accent: string;
   windowEffect: WindowEffect;
+  windowTransparency?: number;
   apiKey: string;
 }
 

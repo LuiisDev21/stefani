@@ -11,7 +11,7 @@ html[data-window-effect="acrylic"] {
   --window-stage-light: 48%;
 }
 html[data-window-effect="transparent"] {
-  --window-tint: 76%;
+  --window-tint: var(--window-transparent-tint, 76%);
   --window-stage-light: 32%;
 }
 html:is([data-window-effect="mica"], [data-window-effect="acrylic"], [data-window-effect="transparent"]),

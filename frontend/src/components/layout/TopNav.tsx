@@ -1,4 +1,4 @@
-import { Download, LoaderCircle, Menu, Search, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, LoaderCircle, Menu, Search, Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
 import { formatTime } from "../../lib/format";
@@ -23,6 +23,10 @@ const MAX_RESULTS = 12;
 export function TopNav({ onToggleNav }: TopNavProps) {
   const view = useApp((state) => state.view);
   const go = useApp((state) => state.go);
+  const back = useApp((state) => state.back);
+  const forward = useApp((state) => state.forward);
+  const canGoBack = useApp((state) => state.historyIndex > 0);
+  const canGoForward = useApp((state) => state.historyIndex + 1 < state.history.length);
   const appUpdate = useApp((state) => state.appUpdate);
   const query = useApp((state) => state.searchQuery);
   const searching = useApp((state) => state.searching);
@@ -170,6 +174,14 @@ export function TopNav({ onToggleNav }: TopNavProps) {
           <LogoMark size={19} />
           <span className="font-display text-[14px] font-semibold tracking-[-0.03em]">STEFANI</span>
         </button>
+        <div className="stage-history" role="group" aria-label="Historial de navegación">
+          <button type="button" onClick={back} disabled={!canGoBack} aria-label="Retroceder" title="Retroceder">
+            <ChevronLeft size={16} aria-hidden="true" />
+          </button>
+          <button type="button" onClick={forward} disabled={!canGoForward} aria-label="Avanzar" title="Avanzar">
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       <div ref={boxRef} className="relative min-w-0" style={{ ["--wails-draggable" as string]: "no-drag" }}>

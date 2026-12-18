@@ -1,6 +1,6 @@
 import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
-import { LoaderCircle, ArrowDown, ArrowLeft, ArrowUp, ListMusic, Plus, Search, Trash2, UploadCloud } from "lucide-react";
+import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Plus, Search, Trash2, UploadCloud } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../lib/api";
 import { formatRelativeDate, formatTime, plural } from "../../lib/format";
@@ -24,7 +24,6 @@ export function PlaylistsView() {
   const active = useApp((state) => state.activePlaylist);
   const tracks = useApp((state) => state.playlistTracks);
   const listLoading = useApp((state) => state.playlistLoading);
-  const go = useApp((state) => state.go);
   const openPlaylist = useApp((state) => state.openPlaylist);
   const createPlaylist = useApp((state) => state.createPlaylist);
   const deletePlaylist = useApp((state) => state.deletePlaylist);
@@ -91,7 +90,6 @@ export function PlaylistsView() {
           mosaic={!active.artwork ? coverSources : undefined}
           detail={listLoading ? undefined : `${plural(tracks.length, "canción", "canciones")} · ${formatTime(totalMs)}`}
           description={active.description}
-          navigation={<Button size="sm" variant="ghost" icon={<ArrowLeft className="h-3.5 w-3.5" />} onClick={() => go("playlists")}>Listas</Button>}
           extra={<Button size="sm" variant="subtle" onClick={() => openRename(active)}>Editar</Button>}
           onPlay={tracks.length ? () => void openTrack(tracks[0], tracks) : undefined}
         />

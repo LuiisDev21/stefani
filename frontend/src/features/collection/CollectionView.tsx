@@ -1,4 +1,4 @@
-import { ChevronLeft, Shuffle } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { useApp } from "../../stores/appStore";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -6,7 +6,6 @@ import { ShelfRow } from "../../components/home/ShelfRow";
 import { SectionTitle } from "../../components/ui/SectionTitle";
 import { TrackList } from "../../components/track/TrackList";
 import { isLadyGagaProfile } from "./artistSpotlight";
-import { TopBar } from "../../components/layout/TopBar";
 
 /**
  * One page of the catalogue: an album, a playlist or an artist. Albums and
@@ -16,53 +15,29 @@ import { TopBar } from "../../components/layout/TopBar";
 export function CollectionView() {
   const collection = useApp((state) => state.collection);
   const loading = useApp((state) => state.collectionLoading);
-  const go = useApp((state) => state.go);
   const openTrack = useApp((state) => state.openTrack);
   const openCollection = useApp((state) => state.openCollection);
 
-  const back = (
-    <button
-      type="button"
-      onClick={() => go("home")}
-      className="mb-4 inline-flex h-8 items-center gap-1.5 rounded-full pr-3 pl-2 text-[12.5px] text-muted transition-colors hover:text-ink"
-      aria-label="Volver al inicio"
-    >
-      <ChevronLeft size={16} strokeWidth={2} />
-      Inicio
-    </button>
-  );
-
   if (loading) {
     return (
-      <>
-        <TopBar title="Abriendo" />
-        <div className="stage-content pb-28">
-          {back}
-          <div className="flex animate-pulse items-end gap-6" role="status" aria-label="Cargando colección">
-            <div className="h-[168px] w-[168px] rounded-[10px] bg-surface" />
-            <div className="space-y-3 pb-2">
-              <div className="h-3 w-16 rounded bg-surface" />
-              <div className="h-8 w-72 rounded bg-surface" />
-              <div className="h-3 w-48 rounded bg-surface" />
-            </div>
+      <div className="stage-content pt-6 pb-20" aria-busy="true">
+        <div className="flex items-end gap-5 motion-safe:animate-pulse" role="status" aria-label="Cargando colección">
+          <div className="aspect-square w-[min(29%,168px)] shrink-0 rounded-[10px] bg-surface" />
+          <div className="min-w-0 flex-1 space-y-3 pb-2">
+            <div className="h-3 w-16 rounded bg-surface" />
+            <div className="h-7 w-full max-w-64 rounded bg-surface" />
+            <div className="h-3 w-3/5 max-w-44 rounded bg-surface" />
           </div>
         </div>
-      </>
+      </div>
     );
   }
 
   if (!collection) {
     return (
-      <>
-        <TopBar title="Colección" />
-        <div className="stage-content pb-28">
-          {back}
-          <EmptyState
-            title="No se pudo abrir"
-            description="La colección no está disponible en esta cuenta."
-          />
-        </div>
-      </>
+      <div className="stage-content pt-6 pb-20">
+        <EmptyState title="No se pudo abrir" description="La colección no está disponible en esta cuenta." />
+      </div>
     );
   }
 
@@ -79,6 +54,15 @@ export function CollectionView() {
   // The subtitle repeats the kind ("Álbum • 2026"), which the label already says.
   const detail = collection.subtitle.replace(/^(Álbum|EP|Sencillo|Single|Lista|Playlist)\s*•\s*/i, "");
 
+  const seen = new Set([kindLabel.toLocaleLowerCase(), collection.title.toLocaleLowerCase()]);
+  const metadata = [collection.artist, detail, collection.meta].flatMap((part) => part.split(" • "))
+    .map((part) => part.trim()).filter((part) => {
+      const key = part.toLocaleLowerCase();
+      if (!part || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).join(" · ");
+
   return (
     <>
       <CollectionHeader
@@ -86,10 +70,9 @@ export function CollectionView() {
         title={collection.title}
         kind={kindLabel}
         art={collection.cover}
-        detail={[collection.artist, detail, collection.meta].filter((part) => part && part !== kindLabel).join(" · ")}
+        detail={metadata}
         portrait={collection.kind === "artist"}
         variant={isLadyGagaProfile(collection) ? "lady-gaga" : undefined}
-        navigation={back}
         onPlay={collection.tracks.length ? () => playAll(false) : undefined}
         extra={
           <button type="button" onClick={() => playAll(true)} disabled={!collection.tracks.length}

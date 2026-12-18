@@ -76,3 +76,34 @@ func readFile(t *testing.T, path string) string {
 	}
 	return string(data)
 }
+
+func TestWindowTransparencyLoadsDefaultsAndKeepsZero(t *testing.T) {
+	for _, tc := range []struct {
+		name, raw string
+		want      int
+	}{
+		{"old file", `{"windowEffect":"transparent"}`, 24},
+		{"opaque", `{"windowEffect":"transparent","windowTransparency":0}`, 0},
+		{"low", `{"windowEffect":"transparent","windowTransparency":-3}`, 0},
+		{"high", `{"windowEffect":"transparent","windowTransparency":101}`, 60},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "config.json")
+			if err := os.WriteFile(path, []byte(tc.raw), 0600); err != nil {
+				t.Fatal(err)
+			}
+			store := NewStore(path)
+			cfg, err := store.Load()
+			if err != nil || cfg.WindowTransparency != tc.want {
+				t.Fatalf("load got %d, err %v; want %d", cfg.WindowTransparency, err, tc.want)
+			}
+			if err = store.Save(cfg); err != nil {
+				t.Fatal(err)
+			}
+			cfg, err = store.Load()
+			if err != nil || cfg.WindowTransparency != tc.want {
+				t.Fatalf("reload got %d, err %v; want %d", cfg.WindowTransparency, err, tc.want)
+			}
+		})
+	}
+}
