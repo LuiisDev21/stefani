@@ -303,6 +303,8 @@ test("switches the immersive visual scene without resetting local audio", async 
   await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
   const before = await audio.evaluate((el: HTMLAudioElement) => ({ time: el.currentTime, src: el.currentSrc }));
   const thumb = scene.locator(".immersive-style-thumb");
+  await expect(thumb).toHaveCSS("background-color", "rgba(255, 255, 255, 0.14)");
+  await expect(scene.locator(".immersive-style-switch")).toHaveCSS("background-color", "rgba(12, 12, 15, 0.4)");
   const start = (await thumb.boundingBox())!.x;
   await scene.getByRole("button", { name: "Cl\u00e1sico" }).click();
   await expect(scene).toHaveAttribute("data-immersive-scene", "classic");
