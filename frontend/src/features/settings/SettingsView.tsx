@@ -3,7 +3,7 @@ import { LyricSettingsSection } from "./LyricSettingsSection";
 import { LyricSourcesSection } from "./LyricSourcesSection";
 import { filterSections, SETTINGS_AREAS } from "./catalog";
 import { BookOpen, CheckCircle2, Info as InfoIcon, KeyRound, ListMusic, Palette, PlugZap, Search, SlidersHorizontal, Trash2, UserRound, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { z } from "zod";
 import { api, errorMessage } from "../../lib/api";
 import { useApp } from "../../stores/appStore";
@@ -49,6 +49,10 @@ const llmSchema = z.object({
   timeoutSeconds: z.number().int().min(5, "Minimo 5 s").max(300, "Maximo 300 s"),
   maxRetries: z.number().int().min(0, "Minimo 0").max(5, "Maximo 5"),
 });
+
+function endpointOrigin(value: string) {
+  try { return new URL(value).origin; } catch { return null; }
+}
 
 const settingsIcons: Record<string, typeof Search> = {
   apariencia: Palette, musica: SlidersHorizontal, letras: ListMusic, cuenta: UserRound,
@@ -129,6 +133,10 @@ export function SettingsView() {
   }
 
   const update = (patch: Partial<Settings["llm"]>) => {
+    if (patch.baseUrl !== undefined && endpointOrigin(form.llm.baseUrl) !== endpointOrigin(patch.baseUrl)) {
+      setApiKey("");
+      setErrors([]);
+    }
     setForm({ ...form, llm: { ...form.llm, ...patch } });
   };
 
@@ -149,10 +157,17 @@ export function SettingsView() {
     presetByID(form.llm.provider) ??
     LLM_PRESETS.find((preset) => preset.baseUrl.replace(/\/$/, "") === form.llm.baseUrl.replace(/\/$/, ""));
 
+  const requiresProviderKey = Boolean(settings?.hasKey &&
+    endpointOrigin(settings.llm.baseUrl) !== endpointOrigin(form.llm.baseUrl));
+
   const persist = async () => {
     const parsed = llmSchema.safeParse(form.llm);
     if (!parsed.success) {
       setErrors(parsed.error.issues.map((issue) => issue.message));
+      return false;
+    }
+    if (requiresProviderKey && !apiKey.trim()) {
+      setErrors(["Escribe la clave del nuevo proveedor. No se reutilizará la clave guardada."]);
       return false;
     }
     setErrors([]);
@@ -280,6 +295,7 @@ export function SettingsView() {
               <ProviderSection
                 form={form}
                 apiKey={apiKey}
+                requiresProviderKey={requiresProviderKey}
                 errors={errors}
                 models={models}
                 modelsNotice={modelsNotice}
@@ -425,6 +441,7 @@ function AccountSection({
 function ProviderSection({
   form,
   apiKey,
+  requiresProviderKey,
   errors,
   models,
   modelsNotice,
@@ -439,6 +456,7 @@ function ProviderSection({
 }: {
   form: Settings;
   apiKey: string;
+  requiresProviderKey: boolean;
   errors: string[];
   models: string[];
   modelsNotice: string;
@@ -467,10 +485,15 @@ function ProviderSection({
                 onClick={() => onApplyPreset(preset)}
                 className={
                   active
-                    ? "rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
-                    : "rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
+                    ? "provider-option rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
+                    : "provider-option rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
                 }
               >
+                <span
+                  aria-hidden="true"
+                  className="provider-mark"
+                  style={{ "--provider-logo": `url("/provider-icons/${preset.icon}.svg")` } as CSSProperties}
+                />
                 {preset.name}
               </button>
             );
@@ -481,13 +504,15 @@ function ProviderSection({
             onClick={() => onApplyPreset(undefined)}
             className={
               !activePreset
-                ? "rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
-                : "rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
+                ? "provider-option rounded-full border border-accent bg-accent/6 px-3.5 py-1.5 text-[13px] text-accent"
+                : "provider-option rounded-full border border-line px-3.5 py-1.5 text-[13px] text-muted transition-colors hover:bg-elevated hover:text-ink"
             }
           >
+            <SlidersHorizontal aria-hidden="true" size={14} />
             Personalizado
           </button>
         </div>
+        {activePreset?.id === "cerebras" && <p className="mt-2 text-[12px] text-muted">{activePreset.note}</p>}
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -545,7 +570,7 @@ function ProviderSection({
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Field label={form.hasKey ? "Clave guardada (escribe otra para reemplazarla)" : "Clave de API"}>
+        <Field label={requiresProviderKey ? "Clave del nuevo proveedor" : form.hasKey ? "Clave guardada (escribe otra para reemplazarla)" : "Clave de API"}>
           <div className="relative">
             <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
             <input
@@ -553,7 +578,7 @@ function ProviderSection({
               value={apiKey}
               autoComplete="off"
               onChange={(event) => onApiKeyChange(event.target.value)}
-              placeholder={form.hasKey ? "••••••••••••" : "sk-..."}
+              placeholder={form.hasKey && !requiresProviderKey ? "••••••••••••" : "Pega tu clave"}
               className={`${inputClass} pl-9`}
             />
           </div>
@@ -635,13 +660,13 @@ function ProviderSection({
           size="sm"
           variant="danger"
           icon={<Trash2 className="h-3.5 w-3.5" />}
-          disabled={!form.hasKey}
+          disabled={!form.hasKey || requiresProviderKey}
           onClick={onClearKey}
         >
           Eliminar clave
         </Button>
         <span className="text-[11px] text-faint">
-          {form.hasKey ? "Hay una clave guardada en el sistema" : "Sin clave guardada"}
+          {requiresProviderKey ? "Se necesita una clave para este proveedor" : form.hasKey ? "Hay una clave guardada en el sistema" : "Sin clave guardada"}
         </span>
       </div>
       {testResult ? (

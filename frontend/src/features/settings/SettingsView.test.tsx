@@ -120,6 +120,30 @@ beforeEach(() => {
 });
 
 describe("SettingsView", () => {
+
+  it("requires a fresh key when a saved key belongs to another host", async () => {
+    const state = makeState();
+    state.settings = { ...settings, hasKey: true };
+    useApp.mockImplementation((selector: (value: typeof state) => unknown) => selector(state));
+    usePlayer.mockImplementation((selector: (value: { current: null }) => unknown) => selector({ current: null }));
+    render(<SettingsView />);
+    await user.click(screen.getByRole("button", { name: "Proveedor de IA" }));
+    await user.type(screen.getByLabelText("Clave guardada (escribe otra para reemplazarla)"), "old-draft");
+    await user.click(screen.getByRole("button", { name: "Cerebras" }));
+    expect(screen.getByLabelText("Clave del nuevo proveedor")).toHaveValue("");
+    await user.click(screen.getByRole("button", { name: "Guardar y probar conexión" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("No se reutilizará la clave guardada");
+    expect(state.saveSettings).not.toHaveBeenCalled();
+    expect(state.testLLM).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText("Clave del nuevo proveedor"), "cerebras-test-key");
+    await user.click(screen.getByRole("button", { name: "Guardar y probar conexión" }));
+    await waitFor(() => expect(state.saveSettings).toHaveBeenCalledWith(expect.objectContaining({
+      apiKey: "cerebras-test-key",
+      llm: expect.objectContaining({ provider: "cerebras", baseUrl: "https://api.cerebras.ai/v1", model: "gpt-oss-120b" }),
+    })));
+    expect(state.testLLM).toHaveBeenCalledOnce();
+  });
+
   it("starts on Apariencia with the active nav button marked as the current page", () => {
     renderSettings();
 

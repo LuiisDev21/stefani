@@ -14,6 +14,7 @@
 export interface LLMPreset {
   id: string;
   name: string;
+  icon: string;
   baseUrl: string;
   model: string;
   models: string[];
@@ -28,6 +29,7 @@ export interface LLMPreset {
 export const LLM_PRESETS: LLMPreset[] = [
   {
     id: "opencode-go",
+    icon: "opencode",
     name: "OpenCode Go",
     baseUrl: "https://opencode.ai/inference/go/openai/v1",
     model: "deepseek-v4.1-flash",
@@ -55,6 +57,7 @@ export const LLM_PRESETS: LLMPreset[] = [
   },
   {
     id: "deepseek",
+    icon: "deepseek",
     name: "DeepSeek",
     baseUrl: "https://api.deepseek.com/v1",
     model: "deepseek-flash",
@@ -64,6 +67,7 @@ export const LLM_PRESETS: LLMPreset[] = [
   },
   {
     id: "openai",
+    icon: "openai",
     name: "OpenAI",
     baseUrl: "https://api.openai.com/v1",
     model: "gpt-6-luna",
@@ -73,6 +77,7 @@ export const LLM_PRESETS: LLMPreset[] = [
   },
   {
     id: "gemini",
+    icon: "gemini",
     name: "Google Gemini",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/",
     model: "gemini-3.8-flash",
@@ -82,6 +87,7 @@ export const LLM_PRESETS: LLMPreset[] = [
   },
   {
     id: "xai",
+    icon: "xai",
     name: "xAI (Grok)",
     baseUrl: "https://api.x.ai/v1",
     model: "grok-4.7",
@@ -91,6 +97,7 @@ export const LLM_PRESETS: LLMPreset[] = [
   },
   {
     id: "groq",
+    icon: "groq",
     name: "Groq",
     baseUrl: "https://api.groq.com/openai/v1",
     model: "llama-3.3-70b-versatile",
@@ -99,7 +106,18 @@ export const LLM_PRESETS: LLMPreset[] = [
     note: "Inferencia muy rápida. Ideal para anotar muchas canciones seguidas.",
   },
   {
+    id: "cerebras",
+    icon: "cerebras",
+    name: "Cerebras",
+    baseUrl: "https://api.cerebras.ai/v1",
+    model: "gpt-oss-120b",
+    models: ["gpt-oss-120b", "qwen-3.8-27b", "inkling-2-small"],
+    docsUrl: "https://inference-docs.cerebras.ai/resources/openai",
+    note: "Usa una clave de Cerebras. Puedes descubrir los modelos disponibles para tu cuenta al probar la conexión.",
+  },
+  {
     id: "mistral",
+    icon: "mistral",
     name: "Mistral",
     baseUrl: "https://api.mistral.ai/v1",
     model: "mistral-large-latest",
@@ -109,6 +127,7 @@ export const LLM_PRESETS: LLMPreset[] = [
   },
   {
     id: "openrouter",
+    icon: "openrouter",
     name: "OpenRouter",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "deepseek/deepseek-chat",
@@ -118,6 +137,7 @@ export const LLM_PRESETS: LLMPreset[] = [
   },
   {
     id: "ollama",
+    icon: "ollama",
     name: "Ollama (local)",
     baseUrl: "http://127.0.0.1:11434/v1",
     model: "llama3.2",
@@ -128,6 +148,7 @@ export const LLM_PRESETS: LLMPreset[] = [
   },
   {
     id: "lmstudio",
+    icon: "lmstudio",
     name: "LM Studio (local)",
     baseUrl: "http://127.0.0.1:1234/v1",
     model: "local-model",

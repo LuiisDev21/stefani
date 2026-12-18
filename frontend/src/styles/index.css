@@ -746,3 +746,13 @@ html[data-window-effect="transparent"] #main-content {
   font: 600 10px/1 var(--font-sans);
   box-shadow: 0 0 0 1px var(--color-line-strong);
 }
+
+.provider-option { display: inline-flex; align-items: center; gap: 7px; }
+.provider-mark {
+  display: inline-block;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background-color: currentColor;
+  mask: var(--provider-logo) center / contain no-repeat;
+}

@@ -28,6 +28,7 @@ binario. Verificado sobre las versiones realmente instaladas (`go.mod`,
 | Lucide React | ISC |
 | Zod 4 | MIT |
 | clsx | MIT |
+| Lobe Icons (solo SVG de proveedores, 1.107.0) | MIT |
 
 ## Fuentes
 
@@ -59,8 +60,10 @@ ejecucion: no se incluye ninguna grabacion de terceros.
 
 ## Marcas
 
-STEFANI es un nombre de trabajo. No se usa ninguna marca de terceros en la
-interfaz ni en los instaladores. El icono de la aplicacion es el que trae la
+STEFANI es un nombre de trabajo. Los iconos de proveedores de IA en Ajustes se
+identifican con sus marcas; pertenecen a sus respectivos titulares y no implican
+afiliación. Los SVG proceden de Lobe Icons (aviso en
+`frontend/public/provider-icons/LICENSE.txt`). El icono de la aplicacion es el que trae la
 plantilla de Wails y queda pendiente de diseno propio: se documenta como
 provisional, no como identidad final.
 

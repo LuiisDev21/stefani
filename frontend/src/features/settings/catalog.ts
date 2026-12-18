@@ -19,7 +19,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: "letras", title: "Letras", area: "day-to-day", terms: ["karaoke", "tamaño", "brillo", "glow", "animación", "traducción", "desfase", "pronunciación", "inglés", "británico", "estadounidense"] },
   { id: "cuenta", title: "Cuenta", area: "services", terms: ["google", "youtube", "perfil", "sesión", "conectar", "playlist"] },
   { id: "fuentes-letras", title: "Fuentes de letras", area: "services", terms: ["lyrics", "lrclib", "lrc", "sincronizada", "sílaba", "palabra", "proveedor"] },
-  { id: "proveedor", title: "Proveedor de IA", area: "services", terms: ["modelo", "api", "clave", "temperatura", "preset", "openai", "deepseek", "timeout", "reintentos", "json"] },
+  { id: "proveedor", title: "Proveedor de IA", area: "services", terms: ["modelo", "api", "clave", "temperatura", "preset", "openai", "deepseek", "cerebras", "timeout", "reintentos", "json"] },
   { id: "acerca", title: "Acerca de", area: "app", terms: ["versión", "actualización", "info", "copia de seguridad", "importar", "exportar", "respaldo"] },
 ];
 

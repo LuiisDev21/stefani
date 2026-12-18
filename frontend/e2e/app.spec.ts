@@ -583,3 +583,26 @@ test("finds playback settings without accents and keeps advanced fields out of t
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("");
 });
+
+test("selects Cerebras and serves every provider logo locally", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await page.getByRole("searchbox", { name: "Buscar ajustes" }).fill("cerebras");
+  await expect(page.getByRole("heading", { name: "Proveedor de IA" })).toBeVisible();
+  await page.getByRole("button", { name: "Cerebras", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Cerebras", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByLabel("URL base")).toHaveValue("https://api.cerebras.ai/v1");
+  await expect(page.locator('input[list="llm-model-options"]')).toHaveValue("gpt-oss-120b");
+  const assets = await page.locator(".provider-mark").evaluateAll(async (marks) => {
+    return Promise.all(marks.map(async (mark) => {
+      const value = getComputedStyle(mark).maskImage;
+      const url = value.match(/\/provider-icons\/[a-z-]+\.svg/)?.[0];
+      if (!url) return null;
+      const res = await fetch(url);
+      return { url, exists: res.ok && (await res.text()).startsWith("<svg") };
+    }));
+  });
+  expect(assets).toHaveLength(11);
+  expect(assets.every((asset) => asset?.exists)).toBe(true);
+  expect(assets.map((asset) => asset?.url)).toContain("/provider-icons/cerebras.svg");
+});
