@@ -694,7 +694,12 @@ test("selects Cerebras and serves every provider logo locally", async ({ page })
   await page.getByRole("button", { name: "Cerebras", exact: true }).click();
   await expect(page.getByRole("button", { name: "Cerebras", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByLabel("URL base")).toHaveValue("https://api.cerebras.ai/v1");
-  await expect(page.locator('input[list="llm-model-options"]')).toHaveValue("gpt-oss-120b");
+  const model = page.getByRole("textbox", { name: "Modelo", exact: true });
+  await expect(model).toHaveValue("gpt-oss-120b");
+  await page.getByRole("combobox", { name: "Modelos sugeridos" }).click();
+  await expect(page.getByRole("option", { name: "gpt-oss-120b" })).toBeVisible();
+  await page.getByRole("option", { name: "qwen-3.8-27b" }).click();
+  await expect(model).toHaveValue("qwen-3.8-27b");
   const assets = await page.locator(".provider-mark").evaluateAll(async (marks) => {
     return Promise.all(marks.map(async (mark) => {
       const value = getComputedStyle(mark).maskImage;

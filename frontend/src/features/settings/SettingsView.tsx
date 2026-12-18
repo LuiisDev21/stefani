@@ -540,7 +540,7 @@ function ProviderSection({
               className="h-9 w-full" />
           ) : (
             <input
-
+              aria-label="Modelo"
               value={form.llm.model}
               onChange={(event) => onUpdate({ model: event.target.value })}
               placeholder={activePreset?.model ?? "nombre-del-modelo"}
