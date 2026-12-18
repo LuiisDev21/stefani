@@ -48,7 +48,7 @@ export function SidePanel({
     <aside
       {...dataAttributes}
       aria-label={label}
-      className={`relative flex h-full shrink-0 flex-col bg-bg ${className}`}
+      className={`stage-side-panel relative flex h-full shrink-0 flex-col ${className}`}
       style={{ width: `${width}px`, maxWidth: "calc(100vw - 300px)" }}
     >
       <div

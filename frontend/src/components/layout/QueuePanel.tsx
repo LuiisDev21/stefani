@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Mic, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ListMusic, Mic, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { formatTime } from "../../lib/format";
 import { updateQueuePrefs, useQueuePrefs } from "../../lib/queuePrefs";
@@ -7,6 +7,7 @@ import { usePlayer } from "../../stores/playerStore";
 import { Cover } from "../ui/Cover";
 import { Switch } from "../ui/Switch";
 import { SidePanel } from "./SidePanel";
+import { SidePanelHeading } from "./SidePanelHeading";
 
 /**
  * The right panel showing what plays next. Rows jump straight to a song, and
@@ -54,21 +55,20 @@ export function QueuePanel() {
 
   return (
     <SidePanel className="queue-panel" label="Cola" resizeLabel="Cambiar el ancho del panel de la cola">
-      <header className="flex items-center justify-between px-4 pt-4 pb-2">
-        <p className="text-[20px] font-bold tracking-[-0.025em] text-ink">Cola</p>
+      <SidePanelHeading title="Cola" icon={<ListMusic size={16} />} action={
         <button
           type="button"
           onClick={() => setSidePanel("lyrics")}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:text-ink"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
           aria-label="Volver a la letra"
           title="Volver a la letra"
         >
           <Mic size={15} strokeWidth={2} className="hidden lg:block" />
           <X size={15} strokeWidth={2} className="lg:hidden" />
         </button>
-      </header>
+      } />
 
-      <div className="mx-4 border-b border-line-soft pb-3 pt-1">
+      <div className="stage-panel-inset border-b border-line-soft pb-2 pt-2">
         <div className="py-1">
           <Switch
             checked={prefs.autoplay}
@@ -79,7 +79,7 @@ export function QueuePanel() {
         </div>
       </div>
 
-      <div className="scroll-area min-h-0 flex-1 px-4 pb-8">
+      <div className="stage-panel-body scroll-area min-h-0 flex-1 pb-8">
         {current ? (
           <>
             <p className="mt-2 text-[11px] text-muted">Sonando ahora</p>

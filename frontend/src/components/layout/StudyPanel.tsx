@@ -1,3 +1,4 @@
+import { Mic2 } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { useLyricPrefs } from "../../lib/lyricPrefs";
 import { useMachineTranslations } from "../../lib/useMachineTranslations";
@@ -6,6 +7,7 @@ import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { LyricsView } from "../lyrics/LyricsView";
 import { SidePanel } from "./SidePanel";
+import { SidePanelHeading } from "./SidePanelHeading";
 
 /**
  * Right panel: the lyrics of the current track.
@@ -71,26 +73,17 @@ export function StudyPanel() {
         "data-lyrics-notice": lyrics?.notice ?? "",
       }}
     >
-      <div className="px-6 pt-5">
-        <div className="mx-auto w-full max-w-[860px]">
-          <div className="flex min-w-0 items-center gap-2">
-            <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink" title={syncLabel || undefined}>
-              Letra
-            </p>
-            {!lyrics?.available && loading && current ? (
-              <span className="truncate text-[11px] text-muted">Buscando…</span>
-            ) : null}
-          </div>
-          {!hasGeneratedAnnotations && prefs.translation && Object.keys(translations).length > 0 ? (
-            <p className="mt-2 text-[10.5px] text-faint">Traducción automática</p>
-          ) : null}
-          {!hasGeneratedAnnotations && prefs.translation && machineNotice ? (
-            <p className="mt-2 text-[10.5px] text-faint">{machineNotice}</p>
-          ) : null}
-        </div>
-      </div>
+      <SidePanelHeading title="Letra" icon={<Mic2 size={16} />} hint={syncLabel || undefined}
+        status={!lyrics?.available && loading && current ? (
+          <span className="truncate text-[11px] text-muted">Buscando…</span>
+        ) : undefined}>
+        {!hasGeneratedAnnotations && prefs.translation && Object.keys(translations).length > 0 ? (
+          <p>Traducción automática</p>
+        ) : null}
+        {!hasGeneratedAnnotations && prefs.translation && machineNotice ? <p>{machineNotice}</p> : null}
+      </SidePanelHeading>
 
-      <div className="mt-4 min-h-0 flex-1 px-6">
+      <div className="stage-panel-body mt-3 min-h-0 flex-1">
         <div className="mx-auto h-full w-full max-w-[860px]">
           <LyricsView
             lyrics={lyrics}

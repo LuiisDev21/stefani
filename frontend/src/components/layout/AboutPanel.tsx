@@ -1,9 +1,10 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Info } from "lucide-react";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { AboutView } from "../about/AboutView";
 import { IconButton } from "../ui/IconButton";
 import { SidePanel } from "./SidePanel";
+import { SidePanelHeading } from "./SidePanelHeading";
 
 /**
  * Right panel with the "About this song" view. It opens from the info button
@@ -15,15 +16,12 @@ export function AboutPanel() {
 
   return (
     <SidePanel label="Acerca de esta canción" resizeLabel="Cambiar el ancho del panel de información">
-      <div className="px-6 pt-5">
-        <div className="flex items-start justify-between gap-2">
-          <p className="text-[17px] font-semibold tracking-[-0.02em] text-ink">Acerca de esta canción</p>
-          <IconButton label="Volver a la letra" size="sm" onClick={() => setSidePanel("lyrics")}>
-            <ArrowLeft className="h-3.5 w-3.5" />
-          </IconButton>
-        </div>
-      </div>
-      <div className="mt-4 min-h-0 flex-1 px-6">
+      <SidePanelHeading title="Acerca de esta canción" icon={<Info size={16} />} action={
+        <IconButton label="Volver a la letra" size="sm" onClick={() => setSidePanel("lyrics")}>
+          <ArrowLeft className="h-3.5 w-3.5" />
+        </IconButton>
+      } />
+      <div className="stage-panel-body mt-3 min-h-0 flex-1">
         <AboutView track={current} />
       </div>
     </SidePanel>

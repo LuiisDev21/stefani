@@ -724,3 +724,32 @@ test("opens playlists from the sidebar and filters without changing the queue or
   await expect(page.locator(".stage-workspace .app-playerbar")).toHaveCount(0);
   await expect(page.locator(".app-playerbar")).toHaveCount(1);
 });
+
+test("shares the listening room surface and heading rhythm across its side panels", async ({ page }, testInfo) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Reproducir Paper Boats" }).click();
+  const workspace = page.locator(".stage-workspace");
+  const pane = workspace.locator(".app-side-panel");
+  await expect(pane.getByRole("heading", { name: "Letra", exact: true })).toBeVisible();
+  await expect(pane.locator("[data-line-id]").first()).toBeVisible();
+
+  const readSurface = () => pane.locator("aside").evaluate((el) => ({
+    wrapper: getComputedStyle(el.parentElement!).backgroundColor,
+    fill: getComputedStyle(el).backgroundImage,
+    heading: getComputedStyle(el.querySelector("h2")!).fontSize,
+  }));
+  const lyricSurface = await readSurface();
+  expect(lyricSurface.wrapper).toBe("rgba(0, 0, 0, 0)");
+  expect(lyricSurface.fill).toContain("linear-gradient");
+  expect(lyricSurface.heading).toBe("20px");
+  await page.screenshot({ path: testInfo.outputPath("panel-letra.png") });
+
+  await page.getByRole("button", { name: "Cola de reproducción" }).click();
+  await expect(pane.getByRole("heading", { name: "Cola", exact: true })).toBeVisible();
+  expect(await readSurface()).toEqual(lyricSurface);
+  await pane.getByRole("button", { name: "Volver a la letra" }).click();
+  await page.getByRole("button", { name: "Acerca de esta canción" }).click();
+  await expect(pane.getByRole("heading", { name: "Acerca de esta canción", exact: true })).toBeVisible();
+  expect(await readSurface()).toEqual(lyricSurface);
+  await expect(workspace.locator(".app-playerbar")).toHaveCount(0);
+});

@@ -123,7 +123,7 @@ export default function App() {
               {view === "settings" && <SettingsView />}
             </main>
             {showSidePanel ? (
-              <div className="app-side-panel hidden border-l border-line lg:flex" data-panel={sidePanel}>
+              <div className="app-side-panel hidden lg:flex" data-panel={sidePanel}>
                 {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
               </div>
             ) : null}
