@@ -915,7 +915,9 @@ test("places the window buttons against the right edge and shows the real restor
       const data = await response.json();
       return route.fulfill({ response, json: { ...data, app: { ...data.app, desktop: true } } });
     }
-    if (body?.object === 6 && body.method === 14) return route.fulfill({ json: maximised });
+    if (body?.object === 6 && body.method === 14) {
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify(maximised) });
+    }
     if (body?.args?.methodID === 4112979021) {
       maximised = !maximised;
       return route.fulfill({ json: null });
@@ -936,6 +938,9 @@ test("places the window buttons against the right edge and shows the real restor
   await restore.click();
   await expect(maximise.locator("svg.lucide-square")).toBeVisible();
   await header.dblclick({ position: { x: 240, y: 19 } });
+  await expect.poll(() => maximised).toBe(true);
+  // The browser fixture does not resize a real desktop window.
+  await page.evaluate(() => window.dispatchEvent(new Event("resize")));
   await expect(restore).toBeVisible();
   maximised = false;
   await page.evaluate(() => window.dispatchEvent(new Event("resize")));
