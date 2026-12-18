@@ -37,14 +37,21 @@ func (a *App) playbackRecording(ctx context.Context, track domain.Track) (domain
 		stop()
 		entry.video = preferred.Video
 		if preferred.Studio.ProviderID != "" && preferred.Studio.ProviderID != track.ProviderID {
-			// Confirm the alternative can resolve; if not, the original may
+			// Confirm the alternative can actually deliver bytes; the original may
 			// still play but we do not claim that its timings match.
 			check, stop := context.WithTimeout(ctx, 7*time.Second)
-			_, err := a.streamer.Resolve(check, preferred.Studio.ProviderID)
+			stream, err := a.streamer.Resolve(check, preferred.Studio.ProviderID)
+			if err == nil {
+				probe, cancelProbe := context.WithTimeout(check, 1800*time.Millisecond)
+				err = a.recordingProbe(probe, stream.URL)
+				cancelProbe()
+			}
 			stop()
 			if err == nil {
 				entry.studio = preferred.Studio
 				entry.video = false
+			} else {
+				a.log.Info("studio recording unavailable; keeping selected audio", "track", track.ID)
 			}
 		}
 	}

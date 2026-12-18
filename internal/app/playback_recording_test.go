@@ -30,7 +30,7 @@ func (f *recordingFixture) PreferredRecording(context.Context, domain.Track) mus
 func TestPlaybackAndLyricsUseTheSameRecording(t *testing.T) {
 	const clip = "clip_000001"
 	const studio = "song_000001"
-	for _, variant := range []string{"studio", "video only", "studio unavailable"} {
+	for _, variant := range []string{"studio", "video only", "studio unavailable", "studio bytes denied"} {
 		t.Run(variant, func(t *testing.T) {
 			cat := &recordingFixture{result: music.Recording{Video: true}}
 			if variant != "video only" {
@@ -52,6 +52,12 @@ func TestPlaybackAndLyricsUseTheSameRecording(t *testing.T) {
 			cfg := config.Default()
 			cfg.Features.YouTubeMusic = true
 			env := newTestEnvFull(t, cfg, runner, cat)
+			env.app.recordingProbe = func(_ context.Context, _ string) error {
+				if variant == "studio bytes denied" {
+					return errors.New("media edge returned 403")
+				}
+				return nil
+			}
 			ctx := context.Background()
 			id, err := env.db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: clip, Title: "Song (Official Video)", Artist: "Artist", DurationMs: 240000})
 			if err != nil {
@@ -116,6 +122,7 @@ func TestStudioLookupRejectsLyricsForDifferentLength(t *testing.T) {
 	cfg := config.Default()
 	cfg.Features.YouTubeMusic = true
 	env := newTestEnvFull(t, cfg, fakeStreamer(t), cat)
+	env.app.recordingProbe = func(context.Context, string) error { return nil }
 	env.app.lyrics = lyrics.NewService(env.db, lyrics.NewLRCLIB(time.Second).WithBaseURL(server.URL), env.app.log).WithSources(lyrics.NewSourceClient(time.Second))
 	id, err := env.db.SaveTrack(context.Background(), domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "clip_000001", Title: "Song (Official Video)", Artist: "Artist", DurationMs: 240000})
 	if err != nil {

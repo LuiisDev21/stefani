@@ -256,7 +256,7 @@ function describePlayError(error: unknown): string {
     return "Pulsa reproducir para iniciar el audio.";
   }
   if (name === "NotSupportedError" || audio?.error?.code === 4) {
-    return "No se pudo cargar esta canción. Puede no estar disponible en tu región o requerir YouTube Music Premium.";
+    return "No se pudo cargar el audio. Vuelve a intentarlo.";
   }
   if (name === "AbortError") {
     return "La reproducción se interrumpió.";

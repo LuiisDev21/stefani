@@ -328,3 +328,35 @@ func TestProxyRejectsEmptySource(t *testing.T) {
 		t.Fatalf("status = %d, want 404", resp.StatusCode)
 	}
 }
+
+func TestProbeAudioRequiresPlayableBytes(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Range") != "bytes=0-127" {
+			t.Errorf("missing bounded range")
+		}
+		switch r.URL.Path {
+		case "/denied":
+			http.Error(w, "expired", http.StatusForbidden)
+		case "/html":
+			w.Header().Set("Content-Type", "text/html")
+			_, _ = io.WriteString(w, "<html>not media</html>")
+		case "/empty":
+			w.Header().Set("Content-Type", "audio/webm")
+		default:
+			w.Header().Set("Content-Type", "audio/webm")
+			w.WriteHeader(http.StatusPartialContent)
+			_, _ = w.Write(make([]byte, 32))
+		}
+	}))
+	defer server.Close()
+	origHost, origClient := allowedRemoteHost, relayClient
+	allowedRemoteHost = func(host string) bool { return host == "127.0.0.1" }
+	relayClient = server.Client()
+	t.Cleanup(func() { allowedRemoteHost, relayClient = origHost, origClient })
+	for _, path := range []string{"/denied", "/html", "/empty", "/audio"} {
+		err := ProbeAudio(context.Background(), server.URL+path)
+		if (err == nil) != (path == "/audio") {
+			t.Errorf("%s: %v", path, err)
+		}
+	}
+}

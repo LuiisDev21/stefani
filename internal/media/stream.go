@@ -3,6 +3,7 @@ package media
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -164,6 +165,38 @@ func proxyRemote(w http.ResponseWriter, r *http.Request, src Source) {
 		return
 	}
 	_, _ = io.Copy(w, resp.Body)
+}
+
+// ProbeAudio tests the first bytes of a proposed alternate recording through
+// the same transport as playback. A syntactically valid signed URL is not
+// evidence that the media edge will actually serve the audio.
+func ProbeAudio(ctx context.Context, rawURL string) error {
+	target, ok := mediaTarget(rawURL)
+	if !ok {
+		return ErrNoAudio
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target.String(), nil)
+	if err != nil {
+		return err
+	}
+	request.Header.Set("Range", "bytes=0-127")
+	response, err := relayClient.Do(request)
+	if err != nil {
+		return fmt.Errorf("audio probe: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusOK && response.StatusCode != http.StatusPartialContent {
+		return fmt.Errorf("audio probe: status %d", response.StatusCode)
+	}
+	content := strings.ToLower(response.Header.Get("Content-Type"))
+	if strings.HasPrefix(content, "text/") || strings.Contains(content, "json") {
+		return ErrNoAudio
+	}
+	var first [16]byte
+	if _, err := io.ReadFull(response.Body, first[:]); err != nil {
+		return ErrNoAudio
+	}
+	return nil
 }
 
 func mediaTarget(rawURL string) (*url.URL, bool) {

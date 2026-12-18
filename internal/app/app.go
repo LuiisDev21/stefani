@@ -103,7 +103,8 @@ type App struct {
 	openLogin    func(url string) error
 	loginOpen    func() bool
 
-	recordings sync.Map // track ID -> *playbackRecording, pinned for this session
+	recordingProbe func(context.Context, string) error
+	recordings     sync.Map // track ID -> *playbackRecording, pinned for this session
 
 	accountMu  sync.Mutex
 	connecting bool
@@ -132,6 +133,7 @@ func New(d Deps) *App {
 		translations:   d.Translations,
 		ai:             d.AI,
 		streamer:       d.Streamer,
+		recordingProbe: media.ProbeAudio,
 		localPhon:      d.LocalPhon,
 		log:            log,
 		picker:         d.Picker,
@@ -810,7 +812,7 @@ func (a *App) RecoverTrackStream(trackID string) (TrackDTO, error) {
 		recording, _ := a.playbackRecording(ctx, track)
 		if _, err := a.streamer.Recover(ctx, recording.ProviderID); err != nil {
 			a.log.Warn("online stream recovery failed", "track", track.ID, "error", err)
-			return TrackDTO{}, errors.New("No se pudo recuperar el audio. Puede no estar disponible o requerir YouTube Music Premium.")
+			return TrackDTO{}, errors.New("No se pudo recuperar el audio de esta canción.")
 		}
 	}
 	fav, inLibrary := a.db.IsFavorite(ctx, trackID)
