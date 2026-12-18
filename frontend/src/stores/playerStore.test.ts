@@ -199,7 +199,7 @@ describe("playerStore online recovery", () => {
     usePlayer.getState().playTrack(track("ytmusic", "broken"));
 
     await vi.waitFor(() => expect(recoverTrackStream).toHaveBeenCalledTimes(1));
-    await vi.waitFor(() => expect(usePlayer.getState().error).toContain("No se pudo cargar esta canción"));
+    await vi.waitFor(() => expect(usePlayer.getState().error).toBe("No se pudo cargar el audio. Vuelve a intentarlo."));
     expect(usePlayer.getState().error).not.toContain("The element has no supported sources");
     play.mockRestore();
   });
