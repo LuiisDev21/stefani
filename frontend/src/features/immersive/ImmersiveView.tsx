@@ -1,5 +1,5 @@
 import { SleeveEntrance } from "./SleeveEntrance";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, useRef, type RefObject, type CSSProperties } from "react";
 import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import { formatTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
@@ -7,6 +7,8 @@ import { useDuration, usePlaybackTime } from "../../player/clock";
 import type { Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
+import { useThemeStore } from "../../stores/themeStore";
+import { useCoverPulse } from "./useCoverPulse";
 import { api } from "../../lib/api";
 import { AmbientBackdrop } from "./AmbientBackdrop";
 import { WavyProgress } from "../../components/ui/WavyProgress";
@@ -28,7 +30,7 @@ function initialScene(): Scene {
 }
 
 /** Keep the last decoded sleeve until the new image can actually be painted. */
-function CoverScene({ url, enteredWithSleeve }: { url?: string; enteredWithSleeve: boolean }) {
+function CoverScene({ url, enteredWithSleeve, pulseRef }: { url?: string; enteredWithSleeve: boolean; pulseRef: RefObject<HTMLDivElement | null> }) {
   const initialUrl = useState(url)[0];
   const [art, setArt] = useState<{ current?: string; previous?: string }>({});
   useEffect(() => {
@@ -49,18 +51,20 @@ function CoverScene({ url, enteredWithSleeve }: { url?: string; enteredWithSleev
 
   return (
     <div className="immersive-cover-scene" aria-hidden="true">
-      {art.previous && <img src={art.previous} alt="" draggable={false} data-cover-previous />}
-      {art.current && (
-        <img
-          key={art.current}
-          src={art.current}
-          alt=""
-          draggable={false}
-          data-cover-current
-          data-sleeve-initial={enteredWithSleeve && art.current === initialUrl && !art.previous || undefined}
-          onAnimationEnd={() => setArt((last) => last.current === art.current ? { current: art.current } : last)}
-        />
-      )}
+      <div className="immersive-cover-pulse-layer" ref={pulseRef} data-cover-pulse>
+        {art.previous && <img src={art.previous} alt="" draggable={false} data-cover-previous />}
+        {art.current && (
+          <img
+            key={art.current}
+            src={art.current}
+            alt=""
+            draggable={false}
+            data-cover-current
+            data-sleeve-initial={enteredWithSleeve && art.current === initialUrl && !art.previous || undefined}
+            onAnimationEnd={() => setArt((last) => last.current === art.current ? { current: art.current } : last)}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -101,6 +105,10 @@ export function ImmersiveView() {
   const desktop = useApp((state) => state.info?.desktop ?? true);
   const prefs = useLyricPrefs();
   const [scene, setScene] = useState<Scene>(initialScene);
+  const [sceneChanged, setSceneChanged] = useState(false);
+  const dialog = useRef<HTMLDivElement>(null);
+  const pulseEnabled = useThemeStore((state) => state.immersiveCoverPulse);
+  const pulseRef = useCoverPulse(pulseEnabled && playing && !trackLoading && !!current?.artworkUrl, scene, current?.id);
   const [coverArt, setCoverArt] = useState<CoverArt | null>(null);
   const classic = scene === "classic";
   const [sleeveOrigin] = useState(() => {
@@ -111,6 +119,8 @@ export function ImmersiveView() {
     return rect.width ? { url: image.src, x: rect.x, y: rect.y, size: rect.width } : null;
   });
   function selectScene(next: Scene) {
+    if (next === scene) return;
+    setSceneChanged(true);
     setScene(next);
     try { window.localStorage.setItem(SCENE_KEY, next); } catch { /* Optional preference. */ }
   }
@@ -141,13 +151,18 @@ export function ImmersiveView() {
     };
   }, [desktop]);
 
+  useEffect(() => { dialog.current?.focus({ preventScroll: true }); }, []);
+
   return (
     <div
-      className="immersive-enter fixed inset-0 z-30 flex flex-col overflow-hidden bg-[#0b0b0c] text-white"
+      ref={dialog}
+      tabIndex={-1}
+      className="immersive-enter outline-none fixed inset-0 z-30 flex flex-col overflow-hidden bg-[#0b0b0c] text-white"
       role="dialog"
       aria-modal="true"
       aria-label="Modo inmersivo"
       data-immersive-scene={scene}
+      data-scene-changed={sceneChanged || undefined}
       data-sleeve-entry={Boolean(sleeveOrigin) || undefined}
       style={palette as CSSProperties}
       onKeyDown={(event) => {
@@ -157,12 +172,13 @@ export function ImmersiveView() {
       {classic ? (
         <AmbientBackdrop url={artworkUrl} active={playing && Boolean(current)} onArtwork={setCoverArt} />
       ) : (
-        <CoverScene url={artworkUrl} enteredWithSleeve={Boolean(sleeveOrigin)} />
+        <CoverScene url={artworkUrl} enteredWithSleeve={Boolean(sleeveOrigin)} pulseRef={pulseRef} />
       )}
 
       <SleeveEntrance source={sleeveOrigin} />
       <header className="relative z-10 flex h-12 shrink-0 justify-end px-[clamp(16px,5vw,96px)] pt-3">
-        <div role="group" aria-label="Estilo inmersivo" className="flex h-8 items-center gap-0.5 rounded-full bg-black/60 p-0.5 ring-1 ring-white/15">
+        <div role="group" aria-label="Estilo inmersivo" className="immersive-style-switch" data-scene={scene}>
+          <span aria-hidden="true" className="immersive-style-thumb" />
           <button
             type="button"
             aria-pressed={!classic}
@@ -178,11 +194,13 @@ export function ImmersiveView() {
         </div>
       </header>
 
-      <main className={cn("relative z-10 flex min-h-0 flex-1 gap-[clamp(24px,4vw,72px)] px-[clamp(20px,5vw,96px)] py-6", classic ? "items-center" : "items-end")}>
+      <main className={cn("immersive-scene-content relative z-10 flex min-h-0 flex-1 gap-[clamp(24px,4vw,72px)] px-[clamp(20px,5vw,96px)] py-6", classic ? "items-center" : "items-end")}>
         <section className={cn("hidden shrink-0 sm:block", classic ? "w-[clamp(240px,31vw,560px)] self-center" : "w-[clamp(200px,34vw,570px)] pb-6")}>
           {classic ? <div data-sleeve-target className="aspect-square w-full overflow-hidden rounded-[12px] bg-white/[0.06] shadow-[var(--shadow-product)]">
             {current?.artworkUrl ? (
-              <img src={hiResArtwork(current.artworkUrl)} alt="" className="h-full w-full object-cover" draggable={false} />
+              <div className="h-full w-full" ref={pulseRef} data-cover-pulse>
+                <img src={hiResArtwork(current.artworkUrl)} alt="" className="h-full w-full object-cover" draggable={false} />
+              </div>
             ) : (
               <div className="flex h-full items-center justify-center text-[clamp(48px,6vw,96px)] font-semibold text-white/20">
                 {current ? initials(current.title) : ""}

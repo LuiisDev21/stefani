@@ -291,15 +291,22 @@ test("gives songs a responsive grid and keeps collections in an artwork rail", a
 test("switches the immersive visual scene without resetting local audio", async ({ page }) => {
   await waitForApp(page);
   await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
-  await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
+  const open = page.getByRole("button", { name: "Abrir modo inmersivo" });
+  await open.hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Abrir modo inmersivo");
+  await open.click();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
   const scene = page.getByRole("dialog", { name: "Modo inmersivo" });
   const audio = page.locator("audio[data-stefani-player]");
   await expect(scene).toHaveAttribute("data-immersive-scene", "cover");
   await expect(scene.locator("canvas")).toHaveCount(0);
   await expect.poll(() => audio.evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
   const before = await audio.evaluate((el: HTMLAudioElement) => ({ time: el.currentTime, src: el.currentSrc }));
+  const thumb = scene.locator(".immersive-style-thumb");
+  const start = (await thumb.boundingBox())!.x;
   await scene.getByRole("button", { name: "Cl\u00e1sico" }).click();
   await expect(scene).toHaveAttribute("data-immersive-scene", "classic");
+  await expect.poll(async () => (await thumb.boundingBox())!.x).toBeGreaterThan(start + 50);
   await scene.getByRole("button", { name: "Portada" }).click();
   await expect(scene.locator("canvas")).toHaveCount(0);
   const after = await audio.evaluate((el: HTMLAudioElement) => ({ time: el.currentTime, src: el.currentSrc, paused: el.paused }));
@@ -307,6 +314,56 @@ test("switches the immersive visual scene without resetting local audio", async 
   expect(after.time).toBeGreaterThanOrEqual(before.time);
   expect(after.paused).toBe(false);
   await expect(scene.getByRole("region", { name: "Letra" })).toBeVisible();
+});
+
+test("pulses the immersive artwork with real bass hits and respects the setting", async ({ page }) => {
+  const cover = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#537678"/></svg>',
+  );
+  await page.route("**/wails/runtime", async (route) => {
+    const req = route.request();
+    if (req.method() !== "POST" || req.postDataJSON()?.args?.methodID !== 3259567964) return route.continue();
+    const response = await route.fetch();
+    const data = await response.json();
+    for (const track of data.library ?? []) track.artworkUrl = cover;
+    return route.fulfill({ response, json: data });
+  });
+  const sampleRate = 24000;
+  const frames = sampleRate * 14;
+  const wav = Buffer.alloc(44 + 2 * frames);
+  wav.write("RIFF", 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVEfmt ", 8);
+  wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(sampleRate, 24); wav.writeUInt32LE(sampleRate * 2, 28);
+  wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+  wav.write("data", 36); wav.writeUInt32LE(frames * 2, 40);
+  for (let i = 0; i < frames; i++) {
+    const t = i / sampleRate;
+    const hit = (t + .12) % .72;
+    const amplitude = hit < .15 ? Math.min(1, hit / .008) * Math.exp(-hit * 18) : 0;
+    wav.writeInt16LE(Math.round(17000 * amplitude * Math.sin(2 * Math.PI * 70 * t)), 44 + i * 2);
+  }
+  await page.route("**/media/**", (route) => route.fulfill({ contentType: "audio/wav", body: wav }));
+  await waitForApp(page);
+  await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+  await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
+  const immersive = page.getByRole("dialog", { name: "Modo inmersivo" });
+  const pulsing = () => immersive.locator("[data-cover-pulse]").evaluate((node) =>
+    node.getAnimations().some((animation) => animation.playState === "running"),
+  );
+  await expect.poll(pulsing, { intervals: [45], timeout: 6000 }).toBe(true);
+  await immersive.getByRole("button", { name: "Clásico" }).click();
+  await expect.poll(pulsing, { intervals: [45], timeout: 6000 }).toBe(true);
+  await immersive.getByRole("button", { name: "Pausar" }).click();
+  await expect.poll(pulsing).toBe(false);
+
+  await immersive.getByRole("button", { name: "Salir del modo inmersivo" }).click();
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  const setting = page.getByRole("switch", { name: "Latido de la portada" });
+  await expect(setting).toHaveAttribute("aria-checked", "true");
+  await setting.click();
+  await page.reload();
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await expect(setting).toHaveAttribute("aria-checked", "false");
 });
 
 test("uses the cover accent on both playback waves and restores the neutral theme stroke", async ({ page }) => {

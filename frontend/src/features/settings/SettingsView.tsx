@@ -707,6 +707,8 @@ function AppearanceSection({
   onWindowEffectChange: (value: WindowEffect) => void;
   onWindowTransparencyChange: (value: number) => void;
 }) {
+  const immersiveCoverPulse = useThemeStore((state) => state.immersiveCoverPulse);
+  const setImmersiveCoverPulse = useThemeStore((state) => state.setImmersiveCoverPulse);
   const accentMode = useThemeStore((state) => state.accentMode);
   const setAccentMode = useThemeStore((state) => state.setAccentMode);
   const pillClass = (active: boolean) =>
@@ -740,6 +742,13 @@ function AppearanceSection({
             })}
           </div>
         </div>
+
+        <Switch
+          label="Latido de la portada"
+          description="La portada del modo inmersivo palpita con los golpes graves de la música."
+          checked={immersiveCoverPulse}
+          onChange={setImmersiveCoverPulse}
+        />
 
         <div>
           <p className="text-[12px] font-semibold text-ink">Efecto de ventana</p>

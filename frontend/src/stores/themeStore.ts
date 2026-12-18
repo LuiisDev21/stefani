@@ -18,11 +18,14 @@ import {
  */
 
 let coverRequest = 0;
+const IMMERSIVE_PULSE_KEY = "stefani:immersive-cover-pulse:v1";
 
 interface ThemeState {
   themeId: ThemeId;
   accentMode: AccentMode;
   coverAccent: string | null;
+  immersiveCoverPulse: boolean;
+  setImmersiveCoverPulse: (enabled: boolean) => void;
   initTheme: () => void;
   setTheme: (id: string) => void;
   setAccentMode: (mode: string) => void;
@@ -44,11 +47,19 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   themeId: "stefani",
   accentMode: "theme",
   coverAccent: null,
+  immersiveCoverPulse: true,
+
+  setImmersiveCoverPulse: (enabled) => {
+    set({ immersiveCoverPulse: enabled });
+    try { window.localStorage.setItem(IMMERSIVE_PULSE_KEY, enabled ? "on" : "off"); } catch { /* Optional storage. */ }
+  },
 
   initTheme: () => {
     const themeId = loadStoredTheme();
     const accentMode = loadStoredAccentMode();
-    set({ themeId, accentMode, coverAccent: null });
+    let immersiveCoverPulse = true;
+    try { immersiveCoverPulse = window.localStorage.getItem(IMMERSIVE_PULSE_KEY) !== "off"; } catch { /* Optional storage. */ }
+    set({ themeId, accentMode, coverAccent: null, immersiveCoverPulse });
     paint(themeId, accentMode, null);
   },
 

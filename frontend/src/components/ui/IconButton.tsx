@@ -7,32 +7,35 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
   active?: boolean;
   size?: "sm" | "md";
+  tooltip?: boolean;
 }
 
 /**
  * Icon-only control. The accessible name is mandatory, and the tooltip repeats
  * it on hover so the icon never has to be guessed.
  */
-export function IconButton({ label, children, active, size = "md", className, ...rest }: IconButtonProps) {
+export function IconButton({ label, children, active, size = "md", tooltip = true, className, ...rest }: IconButtonProps) {
+  const button = (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={active}
+      className={cn(
+        "inline-flex items-center justify-center rounded-full text-ink transition-colors",
+        size === "sm" ? "h-8 w-8" : "h-9 w-9",
+        "hover:bg-surface",
+        active && "text-accent hover:text-accent",
+        className,
+      )}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+  if (!tooltip) return button;
   return (
     <Tooltip.Root delayDuration={350}>
-      <Tooltip.Trigger asChild>
-        <button
-          type="button"
-          aria-label={label}
-          aria-pressed={active}
-          className={cn(
-            "inline-flex items-center justify-center rounded-full text-ink transition-colors",
-            size === "sm" ? "h-8 w-8" : "h-9 w-9",
-            "hover:bg-surface",
-            active && "text-accent hover:text-accent",
-            className,
-          )}
-          {...rest}
-        >
-          {children}
-        </button>
-      </Tooltip.Trigger>
+      <Tooltip.Trigger asChild>{button}</Tooltip.Trigger>
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}

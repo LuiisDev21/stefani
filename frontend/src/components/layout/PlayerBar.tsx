@@ -192,7 +192,7 @@ export function PlayerBar() {
             format={(value) => `${value}%`}
             className="transport-volume w-[68px]"
           />
-          <IconButton label="Abrir modo inmersivo" onClick={() => setImmersive(true)} disabled={!current}>
+          <IconButton label="Abrir modo inmersivo" tooltip={!immersive} onClick={() => setImmersive(true)} disabled={!current}>
             <Maximize2 className="h-4 w-4" />
           </IconButton>
         </div>
