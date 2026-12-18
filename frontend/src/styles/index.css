@@ -372,79 +372,6 @@
   }
 }
 
-/*
-  Window effects. `data-window-effect` lives on <html> and is written by
-  applyWindowEffect(); the native window (Mica / Acrylic / transparent) is
-  applied by the backend on startup. Solid leaves every rule below inert so the
-  default shell is exactly the opaque theme. These rules stay unlayered so they
-  can override the Tailwind background utilities on the shell elements.
-*/
-html[data-window-effect="mica"],
-html[data-window-effect="acrylic"],
-html[data-window-effect="transparent"] {
-  background-color: transparent;
-}
-
-html[data-window-effect="mica"] body,
-html[data-window-effect="acrylic"] body,
-html[data-window-effect="transparent"] body {
-  background-color: transparent;
-}
-
-/* Mica: low-alpha tint so the OS wallpaper shows through; no CSS blur. */
-html[data-window-effect="mica"] .app-shell {
-  background-color: var(--color-window-shell);
-}
-
-html[data-window-effect="mica"] .app-titlebar {
-  background-color: var(--color-window-titlebar);
-  border-bottom-color: var(--color-window-border);
-}
-
-html[data-window-effect="mica"] .app-sidebar,
-html[data-window-effect="mica"] .app-playerbar,
-html[data-window-effect="mica"] .app-side-panel,
-html[data-window-effect="mica"] .app-side-panel > aside {
-  background-color: var(--color-window-panel);
-}
-
-/* Acrylic: the DWM compositor already blurs what's behind the window (the
-   same native backdrop ytm-rs asks for), so the web view only tints. A CSS
-   backdrop-filter here repainted every lyrics frame and made the app crawl. */
-html[data-window-effect="acrylic"] .app-shell {
-  background-color: var(--color-window-shell);
-}
-
-html[data-window-effect="acrylic"] .app-titlebar {
-  background-color: var(--color-window-titlebar);
-  border-bottom-color: var(--color-window-border);
-}
-
-html[data-window-effect="acrylic"] .app-sidebar,
-html[data-window-effect="acrylic"] .app-playerbar,
-html[data-window-effect="acrylic"] .app-side-panel,
-html[data-window-effect="acrylic"] .app-side-panel > aside {
-  background-color: var(--color-window-panel);
-}
-
-/* Transparent: no blur, semi-opaque theme panels with a subtle edge. */
-html[data-window-effect="transparent"] .app-shell {
-  background-color: transparent;
-}
-
-html[data-window-effect="transparent"] .app-titlebar {
-  background-color: var(--color-window-titlebar);
-  border-bottom-color: var(--color-window-border);
-}
-
-html[data-window-effect="transparent"] .app-sidebar,
-html[data-window-effect="transparent"] .app-playerbar,
-html[data-window-effect="transparent"] .app-side-panel,
-html[data-window-effect="transparent"] .app-side-panel > aside {
-  background-color: var(--color-window-panel);
-  border-color: var(--color-window-border);
-}
-
 /* Cover scene: a still composite, with one short entrance when artwork changes. */
 .immersive-cover-scene {
   --cover-text-edge: calc(clamp(20px, 5vw, 96px) + clamp(200px, 34vw, 570px) + clamp(24px, 4vw, 72px));
@@ -651,12 +578,6 @@ html[data-window-effect="transparent"] .app-side-panel > aside {
   .transport-sleeve [data-player-cover-old], .immersive-sleeve-flight { display: none; }
 }
 
-html[data-window-effect="mica"] #main-content,
-html[data-window-effect="acrylic"] #main-content,
-html[data-window-effect="transparent"] #main-content {
-  background: color-mix(in srgb, var(--stage-surface) 72%, transparent);
-}
-
 /* A single moving sleeve on entry; avoid fading a full-screen masked layer at the same time. */
 .immersive-enter[data-sleeve-entry] { animation: none; }
 .immersive-cover-scene > [data-sleeve-initial] { animation: none; }
@@ -737,16 +658,6 @@ html[data-window-effect="transparent"] #main-content {
   .settings-nav-button { width: auto; min-height: 32px; white-space: nowrap; }
 }
 
-.settings-theme-preview {
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 19px;
-  border-radius: 4px;
-  font: 600 10px/1 var(--font-sans);
-  box-shadow: 0 0 0 1px var(--color-line-strong);
-}
-
 .provider-option { display: inline-flex; align-items: center; gap: 7px; }
 .provider-mark {
   display: inline-block;
@@ -756,15 +667,6 @@ html[data-window-effect="transparent"] #main-content {
   background-color: currentColor;
   mask: var(--provider-logo) center / contain no-repeat;
 }
-
-.settings-theme-preview {
-  display: inline-flex;
-  gap: 3px;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-}
-.settings-theme-dot { border-radius: 50%; width: 4px; height: 4px; }
 
 /* The cool light palette needs a dark scroll thumb, unlike the dark defaults. */
 html[data-stefani-theme="niebla"] ::-webkit-scrollbar-thumb {

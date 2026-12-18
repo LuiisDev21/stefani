@@ -42,6 +42,13 @@ export const ACCENT_LABELS: Record<AccentMode, string> = {
   cover: "De la portada",
 };
 
+export const WINDOW_EFFECT_DESCRIPTIONS: Record<WindowEffect, string> = {
+  solid: "Fondo uniforme, sin mostrar el escritorio.",
+  mica: "Toma un matiz del fondo de escritorio en Windows compatible.",
+  acrylic: "Difumina lo que queda detrás, cuando Windows lo permite.",
+  transparent: "Deja ver lo que queda detrás sin desenfoque, con un tinte para leer mejor.",
+};
+
 export const WINDOW_EFFECT_LABELS: Record<WindowEffect, string> = {
   solid: "Sólida",
   mica: "Mica",
@@ -273,8 +280,13 @@ export function normalizeThemeId(value: unknown): ThemeId {
 }
 
 /** A fresh copy of the preset's tokens; unknown ids fall back to stefani. */
-export function themeVars(id: string): Record<string, string> {
-  return { ...THEME_TOKENS[normalizeThemeId(id)] };
+export function themeVars(id: string, accentHex?: string | null): Record<string, string> {
+  const tokens = THEME_TOKENS[normalizeThemeId(id)];
+  return isHexColor(accentHex) ? {
+    ...tokens,
+    "--color-accent": accentHex,
+    "--color-on-accent": inkOn(accentHex),
+  } : { ...tokens };
 }
 
 export function nextThemeId(current: string): ThemeId {
@@ -305,13 +317,9 @@ function inkOn(hex: string): string {
 export function applyTheme(root: HTMLElement, id: string, accentHex?: string | null): void {
   const normalized = normalizeThemeId(id);
   root.dataset.stefaniTheme = normalized;
-  const tokens = themeVars(normalized);
+  const tokens = themeVars(normalized, accentHex);
   for (const [name, value] of Object.entries(tokens)) {
     root.style.setProperty(name, value);
-  }
-  if (isHexColor(accentHex)) {
-    root.style.setProperty("--color-accent", accentHex);
-    root.style.setProperty("--color-on-accent", inkOn(accentHex));
   }
 }
 

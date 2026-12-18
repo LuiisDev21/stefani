@@ -613,6 +613,16 @@ test("offers six themes, preserves the original names on disk and restores Bosqu
   const choices = page.getByRole("group", { name: "Tema", exact: true });
   await expect(choices.getByRole("button")).toHaveCount(6);
   const html = page.locator("html");
+  await expect(choices.locator("[data-theme-preview]")).toHaveCount(6);
+  const initial = await html.getAttribute("data-stefani-theme");
+  const forest = choices.getByRole("button", { name: "Bosque", exact: true });
+  const light = choices.getByRole("button", { name: "Claro", exact: true });
+  expect(await forest.locator("svg[data-theme-preview]").evaluate((node) =>
+    getComputedStyle(node).getPropertyValue("--color-bg").trim())).toBe("#0d1813");
+  expect(await light.locator("svg[data-theme-preview]").evaluate((node) =>
+    getComputedStyle(node).getPropertyValue("--color-bg").trim())).toBe("#f5f1e8");
+  await forest.hover();
+  await expect(html).toHaveAttribute("data-stefani-theme", initial!);
   for (const [name, id, color] of [
     ["Oscuro", "stefani", "#07080a"],
     ["Claro", "papel", "#f5f1e8"],
@@ -752,4 +762,23 @@ test("shares the listening room surface and heading rhythm across its side panel
   await expect(pane.getByRole("heading", { name: "Acerca de esta canción", exact: true })).toBeVisible();
   expect(await readSurface()).toEqual(lyricSurface);
   await expect(workspace.locator(".app-playerbar")).toHaveCount(0);
+});
+
+test("previews window materials continuously across the main shell and keeps solid opaque", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Reproducir Paper Boats", exact: true }).click();
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  const options = page.getByRole("group", { name: "Efecto de ventana" });
+  const chrome = [".app-titlebar", ".app-sidebar", "#main-content", ".app-side-panel", ".app-playerbar"];
+  for (const [name, mode] of [["Mica", "mica"], ["Acrílico", "acrylic"], ["Transparente", "transparent"]]) {
+    await options.getByRole("button", { name, exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-window-effect", mode);
+    const colors = await page.evaluate((selectors) => selectors.map((selector) =>
+      getComputedStyle(document.querySelector(selector)!).backgroundColor), chrome);
+    expect(colors).toEqual(chrome.map(() => "rgba(0, 0, 0, 0)"));
+    expect(await page.locator(".app-shell").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(7, 8, 10)");
+  }
+  await options.getByRole("button", { name: "Sólida", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-window-effect", "solid");
+  expect(await page.locator(".app-shell").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(7, 8, 10)");
 });

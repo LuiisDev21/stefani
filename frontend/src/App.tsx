@@ -1,4 +1,5 @@
 import "./styles/listening-room.css";
+import "./styles/window-material.css";
 import { useEffect, useState } from "react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { TopNav } from "./components/layout/TopNav";

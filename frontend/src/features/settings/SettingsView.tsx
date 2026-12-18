@@ -1,3 +1,4 @@
+import { ThemeGallery } from "./ThemeGallery";
 import { AudioPanel } from "./AudioPanel";
 import { LyricSettingsSection } from "./LyricSettingsSection";
 import { LyricSourcesSection } from "./LyricSourcesSection";
@@ -11,12 +12,9 @@ import { useThemeStore } from "../../stores/themeStore";
 import {
   ACCENT_LABELS,
   ACCENT_MODES,
-  THEME_IDS,
-  THEME_DESCRIPTIONS,
-  THEME_LABELS,
-  THEME_TOKENS,
   WINDOW_EFFECTS,
   WINDOW_EFFECT_LABELS,
+  WINDOW_EFFECT_DESCRIPTIONS,
   applyWindowEffect,
   normalizeWindowEffect,
 } from "../../lib/theme";
@@ -699,9 +697,7 @@ function AppearanceSection({
   windowEffect: WindowEffect;
   onWindowEffectChange: (value: WindowEffect) => void;
 }) {
-  const themeId = useThemeStore((state) => state.themeId);
   const accentMode = useThemeStore((state) => state.accentMode);
-  const setTheme = useThemeStore((state) => state.setTheme);
   const setAccentMode = useThemeStore((state) => state.setAccentMode);
   const pillClass = (active: boolean) =>
     active
@@ -713,34 +709,7 @@ function AppearanceSection({
       <SectionTitle title="Apariencia" />
 
       <div className="space-y-5">
-        <div>
-          <p className="text-[12px] font-semibold text-ink">Tema</p>
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Tema" aria-describedby="selected-theme-description">
-            {THEME_IDS.map((id) => {
-              const active = themeId === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setTheme(id)}
-                  title={THEME_DESCRIPTIONS[id]}
-                  className={`inline-flex items-center gap-2 ${pillClass(active)}`}
-                >
-                  <span aria-hidden="true" className="settings-theme-preview"
-                    style={{
-                      color: THEME_TOKENS[id]["--color-ink"],
-                      backgroundColor: THEME_TOKENS[id]["--color-bg"],
-                    }}>
-                    Aa<span className="settings-theme-dot" style={{ backgroundColor: THEME_TOKENS[id]["--color-accent"] }} />
-                  </span>
-                  {THEME_LABELS[id]}
-                </button>
-              );
-            })}
-          </div>
-          <p id="selected-theme-description" className="mt-2 text-[11.5px] text-muted">{THEME_DESCRIPTIONS[themeId]}</p>
-        </div>
+        <ThemeGallery />
 
         <div>
           <p className="text-[12px] font-semibold text-ink">Color de acento</p>
@@ -780,7 +749,9 @@ function AppearanceSection({
               );
             })}
           </div>
-          <p className="mt-2 text-[11px] text-faint">Puedes previsualizarlo aquí. Guarda el cambio para aplicarlo al reiniciar.</p>
+          <p className="mt-2 text-[11.5px] leading-relaxed text-muted">
+            {WINDOW_EFFECT_DESCRIPTIONS[windowEffect]} El tinte se previsualiza aquí; guarda para aplicar al reiniciar el efecto nativo.
+          </p>
         </div>
       </div>
     </section>

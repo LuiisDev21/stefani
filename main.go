@@ -355,6 +355,7 @@ func run() error {
 		MinHeight:        620,
 		BackgroundColour: application.NewRGB(11, 14, 22),
 		Frameless:        true,
+		Windows:          application.WindowsWindow{BackdropType: application.None},
 		URL:              "/",
 		Mac: application.MacWindow{
 			InvisibleTitleBarHeight: 38,

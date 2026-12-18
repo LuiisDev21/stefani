@@ -1,0 +1,47 @@
+/*
+  All inline chrome borrows one native material under the WebView. Do not
+  stack translucent fills on the navigation, article and player separately.
+*/
+html[data-window-effect="mica"] {
+  --window-tint: 58%;
+  --window-stage-light: 56%;
+}
+html[data-window-effect="acrylic"] {
+  --window-tint: 63%;
+  --window-stage-light: 48%;
+}
+html[data-window-effect="transparent"] {
+  --window-tint: 76%;
+  --window-stage-light: 32%;
+}
+html:is([data-window-effect="mica"], [data-window-effect="acrylic"], [data-window-effect="transparent"]),
+html:is([data-window-effect="mica"], [data-window-effect="acrylic"], [data-window-effect="transparent"]) body {
+  background-color: transparent;
+}
+html:is([data-window-effect="mica"], [data-window-effect="acrylic"], [data-window-effect="transparent"]) .app-shell {
+  background-color: color-mix(in srgb, var(--color-bg) var(--window-tint, 100%), transparent);
+}
+html:is([data-window-effect="mica"], [data-window-effect="acrylic"], [data-window-effect="transparent"]) .stage-workspace {
+  background-image: radial-gradient(ellipse 90% 82% at 53% -19%,
+    color-mix(in srgb, var(--stage-glow) var(--window-stage-light), transparent), transparent 91%);
+}
+html[data-window-effect]:not([data-window-effect="solid"]) .app-shell :is(.app-titlebar, .app-sidebar, .app-playerbar, #main-content, .app-side-panel) {
+  background-color: transparent;
+}
+html[data-window-effect]:not([data-window-effect="solid"]) .app-titlebar {
+  border-bottom-color: var(--color-line-soft);
+}
+html[data-window-effect]:not([data-window-effect="solid"]) .app-playerbar {
+  background-image: linear-gradient(100deg,
+    color-mix(in srgb, var(--color-accent) 8%, transparent), transparent 52%);
+}
+
+/* Floating UI is not part of the shared plane: it must still cover text. */
+@media (max-width: 1023px) {
+  html[data-window-effect]:not([data-window-effect="solid"]) .app-shell .app-sidebar {
+    background-color: var(--color-bg);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  html[data-window-effect] .app-shell { --window-tint: 100%; }
+}
