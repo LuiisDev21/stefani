@@ -119,7 +119,7 @@ func (d *DB) Playlist(ctx context.Context, id string) (domain.Playlist, error) {
 // PlaylistItems lists the ordered tracks of a playlist.
 func (d *DB) PlaylistItems(ctx context.Context, playlistID string) ([]domain.PlaylistItem, error) {
 	rows, err := d.sql.QueryContext(ctx, `
-		SELECT i.position, t.id, t.provider, t.provider_track_id, t.title, t.artist, t.album,
+		SELECT i.position, i.added_at, t.id, t.provider, t.provider_track_id, t.title, t.artist, t.album,
 		       t.duration_ms, t.artwork_url, t.external_url, t.audio_path, t.created_at
 		FROM playlist_items i JOIN tracks t ON t.id = i.track_id
 		WHERE i.playlist_id = ? ORDER BY i.position`, playlistID)
@@ -131,14 +131,15 @@ func (d *DB) PlaylistItems(ctx context.Context, playlistID string) ([]domain.Pla
 	for rows.Next() {
 		var item domain.PlaylistItem
 		var provider string
-		var created int64
-		if err := rows.Scan(&item.Position, &item.Track.ID, &provider, &item.Track.ProviderID,
+		var created, added int64
+		if err := rows.Scan(&item.Position, &added, &item.Track.ID, &provider, &item.Track.ProviderID,
 			&item.Track.Title, &item.Track.Artist, &item.Track.Album, &item.Track.DurationMs,
 			&item.Track.ArtworkURL, &item.Track.ExternalURL, &item.Track.AudioPath, &created); err != nil {
 			return nil, err
 		}
 		item.Track.Provider = domain.Provider(provider)
 		item.Track.CreatedAt = msToTime(created)
+		item.AddedAt = msToTime(added)
 		out = append(out, item)
 	}
 	return out, rows.Err()
@@ -207,9 +208,10 @@ func (d *DB) MovePlaylistItem(ctx context.Context, playlistID string, from, to i
 	defer tx.Rollback()
 
 	var trackID string
+	var addedAt int64
 	if err := tx.QueryRowContext(ctx,
-		`SELECT track_id FROM playlist_items WHERE playlist_id = ? AND position = ?`,
-		playlistID, from).Scan(&trackID); err != nil {
+		`SELECT track_id, added_at FROM playlist_items WHERE playlist_id = ? AND position = ?`,
+		playlistID, from).Scan(&trackID, &addedAt); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		}
@@ -241,7 +243,7 @@ func (d *DB) MovePlaylistItem(ctx context.Context, playlistID string, from, to i
 	}
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO playlist_items (playlist_id, track_id, position, added_at) VALUES (?, ?, ?, ?)`,
-		playlistID, trackID, to, nowMs()); err != nil {
+		playlistID, trackID, to, addedAt); err != nil {
 		return fmt.Errorf("insert moved item: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE playlists SET updated_at = ? WHERE id = ?`, nowMs(), playlistID); err != nil {

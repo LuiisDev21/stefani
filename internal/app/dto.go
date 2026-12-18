@@ -52,21 +52,22 @@ type AppUpdateDTO struct {
 
 // TrackDTO is a track as the UI sees it.
 type TrackDTO struct {
-	ID          string `json:"id"`
-	Provider    string `json:"provider"`
-	ProviderID  string `json:"providerId"`
-	Title       string `json:"title"`
-	Artist      string `json:"artist"`
-	Album       string `json:"album"`
-	DurationMs  int64  `json:"durationMs"`
-	ArtworkURL  string `json:"artworkUrl"`
-	ExternalURL string `json:"externalUrl"`
-	AudioURL    string `json:"audioUrl"`
-	Playable    bool   `json:"playable"`
-	InLibrary   bool   `json:"inLibrary"`
-	Favorite    bool   `json:"favorite"`
-	Unavailable bool   `json:"unavailable"`
-	Note        string `json:"note"`
+	PlaylistAddedAt int64  `json:"playlistAddedAt,omitempty"`
+	ID              string `json:"id"`
+	Provider        string `json:"provider"`
+	ProviderID      string `json:"providerId"`
+	Title           string `json:"title"`
+	Artist          string `json:"artist"`
+	Album           string `json:"album"`
+	DurationMs      int64  `json:"durationMs"`
+	ArtworkURL      string `json:"artworkUrl"`
+	ExternalURL     string `json:"externalUrl"`
+	AudioURL        string `json:"audioUrl"`
+	Playable        bool   `json:"playable"`
+	InLibrary       bool   `json:"inLibrary"`
+	Favorite        bool   `json:"favorite"`
+	Unavailable     bool   `json:"unavailable"`
+	Note            string `json:"note"`
 }
 
 // PlaylistDTO is a playlist summary.

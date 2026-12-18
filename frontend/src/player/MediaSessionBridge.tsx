@@ -1,4 +1,7 @@
-import { useEffect } from "react";
+import { Events } from "@wailsio/runtime";
+import { useApp } from "../stores/appStore";
+import { hiResArtwork } from "../lib/artwork";
+import { useEffect, useState } from "react";
 import { useDuration, usePlaybackSecond } from "../player/clock";
 import { usePlayer } from "../stores/playerStore";
 import { clearSession, mediaSessionAvailable, syncMetadata, syncPosition } from "../lib/mediaSession";
@@ -12,6 +15,8 @@ import { clearSession, mediaSessionAvailable, syncMetadata, syncPosition } from 
  * is updated on the clock tick.
  */
 export function MediaSessionBridge() {
+  const windowsDesktop = useApp((state) => state.info?.desktop === true) && /Windows/i.test(navigator.userAgent);
+  const [native, setNative] = useState(false);
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
   const timeSecond = usePlaybackSecond();
@@ -19,7 +24,29 @@ export function MediaSessionBridge() {
   const totalMs = durationMs || current?.durationMs || 0;
 
   useEffect(() => {
+    if (!windowsDesktop) return;
+    const ready = Events.On("media:native-ready", () => setNative(true));
+    const command = Events.On("media:native-command", ({data}) => {
+      const player = usePlayer.getState();
+      if (data === "play" && !player.playing) player.toggle();
+      if (data === "pause") player.pause();
+      if (data === "next") player.next();
+      if (data === "previous") player.previous();
+    });
+    return () => { ready(); command(); };
+  }, [windowsDesktop]);
+
+  useEffect(() => {
+    if (!windowsDesktop) return;
+    void Events.Emit("media:metadata", current ? {
+      id: current.id, title: current.title, artist: current.artist,
+      art: current.artworkUrl ? hiResArtwork(current.artworkUrl) : "", playing,
+    } : { id: "" }).catch(() => undefined);
+  }, [windowsDesktop, current, playing]);
+
+  useEffect(() => {
     if (!mediaSessionAvailable()) return;
+    if (native) { clearSession(); return; }
     if (!current) {
       clearSession();
       document.title = "STEFANI";
@@ -37,14 +64,14 @@ export function MediaSessionBridge() {
       seek: (ms) => usePlayer.getState().seekMs(ms),
     });
     document.title = `${current.artist} · ${current.title}`;
-  }, [current, playing]);
+  }, [current, playing, native]);
 
   useEffect(() => {
-    if (!mediaSessionAvailable() || !current) return;
+    if (native || !mediaSessionAvailable() || !current) return;
     // The OS only needs the position to the second; updating it every frame
     // was sixty calls a second into the platform media session.
     syncPosition(timeSecond * 1000, totalMs);
-  }, [timeSecond, totalMs, current]);
+  }, [timeSecond, totalMs, current, native]);
 
   return null;
 }

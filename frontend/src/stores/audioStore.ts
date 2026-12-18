@@ -1,3 +1,4 @@
+import { DEFAULT_OUTPUT, type OutputSettings } from "../audio/outputStage";
 /**
  * The player's sound: the equaliser and the spatial engine, kept in one place
  * so the panel in Settings only describes intent and this store decides what
@@ -38,6 +39,7 @@ interface AudioState {
   setBand: (index: number, gain: number) => void;
   setPreamp: (preamp: number) => void;
   resetEq: () => void;
+  setOutput: (settings: Partial<OutputSettings>) => void;
 
   setSpatialEnabled: (enabled: boolean) => void;
   setSpatialMode: (mode: SpatialMode) => void;
@@ -123,6 +125,11 @@ export const useAudio = create<AudioState>((set, get) => {
       lastSaved = JSON.stringify(settings);
       set({ settings, loaded: true });
       apply(settings);
+    },
+
+    setOutput: (patch) => {
+      const settings = get().settings;
+      commit({ ...settings, output: { ...(settings.output ?? DEFAULT_OUTPUT), ...patch } });
     },
 
     setEqEnabled: (enabled) => {

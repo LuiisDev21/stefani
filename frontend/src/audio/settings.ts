@@ -1,3 +1,5 @@
+import { clampOutput, DEFAULT_OUTPUT, type OutputSettings } from "./outputStage";
+
 /**
  * Audio settings: the shape that is persisted, the presets that ship with the
  * app, and the small pieces of maths the engine and the UI share.
@@ -44,6 +46,7 @@ export interface SpatialSettings {
 }
 
 export interface AudioSettings {
+  output?: OutputSettings;
   version: number;
   eq: EqSettings;
   spatial: SpatialSettings;
@@ -83,6 +86,7 @@ export const CUSTOM_PRESET = "custom";
 export function defaultAudioSettings(): AudioSettings {
   return {
     version: SETTINGS_VERSION,
+    output: { ...DEFAULT_OUTPUT },
     eq: { enabled: false, preset: "flat", bands: [...PRESETS[0].bands], preamp: 0 },
     spatial: {
       enabled: false,
@@ -132,6 +136,7 @@ export function clampAudioSettings(input: unknown): AudioSettings {
     : base.spatial.mode;
 
   return {
+    output: clampOutput(raw.output),
     version: SETTINGS_VERSION,
     eq: {
       enabled: typeof rawEq.enabled === "boolean" ? rawEq.enabled : base.eq.enabled,

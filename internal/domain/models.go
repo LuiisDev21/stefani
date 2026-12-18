@@ -147,6 +147,7 @@ type Playlist struct {
 
 // PlaylistItem is one ordered entry of a playlist.
 type PlaylistItem struct {
+	AddedAt  time.Time
 	Position int
 	Track    Track
 }

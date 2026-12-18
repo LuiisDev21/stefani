@@ -79,6 +79,10 @@ export function AnnotateTrack(trackID: string): $CancellablePromise<$models.Anno
     return $Call.ByID(1020749337, trackID);
 }
 
+export function AudioOutput(): $CancellablePromise<$models.AudioOutputDTO> {
+    return $Call.ByID(4065846405);
+}
+
 /**
  * AudioSettings returns the saved document, or an empty string on first run.
  */

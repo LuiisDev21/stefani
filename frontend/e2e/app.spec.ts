@@ -827,6 +827,15 @@ test("opens playlists from the sidebar and filters without changing the queue or
   await expect(list.getByRole("listitem").first().getByText("Paper Boats")).toBeVisible();
   await expect(page.locator(".stage-workspace .app-playerbar")).toHaveCount(0);
   await expect(page.locator(".app-playerbar")).toHaveCount(1);
+  const sort = page.getByRole("combobox", { name: "Orden de la lista" });
+  await sort.selectOption("newest");
+  await expect(list.getByRole("listitem").first()).toContainText("Midnight Signals");
+  await sort.selectOption("oldest");
+  await expect(list.getByRole("listitem").first()).toContainText("Paper Boats");
+  await sort.selectOption("title");
+  await expect(list.getByRole("listitem").first()).toContainText("Midnight Signals");
+  await sort.selectOption("manual");
+  await expect(list.getByRole("listitem").first()).toContainText("Paper Boats");
 });
 
 test("shares the listening room surface and heading rhythm across its side panels", async ({ page }, testInfo) => {
@@ -1082,4 +1091,26 @@ test("announces a new release once, with notes and the installed version in Sett
   await expect(dialog.getByText("Seis vistas previas para los temas.")).toBeVisible();
   await dialog.getByRole("button", { name: "Actualizar", exact: true }).click();
   await expect.poll(() => installs).toBe(1);
+});
+
+test("starts the next local track during crossfade and keeps its running position", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Secciones de ajustes" }).getByRole("button", { name: "Audio", exact: true }).click();
+  const effect = page.getByRole("switch", { name: "Fundido entre canciones" });
+  if (await effect.getAttribute("aria-checked") !== "true") await effect.click();
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  const tracks = page.getByRole("list", { name: "Canciones", exact: true });
+  await tracks.getByRole("button", { name: "Reproducir Paper Boats" }).click();
+  const audio = page.locator("audio[data-stefani-player]");
+  await expect.poll(() => audio.evaluate((node: HTMLAudioElement) => node.readyState)).toBeGreaterThanOrEqual(3);
+  await audio.evaluate((node: HTMLAudioElement) => { node.currentTime = node.duration - 5.4; });
+  const from = await audio.evaluate((node: HTMLAudioElement) => node.currentSrc);
+  await expect.poll(() => page.locator("audio:not([data-stefani-player])").evaluateAll(nodes =>
+    nodes.some(node => !(node as HTMLAudioElement).paused && (node as HTMLAudioElement).currentTime > .1)), { timeout: 6500 }).toBe(true);
+  await expect.poll(() => audio.evaluate((node: HTMLAudioElement) => node.currentSrc), { timeout: 6500 }).not.toBe(from);
+  await expect.poll(() => audio.evaluate((node: HTMLAudioElement) => node.currentTime)).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Secciones de ajustes" }).getByRole("button", { name: "Audio", exact: true }).click();
+  await effect.click();
 });

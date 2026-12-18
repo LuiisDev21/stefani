@@ -267,6 +267,7 @@ func run() error {
 		return nil
 	}
 
+	app.ConfigureShellIdentity(appIcon)
 	sink := &eventSink{}
 	appSvc = app.New(app.Deps{
 		DB:               db,
@@ -335,7 +336,7 @@ func run() error {
 			// has no per-window browser args, so the login flags are applied
 			// app-wide. Without this Google binds the login to a device key
 			// (__Secure-1PSIDRTS) and the copied session dies within hours.
-			DisabledFeatures: loginDisabledFeatures(),
+			DisabledFeatures: desktopDisabledFeatures(),
 		},
 		Server: application.ServerOptions{
 			Host: webHost(),
@@ -378,6 +379,7 @@ func run() error {
 	}
 	window := wailsApp.Window.NewWithOptions(windowOptions)
 	installTaskbarControls(wailsApp, window, logger)
+	installMediaIdentity(wailsApp, window)
 	configureStartupWindow(wailsApp, window)
 	installBackgroundTray(wailsApp, window, appSvc.ResetRendererHealth)
 

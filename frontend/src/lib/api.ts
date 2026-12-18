@@ -60,6 +60,7 @@ export const api = {
   openCollection: (id: string) => as<Collection>(App.OpenCollection(id)),
   openArtist: (name: string) => as<Collection>(App.OpenArtist(name)),
   warmTracks: (ids: string[]) => as<void>(App.WarmTracks(ids)),
+  audioOutput: () => App.AudioOutput(),
   audioSettings: () => as<{ json: string }>(App.AudioSettings()),
   saveAudioSettings: (json: string) => as<{ json: string }>(App.SaveAudioSettings({ json })),
   connectAccount: () => as<void>(App.ConnectAccount()),

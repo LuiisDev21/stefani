@@ -1,3 +1,4 @@
+import { DEFAULT_OUTPUT, OutputStage } from "./outputStage";
 /**
  * The audio engine: one graph, built once, fed by the player's own `<audio>`
  * element.
@@ -80,7 +81,6 @@ export interface EngineStatus {
 
 export class AudioEngine {
   private ctx?: AudioContext;
-  private element?: HTMLAudioElement;
   private status: EngineStatus = { supported: false, hrtf: false };
 
   private source?: MediaElementAudioSourceNode;
@@ -91,6 +91,8 @@ export class AudioEngine {
   private wetGain?: GainNode;
   private limiter?: DynamicsCompressorNode;
   private analyser?: AnalyserNode;
+  private outputStage?: OutputStage;
+  private readonly decks = new Map<HTMLAudioElement, GainNode>();
   private panner?: AnyPanner;
   private convolver?: ConvolverNode;
   private reverbIn?: GainNode;
@@ -127,7 +129,7 @@ export class AudioEngine {
    * only ever creates one.
    */
   attach(element: HTMLAudioElement): EngineStatus {
-    if (this.attached && this.element === element) return this.status;
+    if (this.attached && this.decks.has(element)) return this.status;
     if (typeof window === "undefined") {
       this.status = { supported: false, hrtf: false, reason: "sin ventana" };
       return this.status;
@@ -154,7 +156,6 @@ export class AudioEngine {
     }
 
     this.ctx = ctx;
-    this.element = element;
     this.source = source;
 
     // Input, preamplifier and the ten bands, built by the shared helper.
@@ -173,7 +174,9 @@ export class AudioEngine {
         width: 100,
       },
     });
-    source.connect(eqChain.input);
+    const firstDeck = ctx.createGain();
+    source.connect(firstDeck).connect(eqChain.input);
+    this.decks.set(element, firstDeck);
     const inputGain = eqChain.input;
     this.filters = eqChain.filters;
     const eqOut = eqChain.output;
@@ -266,7 +269,10 @@ export class AudioEngine {
     analyser.minDecibels = -90;
     analyser.maxDecibels = -10;
 
-    mixIn.connect(limiter);
+    const outputStage = new OutputStage(ctx);
+    mixIn.connect(outputStage.input);
+    outputStage.output.connect(limiter);
+    this.outputStage = outputStage;
     limiter.connect(outputGain);
     outputGain.connect(analyser);
     analyser.connect(ctx.destination);
@@ -287,6 +293,32 @@ export class AudioEngine {
     if (this.settings) this.apply(this.settings);
     return this.status;
   }
+
+  crossfadeEnabled(): boolean { return this.settings?.output?.crossfade === true; }
+
+  addDeck(element: HTMLAudioElement): boolean {
+    if (this.decks.has(element)) return true;
+    if (!this.ctx || !this.inputGain) return false;
+    try {
+      const gain = this.ctx.createGain();
+      gain.gain.value = 0;
+      this.ctx.createMediaElementSource(element).connect(gain).connect(this.inputGain);
+      this.decks.set(element, gain);
+      return true;
+    } catch { return false; }
+  }
+
+  setDeck(element: HTMLAudioElement, value: number, duration = 0): void {
+    const gain = this.decks.get(element)?.gain;
+    if (!gain || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (typeof gain.cancelAndHoldAtTime === "function") gain.cancelAndHoldAtTime(now);
+    else { const current = gain.value; gain.cancelScheduledValues(now); gain.setValueAtTime(current, now); }
+    if (duration > 0) gain.linearRampToValueAtTime(value, now + duration);
+    else gain.setValueAtTime(value, now);
+  }
+
+  resetLoudness(): void { this.outputStage?.reset(); }
 
   /** The context is born suspended until a user gesture; play is that gesture. */
   resume(): void {
@@ -309,6 +341,7 @@ export class AudioEngine {
       ramp(filter.gain, gain, ctx);
     });
 
+    this.outputStage?.apply(settings.output ?? DEFAULT_OUTPUT);
     this.applySpatial(settings);
   }
 
@@ -542,6 +575,7 @@ export class AudioEngine {
     this.stopOrbit();
     try {
       this.source?.disconnect();
+      this.outputStage?.stop();
       this.analyser?.disconnect();
       this.limiter?.disconnect();
     } catch {
@@ -550,7 +584,6 @@ export class AudioEngine {
     void this.ctx?.close().catch(() => undefined);
     this.ctx = undefined;
     this.source = undefined;
-    this.element = undefined;
     this.filters = [];
   }
 }

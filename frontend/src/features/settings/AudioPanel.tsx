@@ -1,3 +1,4 @@
+import { OutputPanel } from "./OutputPanel";
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { audioEngine } from "../../audio/engine";
@@ -57,6 +58,7 @@ export function AudioPanel() {
   return (
     <section>
       <SectionTitle title="Audio" />
+      <OutputPanel />
 
       {unsupported ? (
         <p className="rounded-[10px] border border-line bg-elevated px-4 py-3 text-[13px] leading-[1.45] text-muted">

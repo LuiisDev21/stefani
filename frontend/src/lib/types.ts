@@ -37,6 +37,7 @@ export interface Info {
 }
 
 export interface Track {
+  playlistAddedAt?: number;
   id: string;
   provider: string;
   providerId: string;

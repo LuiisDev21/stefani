@@ -2,6 +2,7 @@ import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Plus, Search, Trash2, UploadCloud } from "lucide-react";
 import { useState } from "react";
+import { PLAYLIST_ORDERS, sortPlaylist, type PlaylistOrder } from "./playlistOrder";
 import { api } from "../../lib/api";
 import { formatRelativeDate, formatTime, plural } from "../../lib/format";
 import type { Playlist, Track } from "../../lib/types";
@@ -51,6 +52,7 @@ export function PlaylistsView() {
   const [editName, setEditName] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [orders, setOrders] = useState<Record<string, PlaylistOrder>>({});
   const [filter, setFilter] = useState({ id: "", text: "" });
 
   const openRename = (playlist: Playlist) => {
@@ -76,7 +78,10 @@ export function PlaylistsView() {
     const query = filter.id === active.id ? filter.text : "";
     const fold = (value: string) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
     const terms = fold(query.trim()).split(/\s+/).filter(Boolean);
-    const visibleTracks = tracks.map((track, index) => ({ track, index })).filter(({ track }) =>
+    const order = orders[active.id] ?? "manual";
+    const sorted = sortPlaylist(tracks, order);
+    const queue = sorted.map(row => row.track);
+    const visibleTracks = sorted.map((row, queueIndex) => ({ ...row, queueIndex })).filter(({ track }) =>
       !terms.length || terms.every((term) => fold([track.title, track.artist, track.album].join(" ")).includes(term)));
     const coverSources = [...new Set(tracks.filter((track) => track.artworkUrl).map((track) => track.artworkUrl))].slice(0, 4);
     const totalMs = tracks.reduce((sum, track) => sum + track.durationMs, 0);
@@ -91,7 +96,7 @@ export function PlaylistsView() {
           detail={listLoading ? undefined : `${plural(tracks.length, "canción", "canciones")} · ${formatTime(totalMs)}`}
           description={active.description}
           extra={<Button size="sm" variant="subtle" onClick={() => openRename(active)}>Editar</Button>}
-          onPlay={tracks.length ? () => void openTrack(tracks[0], tracks) : undefined}
+          onPlay={queue.length ? () => void openTrack(queue[0], queue, 0) : undefined}
         />
 
         <div className="stage-content pt-5 pb-10">
@@ -100,11 +105,18 @@ export function PlaylistsView() {
               <p className="text-[13px] font-medium text-muted">
                 {query.trim() ? plural(visibleTracks.length, "coincidencia", "coincidencias") : "Canciones"}
               </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <select aria-label="Orden de la lista" value={order}
+                  className="h-8 max-w-full rounded-full border border-line bg-elevated px-3 text-[12px] text-ink"
+                  onChange={(event) => setOrders({ ...orders, [active.id]: event.target.value as PlaylistOrder })}>
+                  {PLAYLIST_ORDERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
               <label className="stage-playlist-filter">
                 <Search size={15} aria-hidden="true" />
                 <input type="search" aria-label="Buscar en esta lista" placeholder="Buscar en esta lista" value={query}
                   onChange={(event) => setFilter({ id: active.id, text: event.target.value })} />
               </label>
+              </div>
             </div>
           )}
           {listLoading ? (
@@ -121,16 +133,17 @@ export function PlaylistsView() {
             <EmptyState title="Sin coincidencias" description="Prueba con otro título, artista o álbum." />
           ) : (
             <ol className="space-y-0.5" aria-label="Canciones de la lista">
-              {visibleTracks.map(({ track, index }) => (
+              {visibleTracks.map(({ track, index, queueIndex }) => (
                 <PlaylistRow
                   key={`${track.id}-${index}`}
                   track={track}
-                  index={index}
+                  index={queueIndex}
                   total={tracks.length}
+                  manual={order === "manual"}
                   active={current?.id === track.id}
                   playing={playing}
                   loading={loading && current?.id === track.id}
-                  onPlay={() => (current?.id === track.id ? toggle() : void openTrack(track, tracks, index))}
+                  onPlay={() => (current?.id === track.id ? toggle() : void openTrack(track, queue, queueIndex))}
                   onUp={() => void movePlaylistItem(active.id, index, index - 1)}
                   onDown={() => void movePlaylistItem(active.id, index, index + 1)}
                   onRemove={() => void removeFromPlaylist(active.id, index)}
@@ -384,6 +397,7 @@ interface PlaylistRowProps {
   track: Track;
   index: number;
   total: number;
+  manual: boolean;
   active: boolean;
   playing: boolean;
   loading?: boolean;
@@ -393,7 +407,7 @@ interface PlaylistRowProps {
   onRemove: () => void;
 }
 
-function PlaylistRow({ track, index, total, active, playing, loading, onPlay, onUp, onDown, onRemove }: PlaylistRowProps) {
+function PlaylistRow({ track, index, total, manual, active, playing, loading, onPlay, onUp, onDown, onRemove }: PlaylistRowProps) {
   const unavailable = track.unavailable;
   return (
     <li
@@ -439,12 +453,13 @@ function PlaylistRow({ track, index, total, active, playing, loading, onPlay, on
       </span>
       <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
         <QueueAddButton track={track} />
-        <IconButton label="Subir" size="sm" onClick={onUp} disabled={index === 0}>
+        {manual && <><IconButton label="Subir" size="sm" onClick={onUp} disabled={index === 0}>
           <ArrowUp className="h-3.5 w-3.5" />
         </IconButton>
         <IconButton label="Bajar" size="sm" onClick={onDown} disabled={index === total - 1}>
           <ArrowDown className="h-3.5 w-3.5" />
         </IconButton>
+        </>}
         <IconButton label="Quitar de la lista" size="sm" onClick={onRemove}>
           <Trash2 className="h-3.5 w-3.5" />
         </IconButton>

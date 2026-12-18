@@ -161,6 +161,16 @@ export interface AppUpdateDTO {
 }
 
 /**
+ * AudioOutputDTO separates the system output from the application's session.
+ */
+export interface AudioOutputDTO {
+    "device": string;
+    "sessionKnown": boolean;
+    "sessionVolume": number;
+    "sessionMuted": boolean;
+}
+
+/**
  * AudioSettingsDTO carries the equaliser and the spatial settings as a JSON
  * document. The shape lives in the frontend, which is also the only place that
  * can apply it, so the backend keeps it as an opaque, validated blob instead
@@ -430,6 +440,7 @@ export interface TestOutcome {
  * TrackDTO is a track as the UI sees it.
  */
 export interface TrackDTO {
+    "playlistAddedAt"?: number;
     "id": string;
     "provider": string;
     "providerId": string;

@@ -61,6 +61,8 @@ interface PlayerState {
 const RATES = [0.75, 1, 1.25];
 
 let audio: HTMLAudioElement | null = null;
+let spare: HTMLAudioElement | null = null;
+let fade: { next: HTMLAudioElement; track: Track; index: number; started: boolean; pending: boolean } | null = null;
 let frame = 0;
 let loadSeq = 0;
 let attemptSeq = 0;
@@ -84,19 +86,22 @@ function saveSession(force = false) {
 
 function ensureAudio(): HTMLAudioElement {
   if (audio) return audio;
+  const el = createAudio();
+  el.setAttribute("data-stefani-player", "true");
+  audio = el;
+  audioEngine.attach(el);
+  window.addEventListener("pagehide", () => saveSession(true));
+  return el;
+}
+
+function createAudio(): HTMLAudioElement {
   const el = new Audio();
   el.preload = "metadata";
-  el.setAttribute("data-stefani-player", "true");
   el.style.display = "none";
-  // Attached to the document so the element is inspectable and so media
-  // sessions behave like any other page audio.
   document.body.appendChild(el);
-  audio = el;
-  // The engine takes the element over: from here on, audio goes through the
-  // graph and the element's own volume still applies before it.
-  audioEngine.attach(el);
 
   el.addEventListener("loadedmetadata", () => {
+    if (el !== audio) return;
     const durationMs = Number.isFinite(el.duration) ? Math.round(el.duration * 1000) : 0;
     if (pendingMs !== null && durationMs > 0) {
       const ms = pendingMs < durationMs ? pendingMs : 0;
@@ -111,18 +116,22 @@ function ensureAudio(): HTMLAudioElement {
       void api.setTrackDuration(track.id, durationMs).catch(() => undefined);
     }
   });
-  el.addEventListener("timeupdate", () => { if (!el.paused) saveSession(); });
-  window.addEventListener("pagehide", () => saveSession(true));
+  el.addEventListener("timeupdate", () => {
+    if (el === audio && !el.paused) { saveSession(); maintainFade(el); }
+  });
   el.addEventListener("ended", () => {
+    if (el !== audio) return;
     try { window.localStorage.removeItem(SESSION_KEY); } catch { /* Storage is optional. */ }
-    handleEnded();
+    if (!promoteFade(el)) handleEnded();
   });
   el.addEventListener("error", () => {
+    if (el !== audio) return;
     const track = usePlayer.getState().current;
     if (!track || !track.playable || !track.audioUrl || !el.error) return;
     handlePlaybackFailure(loadSeq, attemptSeq, track, el.error);
   });
   el.addEventListener("play", () => {
+    if (el !== audio) return;
     if (el.paused) return;
     audioEngine.resume();
     saveSession(true);
@@ -133,21 +142,120 @@ function ensureAudio(): HTMLAudioElement {
   // Upstream audio is resolved on demand, so the first seconds are silence:
   // the transport shows a spinner instead of looking dead.
   el.addEventListener("waiting", () => {
+    if (el !== audio) return;
+    cancelFade();
     if (!el.paused) usePlayer.setState({ loading: true });
   });
   el.addEventListener("canplay", () => {
+    if (el !== audio) return;
     usePlayer.setState({ loading: false });
   });
   el.addEventListener("playing", () => {
+    if (el !== audio) return;
     usePlayer.setState({ loading: false });
   });
   el.addEventListener("pause", () => {
+    if (el !== audio) return;
+    if (el.ended) return;
+    cancelFade();
     usePlayer.setState({ playing: false });
     clock.set({ playing: false });
     stopFrames();
     if (!recovering && pendingMs === null && el.readyState >= 1) saveSession(true);
   });
   return el;
+}
+
+const FADE_SECONDS = 3;
+
+function nextFadeTrack() {
+  const state = usePlayer.getState();
+  if (state.repeat === "one") return;
+  const index = playableIndex(state.queue, state.index + 1, 1);
+  const track = state.queue[index];
+  if (!track?.playable || !track.audioUrl || !["local", "demo"].includes(track.provider) ||
+      !["local", "demo"].includes(state.current?.provider ?? "") || track.id === state.current?.id) return;
+  return { track, index };
+}
+
+function cancelFade() {
+  const pending = fade;
+  fade = null;
+  if (!pending) return;
+  if (audio) audioEngine.setDeck(audio, 1);
+  audioEngine.setDeck(pending.next, 0);
+  pending.next.pause();
+  pending.next.removeAttribute("src");
+  pending.next.load();
+}
+
+function maintainFade(current: HTMLAudioElement) {
+  if (current.ended) return;
+  if (!audioEngine.crossfadeEnabled() || current.paused || current.seeking || current.error ||
+      !Number.isFinite(current.duration) || current.duration < FADE_SECONDS * 2 || current.readyState < 2) {
+    if (fade) cancelFade();
+    return;
+  }
+  const remaining = (current.duration - current.currentTime) / current.playbackRate;
+  if (remaining > 8) { if (fade) cancelFade(); return; }
+  const next = nextFadeTrack();
+  if (!next) { if (fade) cancelFade(); return; }
+  if (fade && (fade.track.id !== next.track.id || fade.index !== next.index)) cancelFade();
+  if (!fade) {
+    if (remaining < .85) return;
+    if (!spare) {
+      const el = createAudio();
+      if (!audioEngine.addDeck(el)) { el.remove(); return; }
+      spare = el;
+    }
+    audioEngine.setDeck(spare, 0);
+    spare.preload = "auto";
+    spare.src = next.track.audioUrl;
+    spare.playbackRate = current.playbackRate;
+    spare.volume = current.volume;
+    fade = { next: spare, ...next, started: false, pending: false };
+  }
+  const blend = fade;
+  if (remaining > FADE_SECONDS || remaining < .18 || blend.started || blend.pending || blend.next.readyState < 3) return;
+  blend.pending = true;
+  void blend.next.play().then(() => {
+    if (fade !== blend || current.paused || current.seeking) return;
+    const time = (current.duration - current.currentTime) / current.playbackRate;
+    if (time < .12) { cancelFade(); return; }
+    blend.started = true;
+    audioEngine.setDeck(current, 0, time);
+    audioEngine.setDeck(blend.next, 1, time);
+  }).catch(() => { if (fade === blend) cancelFade(); });
+}
+
+function promoteFade(old: HTMLAudioElement): boolean {
+  const blend = fade;
+  const next = nextFadeTrack();
+  if (!blend?.started || blend.next.paused || blend.next.error ||
+      next?.track.id !== blend.track.id || next.index !== blend.index || !audioEngine.crossfadeEnabled()) {
+    cancelFade();
+    return false;
+  }
+  fade = null;
+  old.removeAttribute("data-stefani-player");
+  audio = blend.next;
+  audio.setAttribute("data-stefani-player", "true");
+  spare = old;
+  old.removeAttribute("src");
+  old.load();
+  audioEngine.setDeck(old, 0);
+  audioEngine.setDeck(audio, 1);
+  audioEngine.resetLoudness();
+  loadSeq++;
+  attemptSeq++;
+  pendingMs = null;
+  savedAt = 0;
+  usePlayer.setState({ index: blend.index, current: blend.track, playing: true, loading: false, restored: false, error: null });
+  clock.reset(Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : blend.track.durationMs);
+  clock.set({ timeMs: Math.round(audio.currentTime * 1000), playing: true });
+  saveSession(true);
+  startFrames();
+  return true;
 }
 
 function startFrames() {
@@ -159,6 +267,7 @@ function startFrames() {
     // Publish once per animation frame: karaoke and the immersive footer run at
     // the display refresh rate (60 fps+) instead of stepping at 30.
     clock.set({ timeMs: Math.round(el.currentTime * 1000) });
+    maintainFade(el);
   };
   frame = requestAnimationFrame(tick);
 }
@@ -311,6 +420,7 @@ function handlePlaybackFailure(seq: number, attempt: number, track: Track, error
 }
 
 function loadAndPlay(track: Track, autoplay: boolean, startMs = 0) {
+  cancelFade();
   recovering = false;
   wantsPlayback = autoplay;
   pendingMs = startMs > 0 ? startMs : null;
@@ -332,6 +442,7 @@ function loadAndPlay(track: Track, autoplay: boolean, startMs = 0) {
     return;
   }
   usePlayer.setState({ loading: true, error: null });
+  audioEngine.resetLoudness();
   el.src = track.audioUrl;
   el.playbackRate = usePlayer.getState().rate;
   el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
@@ -470,6 +581,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   seekMs: (ms) => {
+    cancelFade();
     const el = ensureAudio();
     const state = get();
     const clamped = Math.max(0, Math.min(ms, Number.isFinite(el.duration) ? el.duration * 1000 : ms));
@@ -486,17 +598,20 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   setVolume: (value) => {
     const volume = Math.min(1, Math.max(0, value));
     ensureAudio().volume = volume;
+    if (spare) spare.volume = volume;
     set({ volume, muted: false });
   },
 
   toggleMute: () => {
     const muted = !get().muted;
     ensureAudio().volume = muted ? 0 : get().volume;
+    if (spare) spare.volume = muted ? 0 : get().volume;
     set({ muted });
   },
 
   setRate: (value) => {
     const rate = RATES.includes(value) ? value : 1;
+    cancelFade();
     ensureAudio().playbackRate = rate;
     set({ rate });
   },
@@ -556,6 +671,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
   },
 
   clear: () => {
+    cancelFade();
     recovering = false;
     wantsPlayback = false;
     pendingMs = null;

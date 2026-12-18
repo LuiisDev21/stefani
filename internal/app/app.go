@@ -121,7 +121,6 @@ func New(d Deps) *App {
 	if log == nil {
 		log = slog.Default()
 	}
-	registerShellIdentity()
 	svc := &App{
 		db:             d.DB,
 		configs:        d.Configs,
@@ -563,7 +562,11 @@ func (a *App) PlaylistTracks(id string) ([]TrackDTO, error) {
 	for _, item := range items {
 		tracks = append(tracks, item.Track)
 	}
-	return a.toTrackList(ctx, tracks), nil
+	out := a.toTrackList(ctx, tracks)
+	for i, item := range items {
+		out[i].PlaylistAddedAt = item.AddedAt.UnixMilli()
+	}
+	return out, nil
 }
 
 // CreatePlaylist creates an empty playlist.
