@@ -102,7 +102,8 @@ describe("theme presets", () => {
     expect(nextThemeId("vino")).toBe("bosque");
     expect(nextThemeId("bosque")).toBe("niebla");
     expect(nextThemeId("niebla")).toBe("artpop");
-    expect(nextThemeId("artpop")).toBe("stefani");
+    expect(nextThemeId("artpop")).toBe("joanne");
+    expect(nextThemeId("joanne")).toBe("stefani");
     expect(nextThemeId("unknown")).toBe("papel");
   });
 

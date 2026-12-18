@@ -1,0 +1,72 @@
+@font-face {
+  font-family: "Source Sans 3";
+  src: url("/joanne/sourcesans3.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Source Serif 4";
+  src: url("/joanne/sourceserif4.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+
+[data-stefani-theme="joanne"] {
+  color-scheme: light;
+  --font-sans: "Source Sans 3", "Inter", system-ui, sans-serif;
+  --font-display: "Source Serif 4", Georgia, serif;
+  --joanne-sky: #b6ccd5;
+  --joanne-denim: #315867;
+  --joanne-rose: #d4a0ad;
+  --transport-pigment: #8b465d;
+}
+[data-stefani-theme="joanne"] body { font-feature-settings: normal; }
+[data-stefani-theme="joanne"] :is(.stage-heading h1, .collection-title) {
+  font-weight: 620;
+  letter-spacing: -0.038em;
+}
+[data-stefani-theme="joanne"] .collection-title {
+  font-size: clamp(24px, 7cqw, 57px);
+  line-height: 1.08;
+}
+[data-stefani-theme="joanne"] .stage-workspace { --stage-glow: var(--joanne-sky); }
+[data-stefani-theme="joanne"] .stage-workspace .collection-header:not(.gaga-sleeve) {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--joanne-sky) 74%, var(--color-elevated)), var(--color-elevated) 88%);
+  border-color: color-mix(in srgb, var(--joanne-denim) 19%, transparent);
+}
+[data-stefani-theme="joanne"] .stage-workspace .app-sidebar button:is([aria-current="page"], [aria-current="location"]) {
+  background: var(--joanne-sky);
+  color: #274a59;
+  box-shadow: inset 2px 0 var(--joanne-denim);
+}
+[data-stefani-theme="joanne"] .app-playerbar { border-top-color: var(--color-line); }
+[data-stefani-theme="joanne"] .transport-play {
+  background: var(--joanne-rose);
+  color: #282426;
+}
+[data-stefani-theme="joanne"] .transport-play:hover { background: #e2b5c1; }
+[data-stefani-theme="joanne"] .immersive-enter {
+  color-scheme: dark;
+  background-color: #201c21;
+  --color-ink: #f7f1e8;
+  --color-body: #d7c9cc;
+  --color-muted: #bfb0b6;
+  --color-faint: #bfb0b6;
+  --color-surface: #342d35;
+  --color-accent: #e6b5c1;
+  --transport-pigment: #e6b5c1;
+}
+[data-stefani-theme="joanne"] .immersive-scene-content h2 { color: #f7f1e8; font-weight: 620; }
+[data-stefani-theme="joanne"] .lyric-scroll-immersive {
+  --lyric-emphasis: #f7f1e8;
+  --lyric-glow-rgb: 247, 241, 232;
+}
+[data-stefani-theme="joanne"] .lyric-scroll-immersive [data-line-scale] {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.theme-card[data-theme-card="joanne"] .theme-name {
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}

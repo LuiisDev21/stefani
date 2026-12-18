@@ -7,13 +7,14 @@ import "./theme-gallery.css";
 function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) {
   const glow = useId();
   const cover = useId();
-  const playback = id === "artpop" ? "#164bff" : "var(--color-accent)";
+  const joanne = id === "joanne";
+  const playback = id === "artpop" ? "#164bff" : joanne ? "#d4a0ad" : "var(--color-accent)";
   return (
     <svg aria-hidden="true" focusable="false" className="theme-shot" data-theme-preview={id}
       style={themeVars(id, accent) as CSSProperties} viewBox="0 0 256 150">
       <defs>
         <radialGradient id={glow} cx="54%" cy="0%" r="82%">
-          <stop stopColor="color-mix(in srgb, var(--color-card) 76%, var(--color-ink))" />
+          <stop stopColor={joanne ? "#b6ccd5" : "color-mix(in srgb, var(--color-card) 76%, var(--color-ink))"} />
           <stop offset="1" stopColor="var(--color-bg)" />
         </radialGradient>
         <linearGradient id={cover} x2="1" y2="1" gradientUnits="objectBoundingBox">
@@ -27,7 +28,7 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
       <path d="M8 9q2-5 4 0t4 0t4 0" fill="none" stroke="var(--color-accent)" strokeWidth="1.2" />
       <rect x="66" y="4" width="91" height="7" rx="2.8" fill="var(--color-titlebar-hover)" />
       <path d="M48 15v109M182 15v109" stroke="var(--color-line-soft)" />
-      <rect x="5" y="23" width="38" height="13" rx="4" fill="var(--color-titlebar-hover)" />
+      <rect x="5" y="23" width="38" height="13" rx="4" fill={joanne ? "#b6ccd5" : "var(--color-titlebar-hover)"} />
       <path d="M10 29 13 26l3 3v4h-6z" fill="none" stroke="var(--color-ink)" strokeWidth="1" />
       <rect x="20" y="28" width="16" height="2.5" rx="1" fill="var(--color-body)" />
       <path d="M10 44h24m-24 9h19m-19 9h21" stroke="var(--color-muted)" strokeWidth="2" opacity=".55" strokeLinecap="round" />
@@ -54,7 +55,7 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
       <path d="M95 143c3-3 6 3 9 0s6-3 9 0 6 3 9 0" stroke="var(--color-accent)" strokeWidth="1.2" fill="none" />
       <circle cx="122" cy="143" r="1.8" fill="var(--color-accent)" />
       <circle cx="130" cy="132" r="6" fill={playback} />
-      <path d="m129 129.5 4 2.5-4 2.5z" fill={id === "artpop" ? "#f5f0ed" : "var(--color-on-accent)"} />
+      <path d="m129 129.5 4 2.5-4 2.5z" fill={id === "artpop" ? "#f5f0ed" : joanne ? "#282426" : "var(--color-on-accent)"} />
       <path d="M231 135h14m-14 4h14" stroke="var(--color-muted)" strokeWidth="1.2" opacity=".7" />
     </svg>
   );
@@ -69,12 +70,12 @@ export function ThemeGallery() {
     const active = id === selected;
     const detail = description + "-" + id;
     return (
-      <button key={id} type="button" className="theme-card" aria-label={THEME_LABELS[id]}
+      <button key={id} type="button" className="theme-card" data-theme-card={id} aria-label={THEME_LABELS[id]}
         aria-pressed={active} aria-describedby={detail} onClick={() => setTheme(id)}>
         <ThemeThumbnail id={id} accent={accent} />
         <span className="theme-caption">
           <span className="min-w-0">
-            <span className="block text-[13px] font-semibold text-ink">{THEME_LABELS[id]}</span>
+            <span className="theme-name block text-[13px] font-semibold text-ink">{THEME_LABELS[id]}</span>
             <span id={detail} className="mt-0.5 block text-[11.5px] leading-snug text-muted">{THEME_DESCRIPTIONS[id]}</span>
           </span>
           {active && <span className="theme-applied" aria-hidden="true"><Check size={13} strokeWidth={2.5} /></span>}
