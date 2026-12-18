@@ -21,9 +21,10 @@ var (
 
 func coreAudioOK(result uintptr) bool { return int32(result) >= 0 }
 
-func coreAudioCall(obj uintptr, slot int, args ...uintptr) uintptr {
-	table := *(**[32]uintptr)(unsafe.Pointer(obj))
-	r, _, _ := syscall.SyscallN(table[slot], append([]uintptr{obj}, args...)...)
+//go:uintptrescapes
+func coreAudioCall(obj unsafe.Pointer, slot int, args ...uintptr) uintptr {
+	table := *(**[32]uintptr)(obj)
+	r, _, _ := syscall.SyscallN(table[slot], append([]uintptr{uintptr(obj)}, args...)...)
 	return r
 }
 
@@ -32,9 +33,9 @@ func coreAudioGUID(value string) windows.GUID {
 	return guid
 }
 
-func coreAudioInterface(obj uintptr, slot int, guid string, activate bool) uintptr {
+func coreAudioInterface(obj unsafe.Pointer, slot int, guid string, activate bool) unsafe.Pointer {
 	id := coreAudioGUID(guid)
-	var result uintptr
+	var result unsafe.Pointer
 	if activate {
 		coreAudioCall(obj, slot, uintptr(unsafe.Pointer(&id)), 23, 0, uintptr(unsafe.Pointer(&result)))
 	} else {
@@ -80,20 +81,20 @@ func readAudioOutput() (result AudioOutputDTO) {
 
 	cls := coreAudioGUID("{BCDE0395-E52F-467C-8E3D-C4579291692E}")
 	iid := coreAudioGUID("{A95664D2-9614-4F35-A746-DE8DB63617E6}")
-	var enumerator, device uintptr
+	var enumerator, device unsafe.Pointer
 	ret, _, _ := audioCoCreate.Call(uintptr(unsafe.Pointer(&cls)), 0, 23, uintptr(unsafe.Pointer(&iid)), uintptr(unsafe.Pointer(&enumerator)))
-	if !coreAudioOK(ret) || enumerator == 0 {
+	if !coreAudioOK(ret) || enumerator == nil {
 		return result
 	}
 	defer coreAudioCall(enumerator, 2)
 	// eRender, eMultimedia: the system default for music.
-	if !coreAudioOK(coreAudioCall(enumerator, 4, 0, 1, uintptr(unsafe.Pointer(&device)))) || device == 0 {
+	if !coreAudioOK(coreAudioCall(enumerator, 4, 0, 1, uintptr(unsafe.Pointer(&device)))) || device == nil {
 		return result
 	}
 	defer coreAudioCall(device, 2)
 
-	var props uintptr
-	if coreAudioOK(coreAudioCall(device, 4, 0, uintptr(unsafe.Pointer(&props)))) && props != 0 {
+	var props unsafe.Pointer
+	if coreAudioOK(coreAudioCall(device, 4, 0, uintptr(unsafe.Pointer(&props)))) && props != nil {
 		defer coreAudioCall(props, 2)
 		key := struct {
 			ID  windows.GUID
@@ -102,24 +103,24 @@ func readAudioOutput() (result AudioOutputDTO) {
 		prop := struct {
 			VT   uint16
 			_    [3]uint16
-			Data uintptr
+			Data *uint16
 			_    uintptr
 		}{}
 		if coreAudioOK(coreAudioCall(props, 5, uintptr(unsafe.Pointer(&key)), uintptr(unsafe.Pointer(&prop)))) {
-			if prop.VT == 31 && prop.Data != 0 {
-				result.Device = windows.UTF16PtrToString((*uint16)(unsafe.Pointer(prop.Data)))
+			if prop.VT == 31 && prop.Data != nil {
+				result.Device = windows.UTF16PtrToString(prop.Data)
 			}
 			audioVariantClear.Call(uintptr(unsafe.Pointer(&prop)))
 		}
 	}
 
 	manager := coreAudioInterface(device, 3, "{77AA99A0-1BD6-484F-8BC7-2C654C9A9B6F}", true)
-	if manager == 0 {
+	if manager == nil {
 		return result
 	}
 	defer coreAudioCall(manager, 2)
-	var sessions uintptr
-	if !coreAudioOK(coreAudioCall(manager, 5, uintptr(unsafe.Pointer(&sessions)))) || sessions == 0 {
+	var sessions unsafe.Pointer
+	if !coreAudioOK(coreAudioCall(manager, 5, uintptr(unsafe.Pointer(&sessions)))) || sessions == nil {
 		return result
 	}
 	defer coreAudioCall(sessions, 2)
@@ -130,13 +131,13 @@ func readAudioOutput() (result AudioOutputDTO) {
 	pids := stefaniAudioPIDs()
 	for n := int32(0); n < count; n++ {
 		func() {
-			var session uintptr
-			if !coreAudioOK(coreAudioCall(sessions, 4, uintptr(n), uintptr(unsafe.Pointer(&session)))) || session == 0 {
+			var session unsafe.Pointer
+			if !coreAudioOK(coreAudioCall(sessions, 4, uintptr(n), uintptr(unsafe.Pointer(&session)))) || session == nil {
 				return
 			}
 			defer coreAudioCall(session, 2)
 			control := coreAudioInterface(session, 0, "{BFB7FF88-7239-4FC9-8FA2-07C950BE9C6D}", false)
-			if control == 0 {
+			if control == nil {
 				return
 			}
 			defer coreAudioCall(control, 2)
@@ -148,7 +149,7 @@ func readAudioOutput() (result AudioOutputDTO) {
 				return
 			}
 			volume := coreAudioInterface(session, 0, "{87CE5498-68D6-44E5-9215-6DA47EF883D8}", false)
-			if volume == 0 {
+			if volume == nil {
 				return
 			}
 			defer coreAudioCall(volume, 2)
