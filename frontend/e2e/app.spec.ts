@@ -51,6 +51,20 @@ test.describe("STEFANI desktop shell", () => {
     expect(consoleErrors).toEqual([]);
   });
 
+  test("keeps the playback output controls without a speed button", async ({ page }) => {
+    await waitForApp(page);
+    await page.getByRole("button", { name: /Reproducir Paper Boats/ }).click();
+    const transport = page.locator("footer.app-playerbar");
+    await expect(transport.getByRole("button", { name: /^Velocidad de reproducci.n:/i })).toHaveCount(0);
+    await expect(transport.getByRole("button", { name: "Abrir modo inmersivo" })).toBeEnabled();
+    await expect(transport.getByRole("slider", { name: "Volumen" })).toBeVisible();
+    const mute = transport.getByRole("button", { name: "Silenciar" });
+    if (!(await mute.isVisible())) await transport.getByRole("button", { name: "Activar sonido" }).click();
+    await mute.click();
+    await expect(transport.getByRole("button", { name: "Activar sonido" })).toBeVisible();
+    await transport.getByRole("button", { name: "Activar sonido" }).click();
+  });
+
   test("navigates every section and keeps aria-current on the active one", async ({ page }) => {
     await waitForApp(page);
 

@@ -19,8 +19,7 @@ import { formatTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import type { Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
-import { PLAYBACK_RATES, usePlayer } from "../../stores/playerStore";
-import { capabilitiesFor } from "../../player/capabilities";
+import { usePlayer } from "../../stores/playerStore";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import { FavoriteButton } from "../track/FavoriteButton";
 import { TransportCover } from "./TransportCover";
@@ -38,7 +37,6 @@ export function PlayerBar() {
   const loading = usePlayer((state) => state.loading);
   const volume = usePlayer((state) => state.volume);
   const muted = usePlayer((state) => state.muted);
-  const rate = usePlayer((state) => state.rate);
   const repeat = usePlayer((state) => state.repeat);
   const shuffle = usePlayer((state) => state.shuffleOrder !== null);
   const toggleShuffle = usePlayer((state) => state.toggleShuffle);
@@ -49,7 +47,6 @@ export function PlayerBar() {
   const seekMs = usePlayer((state) => state.seekMs);
   const setVolume = usePlayer((state) => state.setVolume);
   const toggleMute = usePlayer((state) => state.toggleMute);
-  const setRate = usePlayer((state) => state.setRate);
   const setRepeat = usePlayer((state) => state.setRepeat);
 
   const openArtist = useApp((state) => state.openArtist);
@@ -57,13 +54,6 @@ export function PlayerBar() {
   const setSidePanel = useApp((state) => state.setSidePanel);
   const setImmersive = useApp((state) => state.setImmersive);
   const immersive = useApp((state) => state.immersive);
-
-  const caps = capabilitiesFor(current);
-
-  const cycleRate = () => {
-    const index = PLAYBACK_RATES.indexOf(rate);
-    setRate(PLAYBACK_RATES[(index + 1) % PLAYBACK_RATES.length] ?? 1);
-  };
 
   const cycleRepeat = () => {
     setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off");
@@ -185,16 +175,6 @@ export function PlayerBar() {
           >
             <Info className="h-4 w-4" />
           </IconButton>
-          <button
-            type="button"
-            onClick={cycleRate}
-            disabled={!caps.rate}
-            aria-label={`Velocidad de reproducción: ${rate}x. Cambiar`}
-            title={caps.rate ? "Cambiar velocidad" : "Esta fuente no controla la velocidad"}
-            className="rounded-[6px] px-2.5 py-1 text-[12px] font-medium text-muted tnum transition-colors hover:bg-surface hover:text-ink disabled:opacity-40"
-          >
-            {rate}x
-          </button>
           <IconButton label={muted ? "Activar sonido" : "Silenciar"} size="sm" onClick={toggleMute}>
             {muted || volume === 0 ? (
               <VolumeX className="h-4 w-4" />
