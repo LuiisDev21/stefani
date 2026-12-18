@@ -346,7 +346,7 @@ func run() error {
 	sink.set(wailsApp.Event)
 
 	windowOptions := application.WebviewWindowOptions{
-		Name:             "main",
+		Name:             app.MainWindowName,
 		Title:            brand.Name,
 		Width:            startupWidth,
 		Height:           startupHeight,

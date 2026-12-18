@@ -2,17 +2,31 @@ package app
 
 import "github.com/wailsapp/wails/v3/pkg/application"
 
+// MainWindowName identifies the player window independently of system focus.
+const MainWindowName = "main"
+
+func mainWindow() application.Window {
+	app := application.Get()
+	if app == nil {
+		return nil
+	}
+	// On Windows Current() is unset until the first native activation.
+	// These controls belong to the player, even before it receives focus.
+	window, _ := app.Window.GetByName(MainWindowName)
+	return window
+}
+
 // WindowMinimise, WindowToggleMaximise and WindowClose back the controls the
 // app draws in its own title bar; the window is frameless, so the system no
 // longer provides them.
 func (a *App) WindowMinimise() {
-	if w := application.Get().Window.Current(); w != nil {
+	if w := mainWindow(); w != nil {
 		w.Minimise()
 	}
 }
 
 func (a *App) WindowToggleMaximise() {
-	if w := application.Get().Window.Current(); w != nil {
+	if w := mainWindow(); w != nil {
 		w.ToggleMaximise()
 	}
 }
@@ -21,7 +35,7 @@ func (a *App) WindowToggleMaximise() {
 // immersive view sets the state on mount and unmount instead of toggling, so a
 // missed call cannot leave the window stuck without a title bar.
 func (a *App) WindowSetFullscreen(fullscreen bool) {
-	w := application.Get().Window.Current()
+	w := mainWindow()
 	if w == nil {
 		return
 	}
@@ -37,7 +51,7 @@ func (a *App) WindowSetFullscreen(fullscreen bool) {
 }
 
 func (a *App) WindowClose() {
-	if w := application.Get().Window.Current(); w != nil {
+	if w := mainWindow(); w != nil {
 		w.Close()
 	}
 }
