@@ -68,7 +68,8 @@ func (s *Service) ForTrackSources(ctx context.Context, track domain.Track, refre
 			case "file", "demo", "local":
 				return cached, nil
 			}
-			if providerAllowed(cached.Provider, order) {
+			// Online lyrics are cached against the actual recording, not the queue ID.
+			if providerAllowed(cached.Provider, order) && (track.Provider != domain.ProviderYTMusic || strings.HasSuffix(cached.Source, "#"+track.ProviderID)) {
 				return cached, nil
 			}
 		}

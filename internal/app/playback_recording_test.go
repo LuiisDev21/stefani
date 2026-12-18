@@ -1,0 +1,128 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/LuiisDev21/stefani/internal/config"
+	"github.com/LuiisDev21/stefani/internal/domain"
+	"github.com/LuiisDev21/stefani/internal/lyrics"
+	"github.com/LuiisDev21/stefani/internal/music"
+)
+
+type recordingFixture struct {
+	fakeCatalog
+	result music.Recording
+	calls  int
+}
+
+func (f *recordingFixture) PreferredRecording(context.Context, domain.Track) music.Recording {
+	f.calls++
+	return f.result
+}
+
+func TestPlaybackAndLyricsUseTheSameRecording(t *testing.T) {
+	const clip = "clip_000001"
+	const studio = "song_000001"
+	for _, variant := range []string{"studio", "video only", "studio unavailable"} {
+		t.Run(variant, func(t *testing.T) {
+			cat := &recordingFixture{result: music.Recording{Video: true}}
+			if variant != "video only" {
+				cat.result.Studio = domain.Track{ProviderID: studio, Title: "Song", Artist: "Artist", Album: "Album", DurationMs: 200000}
+			}
+			var ids []string
+			runner := music.NewYtDlpWithRunner("yt-dlp", func(_ context.Context, _ string, args ...string) ([]byte, []byte, error) {
+				last := args[len(args)-1]
+				for _, id := range []string{clip, studio} {
+					if strings.HasSuffix(last, id) {
+						ids = append(ids, id)
+					}
+				}
+				if variant == "studio unavailable" && strings.HasSuffix(last, studio) {
+					return nil, nil, errors.New("unavailable")
+				}
+				return []byte(testStreamURL + "\n"), nil, nil
+			}, nil, time.Hour)
+			cfg := config.Default()
+			cfg.Features.YouTubeMusic = true
+			env := newTestEnvFull(t, cfg, runner, cat)
+			ctx := context.Background()
+			id, err := env.db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: clip, Title: "Song (Official Video)", Artist: "Artist", DurationMs: 240000})
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = env.db.SaveLyrics(ctx, domain.Lyrics{TrackID: id, Provider: "lrclib", Sync: domain.SyncLine, Lines: []domain.Line{{Text: "First line", StartMs: 1000, EndMs: 5600}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			lyric, err := env.app.Lyrics(id, false)
+			if err != nil || !lyric.Available || len(lyric.Lines) != 1 {
+				t.Fatalf("lyrics %v %v", lyric, err)
+			}
+			want := clip
+			if variant == "studio" {
+				want = studio
+			}
+			if want == studio && (lyric.Sync != "LINE" || lyric.Lines[0].StartMs != 1000) {
+				t.Fatalf("studio lyric: %+v", lyric)
+			}
+			if want == clip && (lyric.Sync != "UNSYNCED" || lyric.Lines[0].StartMs != 0 || lyric.Notice == "") {
+				t.Fatalf("video lyric: %+v", lyric)
+			}
+			if _, err = env.app.ResolveAudioSource(id); err != nil {
+				t.Fatal(err)
+			}
+			if _, err = env.app.RecoverTrackStream(id); err != nil {
+				t.Fatal(err)
+			}
+			if len(ids) < 2 || ids[len(ids)-1] != want || ids[len(ids)-2] != want {
+				t.Fatalf("resolution and recovery: %v; want %s", ids, want)
+			}
+			if cat.calls != 1 {
+				t.Fatalf("lookups: %d", cat.calls)
+			}
+			original, err := env.db.Track(ctx, id)
+			if err != nil || original.ProviderID != clip || original.DurationMs != 240000 {
+				t.Fatalf("mutated library: %+v %v", original, err)
+			}
+		})
+	}
+}
+
+func TestStudioLookupRejectsLyricsForDifferentLength(t *testing.T) {
+	var calls int
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/get":
+			calls++
+			if q := r.URL.Query(); q.Get("duration") != "200" || q.Get("track_name") != "Song" {
+				t.Errorf("lookup used the video metadata: %s", q.Encode())
+			}
+			io.WriteString(w, "{\"id\":1,\"trackName\":\"Song\",\"artistName\":\"Artist\",\"duration\":240,\"syncedLyrics\":\"[00:28.00]Wrong cut\"}")
+		case "/search":
+			io.WriteString(w, "[{\"id\":2,\"trackName\":\"Song\",\"artistName\":\"Artist\",\"duration\":201,\"syncedLyrics\":\"[00:01.00]Correct cut\"}]")
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	cat := &recordingFixture{result: music.Recording{Video: true, Studio: domain.Track{ProviderID: "song_000001", Title: "Song", Artist: "Artist", Album: "Album", DurationMs: 200000}}}
+	cfg := config.Default()
+	cfg.Features.YouTubeMusic = true
+	env := newTestEnvFull(t, cfg, fakeStreamer(t), cat)
+	env.app.lyrics = lyrics.NewService(env.db, lyrics.NewLRCLIB(time.Second).WithBaseURL(server.URL), env.app.log).WithSources(lyrics.NewSourceClient(time.Second))
+	id, err := env.db.SaveTrack(context.Background(), domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "clip_000001", Title: "Song (Official Video)", Artist: "Artist", DurationMs: 240000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dto, err := env.app.LyricsWithSources(id, false, []string{"lrclib-line"})
+	if err != nil || !dto.Available || len(dto.Lines) != 1 || dto.Lines[0].StartMs != 1000 || !strings.HasSuffix(dto.Source, "#song_000001") || calls != 1 {
+		t.Fatalf("lyrics=%+v error=%v calls=%d", dto, err, calls)
+	}
+}

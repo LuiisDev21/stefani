@@ -44,7 +44,7 @@ func newTestEnv(t *testing.T) testEnv {
 // so online playback is exercised without yt-dlp installed.
 func newTestEnvWith(t *testing.T, cfg config.Config, streamer *music.YtDlp) testEnv {
 	t.Helper()
-	return newTestEnvFull(t, cfg, streamer, music.NewYTMusic(time.Second))
+	return newTestEnvFull(t, cfg, streamer, &fakeCatalog{})
 }
 
 func newTestEnvFull(t *testing.T, cfg config.Config, streamer *music.YtDlp, catalog music.Catalog) testEnv {

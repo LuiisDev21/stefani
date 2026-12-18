@@ -52,6 +52,24 @@ afterEach(() => {
 });
 
 describe("LyricsView karaoke", () => {
+  it("shows a video fallback as readable lyrics without karaoke or seek", () => {
+    clock.set({ timeMs: 2500 });
+    const { container } = render(
+      <LyricsView
+        lyrics={{ ...lyrics, sync: "UNSYNCED", notice: "Se reproduce el videoclip." }}
+        loading={false}
+        offsetMs={0}
+        showIPA={false}
+        showTranslation={false}
+        onSeek={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Se reproduce el videoclip.")).toBeTruthy();
+    expect(screen.getByText("adios mundo")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ir a: adios mundo" })).toBeNull();
+    expect(container.querySelector('[data-active="true"]')).toBeNull();
+  });
+
   it("moves the sweep to the new active line when the clock crosses a line boundary", () => {
     clock.set({ timeMs: 500 });
     const { container } = render(

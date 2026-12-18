@@ -68,6 +68,20 @@ func (y *YTMusic) Radio(ctx context.Context, videoID string, limit int) ([]domai
 }
 
 func (y *YTMusic) radioOnce(ctx context.Context, videoID string, limit int) ([]domain.Track, error) {
+	doc, err := y.watchNext(ctx, map[string]any{
+		"playlistId":                    "RDAMVM" + videoID,
+		"params":                        "wAEB8gECeAE%3D",
+		"enablePersistentPlaylistPanel": true,
+		"isAudioOnly":                   true,
+		"tunerSettingValue":             "AUTOMIX_SETTING_NORMAL",
+	})
+	if err != nil {
+		return nil, err
+	}
+	return parseRadioDocument(doc, limit), nil
+}
+
+func (y *YTMusic) watchNext(ctx context.Context, payload map[string]any) (any, error) {
 	apiKey, version, err := y.credentials(ctx)
 	if err != nil {
 		return nil, err
@@ -77,21 +91,7 @@ func (y *YTMusic) radioOnce(ctx context.Context, videoID string, limit int) ([]d
 		base = strings.TrimSuffix(strings.TrimSuffix(y.baseURL, "/"), "/search")
 	}
 	nextURL := base + "/next?key=" + apiKey + "&prettyPrint=false"
-	payload := map[string]any{
-		"context": map[string]any{
-			"client": map[string]any{
-				"clientName":    "WEB_REMIX",
-				"clientVersion": version,
-				"hl":            "en",
-				"gl":            "US",
-			},
-		},
-		"playlistId":                    "RDAMVM" + videoID,
-		"params":                        "wAEB8gECeAE%3D",
-		"enablePersistentPlaylistPanel": true,
-		"isAudioOnly":                   true,
-		"tunerSettingValue":             "AUTOMIX_SETTING_NORMAL",
-	}
+	payload["context"] = map[string]any{"client": map[string]any{"clientName": "WEB_REMIX", "clientVersion": version, "hl": "en", "gl": "US"}}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return nil, fmt.Errorf("encode radio: %w", err)
@@ -124,7 +124,7 @@ func (y *YTMusic) radioOnce(ctx context.Context, videoID string, limit int) ([]d
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		return nil, fmt.Errorf("%w: radio response is not JSON: %v", ErrUnavailable, err)
 	}
-	return parseRadioDocument(doc, limit), nil
+	return doc, nil
 }
 
 type radioEntry struct {
@@ -320,10 +320,15 @@ func thumbnailURL(node any) string {
 }
 
 func rendererIsVideo(renderer map[string]any) bool {
+	kind := recordingKind(renderer)
+	return kind != "" && kind != songRecording
+}
+
+func recordingKind(renderer map[string]any) string {
 	endpoint, _ := renderer["navigationEndpoint"].(map[string]any)
 	watch, _ := endpoint["watchEndpoint"].(map[string]any)
 	supported, _ := watch["watchEndpointMusicSupportedConfigs"].(map[string]any)
 	config, _ := supported["watchEndpointMusicConfig"].(map[string]any)
 	kind, _ := config["musicVideoType"].(string)
-	return kind != "" && kind != "MUSIC_VIDEO_TYPE_ATV"
+	return kind
 }

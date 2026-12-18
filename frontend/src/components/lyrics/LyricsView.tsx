@@ -22,6 +22,8 @@ interface LyricsViewProps {
   onSeek: (ms: number) => void;
 }
 
+const NO_TIMED_LINES: Line[] = [];
+
 const DEFAULT_PALETTE: Record<string, string> = {
   "--lyric-emphasis": "var(--color-ink)",
   "--lyric-dim": "var(--color-muted)",
@@ -114,8 +116,10 @@ export function LyricsView({
 
   const lines = lyrics?.lines ?? [];
   const hasWords = Boolean(lyrics?.hasWords);
-  const activeIndex = useActiveLineIndex(lines, offsetMs, hasWords);
-  const scrollIndex = useScrollLineIndex(lines, offsetMs, hasWords);
+  const staticVideoLyrics = lyrics?.sync === "UNSYNCED" && Boolean(lyrics.notice);
+  const timedLines = staticVideoLyrics ? NO_TIMED_LINES : lines;
+  const activeIndex = useActiveLineIndex(timedLines, offsetMs, hasWords);
+  const scrollIndex = useScrollLineIndex(timedLines, offsetMs, hasWords);
   const durationMs = useDuration();
   const prefs = useLyricPrefs();
 
@@ -244,6 +248,17 @@ export function LyricsView({
         title="Todavía no hay letra"
         description={lyrics?.notice || "Elige una canción para cargar su letra."}
       />
+    );
+  }
+
+  if (staticVideoLyrics) {
+    return (
+      <div className="scroll-area h-full px-4 pb-16 pt-4" aria-label="Letra sin sincronizar">
+        <p className="mb-5 text-sm text-muted">{lyrics.notice}</p>
+        <ol className="space-y-3 text-ink">
+          {lines.map((line) => <li key={line.id}>{line.text}</li>)}
+        </ol>
+      </div>
     );
   }
 

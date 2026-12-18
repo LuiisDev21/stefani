@@ -71,6 +71,7 @@ func (a *App) lyricsWithSources(trackID string, refresh bool, sources []string) 
 		a.log.Warn("lyrics: track not found", "track", trackID, "error", err)
 		return LyricsDTO{}, fmt.Errorf("no encontré esa canción")
 	}
+	track, video := a.playbackRecording(ctx, track)
 	doc, err := a.lyrics.ForTrackSources(ctx, track, refresh, sources)
 	if err != nil {
 		if errors.Is(err, lyrics.ErrNoLyrics) {
@@ -80,6 +81,15 @@ func (a *App) lyricsWithSources(trackID string, refresh bool, sources []string) 
 			}, nil
 		}
 		return LyricsDTO{TrackID: trackID, Notice: err.Error()}, nil
+	}
+	if video && doc.Provider != "file" {
+		lines := a.toLineDTOs(doc.Lines, a.annotationsMap(ctx, trackID))
+		for i := range lines {
+			lines[i].StartMs, lines[i].EndMs, lines[i].Words = 0, 0, nil
+		}
+		return LyricsDTO{TrackID: trackID, Available: true, Provider: doc.Provider,
+			Sync: string(domain.SyncUnsynced), Source: doc.Source, License: doc.License, Lines: lines,
+			Notice: "Se reproduce el videoclip. La letra se muestra sin sincronizar porque sus tiempos pueden ser distintos."}, nil
 	}
 	return LyricsDTO{
 		TrackID:   trackID,

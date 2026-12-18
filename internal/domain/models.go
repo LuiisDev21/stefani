@@ -55,6 +55,10 @@ type Track struct {
 	DurationMs  int64
 	ArtworkURL  string
 	ExternalURL string
+	// RecordingKind is transient catalog metadata (not persisted).
+	RecordingKind string
+	// MatchRecordingDuration requires a close duration for remote timed lyrics.
+	MatchRecordingDuration bool
 	// AudioPath is the local file backing playback, when the provider has one.
 	// Empty for catalog-only entries: those can be displayed but not played.
 	AudioPath string

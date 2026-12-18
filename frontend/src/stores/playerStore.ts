@@ -479,7 +479,7 @@ export const usePlayer = create<PlayerState>((set, get) => ({
     } else if (state.current?.playable && Number.isFinite(clamped)) {
       pendingMs = clamped;
     }
-    clock.set({ timeMs: clamped, durationMs: state.current?.durationMs || clock.getSnapshot().durationMs });
+    clock.set({ timeMs: clamped, durationMs: clock.getSnapshot().durationMs || state.current?.durationMs || 0 });
     saveSession(true);
   },
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"math/rand"
 	"net/http"
 	"net/url"
@@ -170,7 +171,7 @@ func (l *LRCLIB) Lookup(ctx context.Context, track domain.Track) (*RemoteLyrics,
 	// when the duration is known.
 	if artist != "" {
 		exact, err := l.Get(ctx, title, artist, int(track.DurationMs/1000))
-		if err == nil && hasContent(exact) {
+		if err == nil && matchesRemoteDuration(exact, target) && hasContent(exact) {
 			return exact, nil
 		}
 	}
@@ -182,7 +183,7 @@ func (l *LRCLIB) Lookup(ctx context.Context, track domain.Track) (*RemoteLyrics,
 	}
 	if summary != nil {
 		doc, err := l.GetByID(ctx, summary.ID)
-		if err == nil && hasContent(doc) {
+		if err == nil && matchesRemoteDuration(doc, target) && hasContent(doc) {
 			return doc, nil
 		}
 		if err != nil && !errors.Is(err, ErrNoLyrics) {
@@ -311,7 +312,7 @@ func pickBestSummary(results []SearchSummary, track domain.Track) *SearchSummary
 	i := bestIndex(len(results), track, 2, 0.5,
 		func(i int) bool {
 			r := results[i]
-			return !r.Instrumental && (r.HasSyncedLyrics || r.HasPlainLyrics || r.HasLyricsfile)
+			return (!track.MatchRecordingDuration || durationMatches(r.Duration, track.DurationMs)) && !r.Instrumental && (r.HasSyncedLyrics || r.HasPlainLyrics || r.HasLyricsfile)
 		},
 		func(i int) candidate {
 			r := results[i]
@@ -325,7 +326,7 @@ func pickBestSummary(results []SearchSummary, track domain.Track) *SearchSummary
 
 func pickBest(results []RemoteLyrics, track domain.Track) *RemoteLyrics {
 	i := bestIndex(len(results), track, 1, 0,
-		func(i int) bool { return hasContent(&results[i]) },
+		func(i int) bool { return hasContent(&results[i]) && matchesRemoteDuration(&results[i], track) },
 		func(i int) candidate {
 			r := results[i]
 			return candidate{r.TrackName, r.ArtistName, r.Duration, r.HasWordSync, stringValue(r.SyncedLyrics) != ""}
@@ -334,6 +335,13 @@ func pickBest(results []RemoteLyrics, track domain.Track) *RemoteLyrics {
 		return nil
 	}
 	return &results[i]
+}
+
+func matchesRemoteDuration(r *RemoteLyrics, track domain.Track) bool {
+	return !track.MatchRecordingDuration || (r != nil && durationMatches(r.Duration, track.DurationMs))
+}
+func durationMatches(seconds float64, milliseconds int64) bool {
+	return milliseconds > 0 && seconds > 0 && math.Abs(seconds-float64(milliseconds)/1000) <= 3
 }
 
 func hasContent(r *RemoteLyrics) bool {

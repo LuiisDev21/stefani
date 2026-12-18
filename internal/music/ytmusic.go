@@ -219,14 +219,15 @@ func (y *YTMusic) searchRequest(ctx context.Context, query string, filtered bool
 		seen[item.videoID] = true
 		out = append(out, domain.SearchResult{
 			Track: domain.Track{
-				Provider:    domain.ProviderYTMusic,
-				ProviderID:  item.videoID,
-				Title:       item.title,
-				Artist:      item.artist,
-				Album:       item.album,
-				DurationMs:  item.durationMs,
-				ArtworkURL:  item.artwork,
-				ExternalURL: "https://music.youtube.com/watch?v=" + item.videoID,
+				Provider:      domain.ProviderYTMusic,
+				ProviderID:    item.videoID,
+				RecordingKind: item.kind,
+				Title:         item.title,
+				Artist:        item.artist,
+				Album:         item.album,
+				DurationMs:    item.durationMs,
+				ArtworkURL:    item.artwork,
+				ExternalURL:   "https://music.youtube.com/watch?v=" + item.videoID,
 			},
 			ProviderName: "YouTube Music",
 			Playable:     false,
@@ -237,6 +238,7 @@ func (y *YTMusic) searchRequest(ctx context.Context, query string, filtered bool
 }
 
 type songItem struct {
+	kind       string
 	videoID    string
 	title      string
 	artist     string
@@ -291,7 +293,7 @@ func parseSongNode(node map[string]any, videoID string) (songItem, bool) {
 	for _, col := range columns {
 		texts = append(texts, runsText(col))
 	}
-	item := songItem{videoID: videoID}
+	item := songItem{videoID: videoID, kind: recordingKind(node)}
 	if len(texts) > 0 {
 		item.title = strings.TrimSpace(texts[0])
 	}
@@ -326,6 +328,9 @@ func parseSongNode(node map[string]any, videoID string) (songItem, bool) {
 // fields the matcher needs, so the row that has them wins.
 func itemScore(it songItem) int {
 	score := 0
+	if it.kind != "" {
+		score++
+	}
 	if it.artist != "" {
 		score += 2
 	}
