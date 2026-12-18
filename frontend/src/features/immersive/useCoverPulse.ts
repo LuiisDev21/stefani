@@ -9,8 +9,8 @@ export class CoverBeat {
 
   sample(level: number, now: number): boolean {
     const average = this.average ?? level;
-    const hit = level > 36 && level - average > Math.max(10, average * 0.08) &&
-      level - this.previous > 2.5 && now - this.lastBeat >= 270;
+    const hit = level > 32 && level - average > Math.max(7, average * 0.065) &&
+      level - this.previous > 2 && now - this.lastBeat >= 275;
     this.average = average + (level - average) * 0.12;
     this.previous = level;
     if (hit) this.lastBeat = now;
@@ -33,6 +33,10 @@ export function useCoverPulse(enabled: boolean, scene: string, trackId?: string)
     let frame = 0;
     let lastRead = -Infinity;
     let heartbeat: Animation | undefined;
+    // The square sleeve can move farther. A full-bleed cover is already large,
+    // so use a smaller amount of zoom there without moving the lyrics or scrim.
+    const primary = scene === "classic" ? "1.068" : "1.047";
+    const secondary = scene === "classic" ? "1.031" : "1.024";
 
     function tick(now: number) {
       if (!node) return;
@@ -49,11 +53,11 @@ export function useCoverPulse(enabled: boolean, scene: string, trackId?: string)
             heartbeat?.cancel();
             heartbeat = node.animate([
               { scale: "1", offset: 0 },
-              { scale: "1.026", offset: .18 },
-              { scale: "1.006", offset: .40 },
-              { scale: "1.015", offset: .58 },
+              { scale: primary, offset: .19 },
+              { scale: "1.008", offset: .39 },
+              { scale: secondary, offset: .57 },
               { scale: "1", offset: 1 },
-            ], { duration: 265, easing: "ease-out" });
+            ], { duration: 275, easing: "ease-out" });
           }
         }
       }

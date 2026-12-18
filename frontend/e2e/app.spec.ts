@@ -350,10 +350,15 @@ test("pulses the immersive artwork with real bass hits and respects the setting"
   await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
   const immersive = page.getByRole("dialog", { name: "Modo inmersivo" });
   const pulsing = () => immersive.locator("[data-cover-pulse]").evaluate((node) =>
-    node.getAnimations().some((animation) => animation.playState === "running"),
+    node.getAnimations().some((animation) => animation.playState === "running" &&
+      (animation.effect as KeyframeEffect | null)?.getKeyframes().some((frame) => Number(frame.scale) > 1.04)),
   );
   await expect.poll(pulsing, { intervals: [45], timeout: 6000 }).toBe(true);
   await immersive.getByRole("button", { name: "Clásico" }).click();
+  await expect.poll(pulsing, { intervals: [45], timeout: 6000 }).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(pulsing).toBe(false);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await expect.poll(pulsing, { intervals: [45], timeout: 6000 }).toBe(true);
   await immersive.getByRole("button", { name: "Pausar" }).click();
   await expect.poll(pulsing).toBe(false);
