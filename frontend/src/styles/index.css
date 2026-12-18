@@ -773,3 +773,120 @@ html[data-stefani-theme="niebla"] ::-webkit-scrollbar-thumb {
 html[data-stefani-theme="niebla"] ::-webkit-scrollbar-thumb:hover {
   background-color: rgb(50 80 121 / .43);
 }
+
+/* One artist-only sleeve. Do not propagate these pigments to the shell or queue. */
+.collection-header.gaga-sleeve {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  container-type: inline-size;
+  padding-bottom: clamp(18px, 3%, 32px);
+  color: #fcf0f5;
+  background: #160f17;
+  border: 1px solid #734460;
+  box-shadow: inset 0 1px #edbbd726, inset 0 -20px 35px #08060978;
+}
+.gaga-sleeve::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, #100c13 0%, transparent 38%, #170c1880 75%),
+    radial-gradient(ellipse at 87% 5%, #ad3a777d, transparent 42%),
+    radial-gradient(ellipse at 14% 84%, #d96a9e37, transparent 45%),
+    linear-gradient(126deg, #17101a 11%, #2d202a 17%, #100d14 22%, #1d1521 29%, #453240 34%, #18101b 38%, #231827 48%, #614057 53%, #1b1220 57%, #251423 73%, #130c17 100%);
+}
+.gaga-sleeve::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 91% 19%, #ffc5e3 0 2px, #f982c771 3px, transparent 10px),
+    radial-gradient(circle at 97% 70%, #ffc5e3 0 1px, transparent 8px),
+    linear-gradient(57deg, transparent 72%, #f079bf70 79%, #fdc3e4 80%, #eb579b42 81%, transparent 86%);
+  opacity: .64;
+}
+.gaga-sleeve .collection-nav { margin-bottom: 5px; }
+.gaga-sleeve .collection-nav > button { color: #e1c4d5; }
+.gaga-sleeve .collection-nav > button:hover { color: #fff5fa; }
+.gaga-layout {
+  display: grid;
+  grid-template-columns: clamp(120px, 31cqw, 246px) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 3.6cqw, 38px);
+}
+.gaga-portrait { position: relative; aspect-ratio: 1; min-width: 0; }
+.gaga-halo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 5px 6px #090509b3);
+}
+.gaga-photo {
+  position: absolute;
+  inset: 14.7%;
+  width: auto !important;
+  height: auto !important;
+  background-color: #2f2330;
+  box-shadow: inset 0 0 0 1px #ffc3e293;
+}
+.gaga-photo img { filter: grayscale(1) contrast(1.08); object-position: center 36%; }
+.gaga-photo span { color: #edc9df; }
+.gaga-credits { min-width: 0; padding-block: 3px 7px; }
+.gaga-epithet {
+  display: inline-block;
+  border: 1px solid #d385ae;
+  border-radius: 6px;
+  padding: 3px 8px;
+  color: #ffc5e0;
+  background: #381b2e;
+  font-size: clamp(10px, 1.8cqw, 13px);
+  font-weight: 680;
+  text-transform: uppercase;
+  letter-spacing: .065em;
+}
+.gaga-title {
+  margin: 7px 0 4px;
+  color: #fff1f7;
+  font-size: clamp(31px, 10cqw, 88px);
+  font-weight: 770;
+  line-height: 1;
+  letter-spacing: -.07em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+@supports (background-clip: text) {
+  .gaga-title {
+    background-image: linear-gradient(180deg, #fff8fd 10%, #ffe1ee 39%, #c98cac 53%, #fff5f8 67%, #df9eba 98%);
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 2px 3px #b9528d82);
+  }
+}
+.gaga-caption { color: #e3c5d7; font-size: 12.5px; line-height: 1.45; }
+.gaga-caption span { color: #e589b8; padding-inline: .16em; }
+.gaga-actions { margin-top: 14px; }
+.gaga-actions > button {
+  color: #fff2f8;
+  background: #342032;
+  border: 1px solid #a8668d;
+  border-radius: 8px;
+  box-shadow: inset 0 1px #ffe5f42e;
+}
+.gaga-actions > button:first-child { color: #281221; background: #f2a6cc; border-color: #ffd3e9; }
+.gaga-actions > button:hover { background: #52324b; color: #fff2f8; }
+.gaga-actions > button:first-child:hover { background: #ffc6e3; color: #281221; }
+.gaga-sleeve button:focus-visible { outline-color: #ffc9e6; }
+@container (max-width: 365px) {
+  .gaga-layout { grid-template-columns: minmax(0, 1fr); }
+  .gaga-portrait { width: 132px; }
+  .gaga-title { font-size: clamp(31px, 13cqw, 57px); }
+}
+@media (forced-colors: active) {
+  .gaga-title { color: CanvasText; background-image: none; filter: none; }
+}

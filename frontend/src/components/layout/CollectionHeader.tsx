@@ -3,6 +3,7 @@ import { Play } from "lucide-react";
 import { dominantAccent } from "../../lib/theme";
 import { hiResArtwork } from "../../lib/artwork";
 import { Cover } from "../ui/Cover";
+import { GagaSleeve } from "./GagaSleeve";
 import { Button } from "../ui/Button";
 
 interface Props {
@@ -12,23 +13,24 @@ interface Props {
   detail?: string;
   description?: string;
   portrait?: boolean;
+  variant?: "lady-gaga";
   navigation: ReactNode;
   extra?: ReactNode;
   onPlay?: () => void;
 }
 
 /** A sleeve-led header; the compact transport is pinned only once the sleeve scrolls out. */
-export function CollectionHeader({ title, kind, art, detail, description, portrait, navigation, extra, onPlay }: Props) {
+export function CollectionHeader({ title, kind, art, detail, description, portrait, variant, navigation, extra, onPlay }: Props) {
   const [palette, setPalette] = useState<{ art: string; color: string | null }>();
   const [pinned, setPinned] = useState(false);
   const marker = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
-    if (!art) return;
+    if (!art || variant) return;
     let active = true;
     void dominantAccent(art).then((color) => { if (active) setPalette({ art, color }); });
     return () => { active = false; };
-  }, [art]);
+  }, [art, variant]);
 
   useEffect(() => {
     const node = marker.current;
@@ -58,23 +60,27 @@ export function CollectionHeader({ title, kind, art, detail, description, portra
           {play(true)}
         </div>
       </div>
-      <header className="collection-header" style={{ "--sleeve-pigment": accent ?? "var(--color-muted)" } as CSSProperties}>
-        <div className="collection-nav">{navigation}</div>
-        <div className="collection-layout">
-          <Cover title={title} src={hiResArtwork(art ?? "")} size={192} bordered={false}
-            rounded={portrait ? "rounded-full" : "rounded-[8px]"} className="collection-cover" />
-          <div className="min-w-0">
-            <p className="text-[13px] font-medium text-body">{kind}</p>
-            <h1 className="collection-title">{title}</h1>
-            {detail && <p className="collection-detail">{detail}</p>}
-            {description && <p className="collection-description">{description}</p>}
-            <div className="collection-actions">
-              {play()}
-              {extra}
+      {variant === "lady-gaga" ? (
+        <GagaSleeve title={title} art={art} navigation={navigation} actions={<>{play()}{extra}</>} />
+      ) : (
+        <header className="collection-header" style={{ "--sleeve-pigment": accent ?? "var(--color-muted)" } as CSSProperties}>
+          <div className="collection-nav">{navigation}</div>
+          <div className="collection-layout">
+            <Cover title={title} src={hiResArtwork(art ?? "")} size={192} bordered={false}
+              rounded={portrait ? "rounded-full" : "rounded-[8px]"} className="collection-cover" />
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium text-body">{kind}</p>
+              <h1 className="collection-title">{title}</h1>
+              {detail && <p className="collection-detail">{detail}</p>}
+              {description && <p className="collection-description">{description}</p>}
+              <div className="collection-actions">
+                {play()}
+                {extra}
+              </div>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
       <span ref={marker} className="block h-px" aria-hidden="true" />
     </>
   );

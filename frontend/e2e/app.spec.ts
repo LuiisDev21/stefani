@@ -633,3 +633,59 @@ test("offers six themes, preserves the original names on disk and restores Bosqu
   await page.getByRole("button", { name: "Ajustes", exact: true }).click();
   await expect(choices.getByRole("button", { name: "Bosque", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("styles only Lady Gaga's artist profile and leaves its playback controls usable", async ({ page }, testInfo) => {
+  const gagaId = "UCGKXb1syicud01CJOOFRykg";
+  const cover = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="#bec0c8"/><path fill="#25232b" d="M17 256q7-70 74-90V83q0-64 41-62 62-2 66 67l-4 75q40 25 55 93z"/><ellipse cx="139" cy="114" rx="34" ry="53" fill="#e4d8da"/></svg>',
+  );
+  let tracks: Record<string, unknown>[] = [];
+  await page.route("**/wails/runtime", async (route) => {
+    const req = route.request();
+    const args = req.method() === "POST" ? req.postDataJSON()?.args : null;
+    if (args?.methodID === 3259567964) {
+      const response = await route.fetch();
+      const data = await response.json();
+      tracks = data.library ?? [];
+      return route.fulfill({ response, json: data });
+    }
+    if (args?.methodID === 2874917745) return route.fulfill({ json: [{
+      title: "Para seguir escuchando",
+      items: [
+        { title: "Lady Gaga", artistId: gagaId, cover, videoId: "", listId: "", subtitle: "Artista" },
+        { title: "Homenaje a Lady Gaga", artistId: "artist-tribute", cover, videoId: "", listId: "", subtitle: "Artista" },
+        { title: "Álbum de Lady Gaga", artistId: "", cover, videoId: "", listId: "album-gaga", subtitle: "Álbum" },
+      ],
+    }] });
+    if (args?.methodID === 3916917430) {
+      const id = args.args[0];
+      return route.fulfill({ json: {
+        id, kind: id === "album-gaga" ? "album" : "artist", title: "Lady Gaga", artist: "", artistId: "",
+        subtitle: "", meta: "72,4 M", cover, tracks: tracks.slice(0, 2), shelves: [],
+      } });
+    }
+    return route.continue();
+  });
+
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Abrir Lady Gaga", exact: true }).click();
+  const hero = page.locator('[data-artist-spotlight="lady-gaga"]');
+  await expect(hero.getByRole("heading", { name: "Lady Gaga", exact: true })).toBeVisible();
+  await expect(hero.getByText("Mother Monster", { exact: true })).toBeVisible();
+  await expect(hero.getByText(/verificada|72,4/)).toHaveCount(0);
+  await expect(hero.locator("img")).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("lady-gaga.png") });
+
+  await page.setViewportSize({ width: 430, height: 850 });
+  await expect(hero.getByRole("button", { name: "Aleatorio", exact: true })).toBeVisible();
+  await expect.poll(() => page.locator("#main-content").evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  await hero.getByRole("button", { name: "Reproducir", exact: true }).click();
+  await expect.poll(() => page.locator("audio[data-stefani-player]").evaluate((el: HTMLAudioElement) => el.currentTime)).toBeGreaterThan(0);
+
+  for (const link of ["Abrir Homenaje a Lady Gaga", "Abrir Álbum de Lady Gaga"]) {
+    await page.getByRole("button", { name: "Volver al inicio" }).click();
+    await page.getByRole("button", { name: link, exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Lady Gaga", exact: true, level: 1 })).toBeVisible();
+    await expect(hero).toHaveCount(0);
+  }
+});

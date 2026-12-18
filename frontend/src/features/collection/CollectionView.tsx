@@ -4,6 +4,7 @@ import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ShelfRow } from "../../components/home/ShelfRow";
 import { TrackList } from "../../components/track/TrackList";
+import { isLadyGagaProfile } from "./artistSpotlight";
 import { TopBar } from "../../components/layout/TopBar";
 
 /**
@@ -86,6 +87,7 @@ export function CollectionView() {
         art={collection.cover}
         detail={[collection.artist, detail, collection.meta].filter((part) => part && part !== kindLabel).join(" · ")}
         portrait={collection.kind === "artist"}
+        variant={isLadyGagaProfile(collection) ? "lady-gaga" : undefined}
         navigation={back}
         onPlay={collection.tracks.length ? () => playAll(false) : undefined}
         extra={
