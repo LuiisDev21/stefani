@@ -4,6 +4,11 @@ on:
   # Manual on purpose: a release is a decision, not a side effect of a push.
   # From the Actions tab, or `gh workflow run release.yml`.
   workflow_dispatch:
+    inputs:
+      notes:
+        description: "Notas detalladas de la versión en Markdown (opcional)"
+        type: string
+        required: false
 
 permissions:
   contents: write
@@ -266,30 +271,23 @@ jobs:
           path: artifacts
           merge-multiple: true
 
-      # The updater refuses an installer it cannot match against this list, so it
-      # has to cover every asset that ships in the same release.
-      - name: Publish the checksums
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd artifacts
-          ls -1 | grep -vx 'SHA256SUMS.txt' | xargs sha256sum > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
       - name: Compose release notes
         shell: bash
         env:
           VERSION: v1.0.${{ github.run_number }}
+          RELEASE_NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
           current="$VERSION"
           package_version="${VERSION#v}.0"
-          previous=$(git tag --sort=-v:refname | grep -vx "$current" | head -n1 || true)
+          previous=$(git tag --merged HEAD --sort=-v:refname | grep -vx "$current" | head -n1 || true)
           {
-            echo "## STEFANI ${current}"
-            echo
+            printf "## STEFANI %s\n\n" "$current"
+            if [ -n "$RELEASE_NOTES" ]; then
+              printf "%s\n\n" "$RELEASE_NOTES"
+            fi
             if [ -n "${previous}" ]; then
-              echo "Cambios desde ${previous}:"
+              echo "### Registro técnico desde ${previous}"
               echo
               git log --no-merges --pretty='- %s (%h)' "${previous}..HEAD"
               echo
@@ -307,7 +305,18 @@ jobs:
             echo "- **Linux**: stefani-linux-amd64.tar.gz"
             echo "- **macOS (Apple silicon)**: stefani-macos-arm64.zip"
           } > release-notes.md
+          cp release-notes.md artifacts/NOTAS-DE-VERSION.md
           cat release-notes.md
+
+      # The updater refuses an installer it cannot match against this list, so it
+      # has to cover every asset that ships in the same release.
+      - name: Publish the checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          ls -1 | grep -vx 'SHA256SUMS.txt' | xargs sha256sum > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Check this is still the head of main
         id: head

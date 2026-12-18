@@ -50,8 +50,9 @@ macOS (Apple silicon) artifacts.
   with an optional cover-derived accent; Settings has section search, lyric
   size/glow/motion preferences and export/import of `stefani-ajustes.json`
   without the API key.
-- **Updates.** Settings checks the latest public release, shows the version it is
-  running and can download and launch the installer.
+- **Updates.** Stefani shows the installed version under Settings → Acerca de.
+  Desktop builds notify once per newer GitHub release and show its release notes.
+  The installer only starts after you choose to update.
 
 ## Install
 
@@ -68,6 +69,18 @@ The Windows installer bundles `yt-dlp`, so online playback works on first launch
 After installing, **Settings → Acerca de** keeps the app up to date: it checks the
 latest release and, when there is a newer one, downloads the installer and asks
 Windows for elevation.
+
+## Release notes
+
+Pass a Markdown file with user-facing highlights to the manual release workflow:
+
+```sh
+gh workflow run release.yml --ref main -F notes=@release-notes.md
+```
+
+The workflow appends the commit history and publishes the same notes on GitHub
+and as `NOTAS-DE-VERSION.md`, which the desktop updater reads. Windows Store
+installs keep using Microsoft Store for updates.
 
 ## Build from source
 

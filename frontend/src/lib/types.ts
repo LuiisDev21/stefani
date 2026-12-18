@@ -22,6 +22,7 @@ export interface AppUpdate {
   url: string;
   detail: string;
   storeManaged: boolean;
+  notes?: string;
 }
 
 export interface Info {

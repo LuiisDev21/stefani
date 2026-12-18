@@ -946,3 +946,45 @@ test("places the window buttons against the right edge and shows the real restor
   await page.evaluate(() => window.dispatchEvent(new Event("resize")));
   await expect(maximise).toBeVisible();
 });
+
+test("announces a new release once, with notes and the installed version in Settings", async ({ page }) => {
+  let installs = 0;
+  const release = { current: "v1.0.67", latest: "v1.0.68", available: true, ready: false, storeManaged: false,
+    url: "https://github.com/LuiisDev21/stefani/releases/tag/v1.0.68", detail: "Hay una versión nueva",
+    notes: "### Reproducción\n- Prioriza el audio de estudio.\n- <strong>Texto recibido</strong>\n\n### Apariencia\n- Seis vistas previas para los temas.",
+  };
+  await page.route("**/wails/runtime", async (route) => {
+    const id = route.request().postDataJSON()?.args?.methodID;
+    if (id === 3259567964) {
+      const response = await route.fetch();
+      const data = await response.json();
+      return route.fulfill({ response, json: { ...data, app: { ...data.app, desktop: true, version: release.current } } });
+    }
+    if (id === 1322852020) return route.fulfill({ json: release });
+    if (id === 3410966381) { installs++; return route.fulfill({ json: { ...release, ready: true } }); }
+    return route.continue();
+  });
+  await waitForApp(page);
+  const dialog = page.getByRole("dialog", { name: "Stefani v1.0.68 disponible" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Reproducción" })).toBeVisible();
+  await expect(dialog.getByText("Prioriza el audio de estudio.")).toBeVisible();
+  await expect(dialog.getByText("<strong>Texto recibido</strong>", { exact: true })).toBeVisible();
+  expect(installs).toBe(0);
+  await dialog.getByRole("button", { name: "Ahora no" }).click();
+
+  await page.reload();
+  const badge = page.getByRole("button", { name: "Nueva versión: v1.0.68" });
+  await expect(badge).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+  await badge.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Ahora no" }).click();
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await page.getByRole("button", { name: "Acerca de", exact: true }).click();
+  await expect(page.getByText("Versión instalada: v1.0.67", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Ver novedades", exact: true }).click();
+  await expect(dialog.getByText("Seis vistas previas para los temas.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Actualizar", exact: true }).click();
+  await expect.poll(() => installs).toBe(1);
+});

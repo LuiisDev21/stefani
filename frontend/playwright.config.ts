@@ -39,6 +39,7 @@ export default defineConfig({
       STEFANI_DISABLE_ONLINE: "1",
       // Never call a real provider from the suite.
       STEFANI_DISABLE_AI: "1",
+      STEFANI_DISABLE_UPDATES: "1",
       // The generated catalog is a fixture now: tests ask for it explicitly.
       STEFANI_SEED_DEMO: "1",
     } as Record<string, string>,

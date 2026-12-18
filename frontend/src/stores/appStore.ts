@@ -61,6 +61,8 @@ interface AppState {
   info: Info | null;
   appUpdate: AppUpdate | null;
   appUpdateBusy: boolean;
+  updateDetailsOpen: boolean;
+  setUpdateDetailsOpen: (open: boolean) => void;
   recently: Track[];
   library: Track[];
   favorites: Track[];
@@ -154,6 +156,7 @@ interface AppState {
 
 let toastId = 0;
 let libraryRequest = 0;
+let updateRequest: Promise<void> | null = null;
 
 function applyBootstrap(data: Bootstrap) {
   return {
@@ -176,6 +179,8 @@ export const useApp = create<AppState>((set, get) => ({
   info: null,
   appUpdate: null,
   appUpdateBusy: false,
+  updateDetailsOpen: false,
+  setUpdateDetailsOpen: (open) => set({ updateDetailsOpen: open }),
   recently: [],
   library: [],
   favorites: [],
@@ -513,19 +518,21 @@ export const useApp = create<AppState>((set, get) => ({
     if (name) await get().navigate({ view: "collection", key: name, source: "artist" });
   },
 
-  loadAppUpdate: async () => {
-    try {
-      set({ appUpdate: await api.checkAppUpdate() });
-    } catch {
-      // A failed check must not break the panel.
-    }
+  loadAppUpdate: () => {
+    if (updateRequest) return updateRequest;
+    updateRequest = api.checkAppUpdate().then((appUpdate) => { set({ appUpdate }); })
+      .catch(() => { /* An offline check must not interrupt the app. */ })
+      .finally(() => { updateRequest = null; });
+    return updateRequest;
   },
 
   installAppUpdate: async () => {
+    if (get().appUpdateBusy) return;
     set({ appUpdateBusy: true });
     try {
       const update = await api.installAppUpdate();
-      set({ appUpdate: update });
+      const old = get().appUpdate;
+      set({ appUpdate: { ...update, notes: update.notes ?? (old?.latest === update.latest ? old?.notes : undefined) } });
       get().notify("ok", update.detail || "Actualización iniciada");
     } catch (error) {
       get().notify("error", errorMessage(error));

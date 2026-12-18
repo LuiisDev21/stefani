@@ -3,10 +3,12 @@ package app
 import (
 	"archive/zip"
 	"bytes"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -108,5 +110,43 @@ func TestCheckAppUpdateInsideStoreSkipsTheNetwork(t *testing.T) {
 	}
 	if dto.Detail == "" {
 		t.Fatal("the panel needs a line explaining who updates the app")
+	}
+}
+
+func TestReleaseNotesPreferAssetAndFallBackToTheTaggedBody(t *testing.T) {
+	hits := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/assets/v1.0.80/" + releaseNotesFile:
+			fmt.Fprintln(w, "### Novedades")
+		case "/api/v1.0.81":
+			hits++
+			fmt.Fprint(w, "{\"tag_name\":\"v1.0.81\",\"body\":\"- Cambio de respaldo.\"}")
+		case "/api/v1.0.82":
+			hits++
+			fmt.Fprint(w, "{\"tag_name\":\"v1.0.82\",\"prerelease\":true,\"body\":\"No mostrar\"}")
+		case "/assets/v1.0.83/" + releaseNotesFile:
+			fmt.Fprint(w, strings.Repeat("x", releaseNotesLimit+1))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+	oldAsset, oldAPI := releaseNotesAssetURL, releaseNotesAPIURL
+	releaseNotesAssetURL, releaseNotesAPIURL = server.URL+"/assets/", server.URL+"/api/"
+	defer func() { releaseNotesAssetURL, releaseNotesAPIURL = oldAsset, oldAPI }()
+	for _, tc := range []struct{ tag, want string }{
+		{"v1.0.80", "### Novedades"},
+		{"v1.0.81", "- Cambio de respaldo."},
+		{"v1.0.82", ""},
+		{"v1.0.83", ""},
+		{"v1.0.80/other", ""},
+	} {
+		if got := releaseNotes(server.Client(), tc.tag); got != tc.want {
+			t.Errorf("%s got %q, want %q", tc.tag, got, tc.want)
+		}
+	}
+	if hits != 2 {
+		t.Errorf("expected 2 requests to release API, got %d", hits)
 	}
 }

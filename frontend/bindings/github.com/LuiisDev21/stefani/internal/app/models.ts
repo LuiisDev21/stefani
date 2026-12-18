@@ -157,6 +157,7 @@ export interface AppUpdateDTO {
      * must not offer its own installer.
      */
     "storeManaged": boolean;
+    "notes"?: string;
 }
 
 /**

@@ -10,6 +10,7 @@ import { MediaSessionBridge } from "./player/MediaSessionBridge";
 import { QueuePanel } from "./components/layout/QueuePanel";
 import { StudyPanel } from "./components/layout/StudyPanel";
 import { AboutPanel } from "./components/layout/AboutPanel";
+import { AppUpdateNotice } from "./components/ui/AppUpdateNotice";
 import { Toast } from "./components/ui/Toast";
 import { LogoMark } from "./components/ui/Logo";
 import { PlaylistPicker } from "./components/track/PlaylistPicker";
@@ -134,6 +135,7 @@ export default function App() {
         <MediaSessionBridge />
         <TaskbarControlsBridge />
         <Toast />
+        <AppUpdateNotice />
         <PlaylistPicker track={pickerTrack} playlists={playlists} onClose={closePicker} />
         {immersive ? <ImmersiveView /> : null}
       </div>

@@ -65,9 +65,8 @@ export function SettingsView() {
   const settings = useApp((state) => state.settings);
   const info = useApp((state) => state.info);
   const appUpdate = useApp((state) => state.appUpdate);
-  const appUpdateBusy = useApp((state) => state.appUpdateBusy);
   const loadAppUpdate = useApp((state) => state.loadAppUpdate);
-  const installAppUpdate = useApp((state) => state.installAppUpdate);
+  const setUpdateDetailsOpen = useApp((state) => state.setUpdateDetailsOpen);
   const [checking, setChecking] = useState(false);
   const saveSettings = useApp((state) => state.saveSettings);
   const testLLM = useApp((state) => state.testLLM);
@@ -347,10 +346,9 @@ export function SettingsView() {
               <AboutSection
                 info={info}
                 appUpdate={appUpdate}
-                appUpdateBusy={appUpdateBusy}
                 checking={checking}
                 onCheck={() => void checkAppUpdate()}
-                onInstall={() => void installAppUpdate()}
+                onDetails={() => setUpdateDetailsOpen(true)}
                 onReloadSettings={reloadSettings}
               />
             ) : null}
@@ -795,18 +793,16 @@ function AppearanceSection({
 function AboutSection({
   info,
   appUpdate,
-  appUpdateBusy,
   checking,
   onCheck,
-  onInstall,
+  onDetails,
   onReloadSettings,
 }: {
   info: Info | null;
   appUpdate: AppUpdate | null;
-  appUpdateBusy: boolean;
   checking: boolean;
   onCheck: () => void;
-  onInstall: () => void;
+  onDetails: () => void;
   onReloadSettings: () => Promise<void>;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
@@ -862,7 +858,7 @@ function AboutSection({
         <LogoMark size={34} className="text-ink" />
         <div>
           <p className="font-display text-[15px] font-semibold tracking-[-0.02em] text-ink">STEFANI</p>
-          <p className="text-[11.5px] text-muted">{info ? info.version : "-"}</p>
+          <p className="text-[11.5px] text-muted">Versión instalada: {info?.version ?? appUpdate?.current ?? "—"}</p>
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between gap-4 rounded-[10px] border border-line bg-elevated px-4 py-3">
@@ -875,19 +871,16 @@ function AboutSection({
                 : (appUpdate?.detail ?? "Comprobando la última versión")}
           </p>
           <p className="truncate text-[11.5px] text-muted">
-            {appUpdate?.available
-              ? "Se descarga el instalador y la app se cierra para reemplazarse."
-              : `Versión actual: ${appUpdate?.current ?? info?.version ?? "-"}`}
+            {appUpdate?.available ? "Consulta los cambios antes de actualizar." : "Comprueba si hay una versión nueva."}
           </p>
         </div>
-        {appUpdate?.storeManaged ? null : appUpdate?.available ? (
-          <Button size="sm" disabled={appUpdateBusy} onClick={onInstall}>
-            {appUpdateBusy ? "Descargando" : "Actualizar"}
-          </Button>
-        ) : (
-          <Button size="sm" variant="subtle" disabled={checking} onClick={onCheck}>
-            {checking ? "Comprobando" : "Comprobar"}
-          </Button>
+        {!appUpdate?.storeManaged && (
+          <div className="flex shrink-0 flex-wrap justify-end gap-1">
+            {appUpdate?.latest && <Button size="sm" variant="ghost" onClick={onDetails}>Ver novedades</Button>}
+            <Button size="sm" variant="subtle" disabled={checking} onClick={onCheck}>
+              {checking ? "Comprobando" : "Comprobar"}
+            </Button>
+          </div>
         )}
       </div>
 

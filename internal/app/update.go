@@ -39,6 +39,10 @@ var (
 // CheckAppUpdate compares the running build with the latest published tag.
 // It never fails: the panel shows "no se pudo comprobar" instead.
 func (a *App) CheckAppUpdate() AppUpdateDTO {
+	return a.checkAppUpdate(true)
+}
+
+func (a *App) checkAppUpdate(withNotes bool) AppUpdateDTO {
 	dto := AppUpdateDTO{Current: brand.Version, URL: releasesLatest}
 	if packaged() {
 		// Inside MSIX the executable lives in a read-only folder and Microsoft
@@ -48,12 +52,20 @@ func (a *App) CheckAppUpdate() AppUpdateDTO {
 		dto.Detail = "Las actualizaciones las instala Microsoft Store"
 		return dto
 	}
+	if os.Getenv("STEFANI_DISABLE_UPDATES") == "1" {
+		dto.Detail = "La comprobación de actualizaciones está desactivada"
+		return dto
+	}
 	tag, err := latestTag(updateClient)
 	if err != nil {
 		dto.Detail = "No se pudo comprobar la última versión"
 		return dto
 	}
 	dto.Latest = tag
+	dto.URL = releaseTagPage + tag
+	if withNotes {
+		dto.Notes = releaseNotes(releaseNotesHTTP, tag)
+	}
 	dto.Available = isNewer(tag, brand.Version)
 	if dto.Available {
 		dto.Detail = "Hay una versión nueva"
@@ -67,12 +79,12 @@ func (a *App) CheckAppUpdate() AppUpdateDTO {
 // starts it. On Windows the app quits so the installer can replace the binary;
 // elsewhere it opens the release page instead.
 func (a *App) InstallAppUpdate() (AppUpdateDTO, error) {
-	dto := a.CheckAppUpdate()
+	dto := a.checkAppUpdate(false)
 	if !dto.Available {
 		return dto, nil
 	}
 	if runtime.GOOS != "windows" {
-		if err := application.Get().Browser.OpenURL(releasesLatest); err != nil {
+		if err := application.Get().Browser.OpenURL(dto.URL); err != nil {
 			return dto, err
 		}
 		dto.Detail = "Se abrió la página de descargas"
@@ -117,7 +129,8 @@ func latestTag(client *http.Client) (string, error) {
 	}
 	req.Header.Set("User-Agent", "stefani")
 	noRedirect := &http.Client{
-		Timeout: 30 * time.Second,
+		Transport: client.Transport,
+		Timeout:   8 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
@@ -127,14 +140,15 @@ func latestTag(client *http.Client) (string, error) {
 		return "", err
 	}
 	defer res.Body.Close()
-	location := res.Header.Get("Location")
-	if location == "" {
+	location := strings.TrimSuffix(res.Header.Get("Location"), "/")
+	const releasePath = "/releases/tag/"
+	index := strings.LastIndex(location, releasePath)
+	if res.StatusCode < 300 || res.StatusCode >= 400 || index < 0 {
 		return "", errors.New("sin redirección de la última versión")
 	}
-	location = strings.TrimSuffix(location, "/")
-	tag := location[strings.LastIndex(location, "/")+1:]
-	if tag == "" {
-		return "", errors.New("tag vacío")
+	tag := location[index+len(releasePath):]
+	if !stableReleaseTag.MatchString(tag) {
+		return "", errors.New("el tag no identifica una versión estable")
 	}
 	return tag, nil
 }

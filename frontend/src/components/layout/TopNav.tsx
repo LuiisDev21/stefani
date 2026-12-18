@@ -31,6 +31,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
   const canGoBack = useApp((state) => state.historyIndex > 0);
   const canGoForward = useApp((state) => state.historyIndex + 1 < state.history.length);
   const appUpdate = useApp((state) => state.appUpdate);
+  const setUpdateDetailsOpen = useApp((state) => state.setUpdateDetailsOpen);
   const query = useApp((state) => state.searchQuery);
   const searching = useApp((state) => state.searching);
   const result = useApp((state) => state.searchResult);
@@ -288,7 +289,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
         {appUpdate?.available ? (
           <button
             type="button"
-            onClick={() => go("settings")}
+            onClick={() => setUpdateDetailsOpen(true)}
             className="flex h-8 items-center gap-2 rounded-[6px] border border-titlebar-line bg-titlebar-field px-2 text-[12px] text-titlebar-ink transition-colors hover:bg-titlebar-hover"
             title={`Nueva versión: ${appUpdate.latest}`}
             aria-label={`Nueva versión: ${appUpdate.latest}`}
