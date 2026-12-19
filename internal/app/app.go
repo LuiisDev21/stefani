@@ -108,6 +108,7 @@ type App struct {
 
 	accountMu  sync.Mutex
 	connecting bool
+	loginIssue string
 
 	onConfigChange func(config.Config)
 

@@ -143,8 +143,11 @@ func run() error {
 	// the file) while any window of that profile lives; exiting this helper
 	// flushes the session and releases the store for the main process.
 	if len(os.Args) >= 5 && os.Args[1] == "--login" {
-		runLoginWindow(os.Args[2], os.Args[3], os.Args[4])
-		return nil
+		ready := ""
+		if len(os.Args) > 5 {
+			ready = os.Args[5]
+		}
+		return runLoginWindow(os.Args[2], os.Args[3], os.Args[4], ready)
 	}
 
 	var paths config.Paths
@@ -245,23 +248,41 @@ func run() error {
 		if err != nil {
 			return fmt.Errorf("reservar el puerto del inicio de sesión: %w", err)
 		}
-		cmd := exec.Command(exe, "--login", loginRoot, url, port)
+		if err := os.MkdirAll(loginRoot, 0o700); err != nil {
+			return fmt.Errorf("preparar el perfil de inicio de sesión: %w", err)
+		}
+		attempt, err := os.MkdirTemp(loginRoot, ".launch-")
+		if err != nil {
+			return fmt.Errorf("preparar la ventana de inicio de sesión: %w", err)
+		}
+		ready := filepath.Join(attempt, "ready")
+		cmd := exec.Command(exe, "--login", loginRoot, url, port, ready)
+		// A packaged executable can live under the read-only WindowsApps tree.
+		// Keep the child working directory in the writable app profile.
+		cmd.Dir = loginRoot
 		if err := cmd.Start(); err != nil {
+			_ = os.Remove(attempt)
 			return fmt.Errorf("abrir la ventana de inicio de sesión: %w", err)
 		}
 		loginCmd = cmd
+		exited := make(chan error, 1)
+		go func() { exited <- cmd.Wait() }()
 		go func() {
-			_ = cmd.Wait()
+			issue := superviseLoginWindow(cmd.Process.Kill, ready, exited, 18*time.Second)
+			if issue != "" {
+				logger.Warn("account window failed", "stage", issue)
+			}
+			_ = os.Remove(ready)
+			_ = os.Remove(attempt)
+			// Keep new attempts out until WebView2 releases the current profile.
+			ytaccount.WaitProfileReleased(loginProfile, 3*time.Second)
 			loginMu.Lock()
 			if loginCmd == cmd {
 				loginCmd = nil
 			}
 			loginMu.Unlock()
-			// The helper exits after closing its WebView2, but let the browser
-			// child finish flushing and release the cookie database first.
-			ytaccount.WaitProfileReleased(loginProfile, 3*time.Second)
 			if appSvc != nil {
-				appSvc.AccountWindowClosed()
+				appSvc.AccountWindowClosed(issue)
 			}
 		}()
 		return nil

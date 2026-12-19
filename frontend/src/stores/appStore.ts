@@ -155,6 +155,7 @@ interface AppState {
 }
 
 let toastId = 0;
+let accountRead = 0;
 let libraryRequest = 0;
 let updateRequest: Promise<void> | null = null;
 
@@ -443,33 +444,45 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   loadAccount: async () => {
+    const read = ++accountRead;
     try {
       const account = await api.accountStatus();
+      if (read !== accountRead) return;
       set({ account });
-      if (account.connected) {
-        set({ accountPlaylists: await api.accountPlaylists() });
-      } else {
-        set({ accountPlaylists: [] });
-      }
+      const accountPlaylists = account.connected ? await api.accountPlaylists() : [];
+      if (read === accountRead) set({ accountPlaylists });
     } catch {
-      set({ account: null, accountPlaylists: [] });
+      if (read === accountRead) set({ account: null, accountPlaylists: [] });
     }
   },
 
   connectAccount: async () => {
+    const previous = get().account;
+    if (previous?.locked) return;
+    const opening: Account = { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, connecting: true, expired: false };
+    accountRead++;
+    set({ account: opening });
     try {
       await api.connectAccount();
-      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, connecting: true, expired: false } });
+      // Never write an optimistic state after a fast account:closed event.
+      if (get().account === opening) await get().loadAccount();
     } catch (error) {
+      if (get().account === opening) set({ account: previous });
       get().notify("error", errorMessage(error));
     }
   },
 
   signOutAccount: async () => {
+    const previous = get().account;
+    if (previous?.locked) return;
+    const opening: Account = { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, connecting: false, expired: false };
+    accountRead++;
+    set({ account: opening });
     try {
       await api.signOutAccount();
-      set({ account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, connecting: false, expired: false } });
+      if (get().account === opening) await get().loadAccount();
     } catch (error) {
+      if (get().account === opening) set({ account: previous });
       get().notify("error", errorMessage(error));
     }
   },
@@ -544,16 +557,15 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   refreshAccount: async () => {
+    const read = ++accountRead;
     try {
       const account = await api.refreshAccount();
+      if (read !== accountRead) return;
       set({ account });
-      if (account.connected) {
-        set({ accountPlaylists: await api.accountPlaylists() });
-      } else {
-        set({ accountPlaylists: [] });
-      }
+      const accountPlaylists = account.connected ? await api.accountPlaylists() : [];
+      if (read === accountRead) set({ accountPlaylists });
     } catch {
-      set({ account: null, accountPlaylists: [] });
+      if (read === accountRead) set({ account: null, accountPlaylists: [] });
     }
   },
 

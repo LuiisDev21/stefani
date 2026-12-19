@@ -60,8 +60,8 @@ export function AccountStatus(): $CancellablePromise<$models.AccountDTO> {
  * process has exited and its WebView2 cookie store has been flushed. It clears
  * the connecting state and tells the UI to refresh the account.
  */
-export function AccountWindowClosed(): $CancellablePromise<void> {
-    return $Call.ByID(899464657);
+export function AccountWindowClosed(issue: string): $CancellablePromise<void> {
+    return $Call.ByID(899464657, issue);
 }
 
 /**

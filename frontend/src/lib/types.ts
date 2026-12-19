@@ -269,6 +269,7 @@ export interface Account {
   locked: boolean;
   connecting: boolean;
   expired: boolean;
+  loginIssue?: string;
 }
 
 export interface AccountPlaylist {

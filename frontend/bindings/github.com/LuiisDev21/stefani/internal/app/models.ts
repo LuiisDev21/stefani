@@ -99,6 +99,7 @@ export interface AccountDTO {
      */
     "connecting": boolean;
     "expired": boolean;
+    "loginIssue"?: string;
 }
 
 /**

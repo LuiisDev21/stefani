@@ -92,6 +92,7 @@ function makeState(overrides: { account?: Account; info?: Info } = {}) {
     clearKey: vi.fn().mockResolvedValue(undefined),
     account: overrides.account ?? account,
     connectAccount: vi.fn().mockResolvedValue(undefined),
+    refreshAccount: vi.fn().mockResolvedValue(undefined),
     loadAccount: vi.fn().mockResolvedValue(undefined),
     signOutAccount: vi.fn().mockResolvedValue(undefined),
     updateYtDlp: vi.fn().mockResolvedValue(undefined),
@@ -186,6 +187,15 @@ describe("SettingsView", () => {
     await user.click(screen.getByRole("button", { name: "Cuenta" }));
 
     expect(screen.getByText("La sesión caducó. Vuelve a conectar tu cuenta.")).toBeInTheDocument();
+  });
+
+  it("explains a closed login window and gives the user a verification action", async () => {
+    const user = userEvent.setup();
+    renderSettings({ account: { ...account, loginIssue: "not_confirmed" } });
+    await user.click(screen.getByRole("button", { name: "Cuenta" }));
+    expect(screen.getByRole("status")).toHaveTextContent(/No se confirm. la sesi.n/);
+    expect(screen.getByRole("button", { name: "Conectar" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Comprobar de nuevo" })).toBeEnabled();
   });
 
   it("locks the connect button while the sign-in session is being captured", async () => {

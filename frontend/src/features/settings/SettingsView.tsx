@@ -75,6 +75,7 @@ export function SettingsView() {
   const account = useApp((state) => state.account);
   const connectAccount = useApp((state) => state.connectAccount);
   const loadAccount = useApp((state) => state.loadAccount);
+  const refreshAccount = useApp((state) => state.refreshAccount);
   const signOutAccount = useApp((state) => state.signOutAccount);
 
   const [form, setForm] = useState<Settings | null>(settings);
@@ -296,6 +297,7 @@ export function SettingsView() {
                 account={account}
                 onConnect={() => void connectAccount()}
                 onSignOut={() => void signOutAccount()}
+                onRefresh={() => void refreshAccount()}
               />
             ) : null}
 
@@ -381,11 +383,20 @@ function AccountSection({
   account,
   onConnect,
   onSignOut,
+  onRefresh,
 }: {
   account: Account | null;
   onConnect: () => void;
   onSignOut: () => void;
+  onRefresh: () => void;
 }) {
+  const issue = account?.loginIssue === "not_opened"
+    ? "No se pudo abrir la ventana de Google. Vuelve a intentar."
+    : account?.loginIssue === "closed_with_error"
+      ? "La ventana de Google se cerró con un error. Vuelve a intentar."
+      : account?.loginIssue === "not_confirmed"
+        ? "No se confirmó la sesión. Si ya iniciaste sesión, puedes comprobar de nuevo."
+        : null;
   return (
     <section>
       <SectionTitle title="Cuenta" />
@@ -418,10 +429,16 @@ function AccountSection({
                   ? "Termina de cerrar sesión en la ventana"
                   : "Sin conectar"}
           </p>
+          {issue && !account?.locked && !account?.connected && !account?.expired && (
+            <p role="status" className="mt-1 text-[11.5px] text-muted">{issue}</p>
+          )}
           {account?.expired ? (
             <p className="mt-1 text-[11.5px] text-faint">La sesión caducó. Vuelve a conectar tu cuenta.</p>
           ) : null}
         </div>
+        {!account?.connected && !account?.locked && account?.loginIssue === "not_confirmed" && (
+          <Button size="sm" variant="subtle" onClick={onRefresh}>Comprobar de nuevo</Button>
+        )}
         {account?.connected ? (
           <Button size="sm" variant="ghost" onClick={onSignOut}>
             Cerrar sesión

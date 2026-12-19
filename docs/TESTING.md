@@ -251,3 +251,15 @@ CI=1 pnpm exec playwright test
 go build -o bin/stefani.exe .
 powershell -NoProfile -ExecutionPolicy Bypass -File "$LOCALAPPDATA/Temp/stefani-native-smoke.ps1"
 ```
+
+### Inicio de sesión de YouTube en Windows
+
+El ayudante abre una ventana nativa y notifica al proceso principal cuando
+Windows la muestra. Si sale antes de mostrarla o no llega a abrirse, Ajustes
+recupera el botón Conectar e indica el fallo. Cerrar la ventana sin confirmar
+una cuenta permite comprobar el estado otra vez o iniciar un intento nuevo.
+
+Para probar un cambio de empaquetado, usa un MSIX instalado desde un canal
+firmado y un perfil aislado. Abrir el EXE extraído del MSIX sirve para comprobar
+el binario, pero no valida la identidad ni la activación del paquete. No guardes
+cookies, tokens ni URLs de redirección en registros o resultados de pruebas.

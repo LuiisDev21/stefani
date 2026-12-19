@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/coder/websocket"
@@ -30,7 +31,7 @@ import (
 // The page is a real Google/YouTube page, so Wails' runtime is not loaded in
 // it. The helper therefore reads the browser's cookies over the loopback
 // DevTools port the WebView2 window opens only for this short-lived process.
-func runLoginWindow(profileRoot, startURL, debugPort string) {
+func runLoginWindow(profileRoot, startURL, debugPort, readyPath string) error {
 	helperLog(profileRoot, "helper start port=%s", debugPort)
 	args := []string{"--remote-debugging-port=" + debugPort}
 	if os.Getenv("STEFANI_SOFTWARE_WEBVIEW") == "1" {
@@ -54,6 +55,16 @@ func runLoginWindow(profileRoot, startURL, debugPort string) {
 		MinHeight:        560,
 		BackgroundColour: application.NewRGB(11, 14, 22),
 	})
+	var showOnce sync.Once
+	if readyPath != "" {
+		window.OnWindowEvent(events.Common.WindowShow, func(*application.WindowEvent) {
+			showOnce.Do(func() {
+				if err := os.WriteFile(readyPath, nil, 0o600); err != nil {
+					helperLog(profileRoot, "could not signal that the window opened")
+				}
+			})
+		})
+	}
 	done := make(chan struct{})
 	window.OnWindowEvent(events.Common.WindowClosing, func(*application.WindowEvent) {
 		select {
@@ -69,8 +80,12 @@ func runLoginWindow(profileRoot, startURL, debugPort string) {
 			window.Close()
 		}
 	}()
-	_ = loginApp.Run()
+	if err := loginApp.Run(); err != nil {
+		helperLog(profileRoot, "helper failed to run (%T)", err)
+		return err
+	}
 	helperLog(profileRoot, "helper exit")
+	return nil
 }
 
 // helperLog appends only lifecycle facts (never cookies or URLs with tokens)

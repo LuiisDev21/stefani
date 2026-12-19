@@ -64,9 +64,12 @@ func TestConnectAccountStartsTheHelperAndClearsOnClose(t *testing.T) {
 	mu.Lock()
 	open = false
 	mu.Unlock()
-	svc.AccountWindowClosed()
+	svc.AccountWindowClosed("")
 	if svc.accountConnecting() {
 		t.Fatal("still connecting after the helper window closed")
+	}
+	if got := svc.AccountStatus().LoginIssue; got != "not_confirmed" {
+		t.Fatalf("login issue = %q, want not_confirmed", got)
 	}
 	if len(emitter.events) == 0 || emitter.events[len(emitter.events)-1] != "account:closed" {
 		t.Fatalf("events = %v, want account:closed", emitter.events)

@@ -42,7 +42,10 @@ func (a *App) AccountStatus() AccountDTO {
 		return accountErrorDTO(err)
 	}
 	if err != nil {
-		return AccountDTO{}
+		a.accountMu.Lock()
+		issue := a.loginIssue
+		a.accountMu.Unlock()
+		return AccountDTO{LoginIssue: issue}
 	}
 	lists, err := a.account.Playlists(ctx)
 	if err != nil {
@@ -82,10 +85,14 @@ func (a *App) ConnectAccount() error {
 	if a.loginOpen != nil && a.loginOpen() {
 		return nil
 	}
+	a.accountMu.Lock()
+	a.loginIssue = ""
+	a.connecting = true
+	a.accountMu.Unlock()
 	if err := a.openLoginPage(loginURL); err != nil {
+		a.setAccountConnecting(false)
 		return err
 	}
-	a.setAccountConnecting(true)
 	return nil
 }
 
@@ -104,8 +111,15 @@ func (a *App) setAccountConnecting(value bool) {
 // AccountWindowClosed is called by the login helper watcher after the helper
 // process has exited and its WebView2 cookie store has been flushed. It clears
 // the connecting state and tells the UI to refresh the account.
-func (a *App) AccountWindowClosed() {
-	a.setAccountConnecting(false)
+func (a *App) AccountWindowClosed(issue string) {
+	a.accountMu.Lock()
+	wasConnecting := a.connecting
+	a.connecting = false
+	a.loginIssue = issue
+	if issue == "" && wasConnecting {
+		a.loginIssue = "not_confirmed"
+	}
+	a.accountMu.Unlock()
 	a.emit("account:closed")
 }
 
