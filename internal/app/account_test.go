@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -68,8 +69,16 @@ func TestConnectAccountStartsTheHelperAndClearsOnClose(t *testing.T) {
 	if svc.accountConnecting() {
 		t.Fatal("still connecting after the helper window closed")
 	}
-	if got := svc.AccountStatus().LoginIssue; got != "not_confirmed" {
-		t.Fatalf("login issue = %q, want not_confirmed", got)
+	if svc.loginIssue != "not_confirmed" {
+		t.Fatalf("stored login issue = %q, want not_confirmed", svc.loginIssue)
+	}
+	// Only Windows has the WebView profile read by AccountStatus.
+	wantIssue := ""
+	if runtime.GOOS == "windows" {
+		wantIssue = "not_confirmed"
+	}
+	if got := svc.AccountStatus().LoginIssue; got != wantIssue {
+		t.Fatalf("reported login issue = %q, want %q", got, wantIssue)
 	}
 	if len(emitter.events) == 0 || emitter.events[len(emitter.events)-1] != "account:closed" {
 		t.Fatalf("events = %v, want account:closed", emitter.events)
