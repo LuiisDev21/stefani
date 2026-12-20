@@ -1,3 +1,4 @@
+import { PlaylistSongButton } from "../track/PlaylistSongButton";
 import {
   Maximize2,
   LoaderCircle,
@@ -87,6 +88,7 @@ export function PlayerBar() {
                 </p>
               </div>
               <FavoriteButton key={current.id} track={current} className="ml-1" />
+              <PlaylistSongButton track={current} />
             </>
           ) : (
             <p className="text-[13px] text-faint">Elige una canción para empezar</p>

@@ -1,3 +1,5 @@
+import { PlaylistSongButton, playlistContext } from "../track/PlaylistSongButton";
+import { api } from "../../lib/api";
 import { useId, useState } from "react";
 import { Play, UserRound } from "lucide-react";
 import { useApp } from "../../stores/appStore";
@@ -9,6 +11,12 @@ import type { Shelf, ShelfItem } from "../../lib/types";
 const SONG_PREVIEW = 8;
 
 export function ShelfRow({ shelf }: { shelf: Shelf }) {
+  const openPicker = useApp((state) => state.openPicker);
+  const notify = useApp((state) => state.notify);
+  const choose = (item: ShelfItem) => {
+    void api.playShelfItem(item.videoId, item.title, item.artist || item.subtitle, item.cover)
+      .then((track) => openPicker(track)).catch(() => notify("error", "No se pudo abrir el selector de listas."));
+  };
   const play = useApp((state) => state.playShelfItem);
   const openCollection = useApp((state) => state.openCollection);
   const [expanded, setExpanded] = useState(false);
@@ -39,7 +47,7 @@ export function ShelfRow({ shelf }: { shelf: Shelf }) {
       {visibleSongs.length > 0 ? (
         <ul id={gridId} data-shelf-layout="songs" className="stage-song-grid">
           {visibleSongs.map((item, index) => (
-            <li key={item.videoId + ":" + index} className="group flex min-w-0 items-center rounded-lg hover:bg-surface focus-within:bg-surface">
+            <li key={item.videoId + ":" + index} {...playlistContext(() => choose(item))} className="group flex min-w-0 items-center rounded-lg hover:bg-surface focus-within:bg-surface">
               <button
                 type="button"
                 aria-label={"Reproducir " + item.title}
@@ -53,6 +61,7 @@ export function ShelfRow({ shelf }: { shelf: Shelf }) {
                 </span>
                 <Play aria-hidden="true" className="shelf-play-affordance h-3.5 w-3.5 shrink-0 text-muted opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />
               </button>
+              <PlaylistSongButton onOpen={() => choose(item)} className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />
               {item.artistId ? (
                 <button
                   type="button"
@@ -84,6 +93,7 @@ export function ShelfRow({ shelf }: { shelf: Shelf }) {
                   {item.title}
                 </span>
               </button>
+              {item.videoId && !item.listId && <PlaylistSongButton onOpen={() => choose(item)} />}
               {item.artistId && item.listId && item.subtitle ? (
                 <button
                   type="button"

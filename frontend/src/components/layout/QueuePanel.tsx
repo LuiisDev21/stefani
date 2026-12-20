@@ -1,3 +1,4 @@
+import { PlaylistSongButton, playlistContext } from "../track/PlaylistSongButton";
 import { ArrowDown, ArrowUp, ListMusic, Mic, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { formatTime } from "../../lib/format";
@@ -18,6 +19,7 @@ export function QueuePanel() {
   const index = usePlayer((state) => state.index);
   const current = usePlayer((state) => state.current);
   const openTrack = useApp((state) => state.openTrack);
+  const openPicker = useApp((state) => state.openPicker);
   const setSidePanel = useApp((state) => state.setSidePanel);
   const prefs = useQueuePrefs();
 
@@ -83,12 +85,13 @@ export function QueuePanel() {
         {current ? (
           <>
             <p className="mt-2 text-[11px] text-muted">Sonando ahora</p>
-            <div className="stage-queue-current mt-2 flex items-center gap-3">
+            <div className="stage-queue-current mt-2 flex items-center gap-3" {...playlistContext(() => openPicker(current))}>
               <Cover title={current.title} src={current.artworkUrl} size={40} rounded="rounded-[6px]" />
               <div className="min-w-0">
                 <p className="truncate text-[13px] font-medium text-ink">{current.title}</p>
                 <p className="truncate text-[11.5px] text-muted">{current.artist || "Artista desconocido"}</p>
               </div>
+              <PlaylistSongButton track={current} className="ml-auto shrink-0" />
             </div>
 
             <p className="mt-6 text-[11px] text-muted">A continuación</p>
@@ -97,7 +100,7 @@ export function QueuePanel() {
             ) : (
               <ul ref={list} className="mt-2 space-y-0.5">
                 {upcoming.map(({ track, key }, offset) => (
-                  <li key={key} data-queue-key={key} className="group flex items-center rounded-lg hover:bg-surface focus-within:bg-surface">
+                  <li key={key} {...playlistContext(() => openPicker(track))} data-queue-key={key} className="group flex items-center rounded-lg hover:bg-surface focus-within:bg-surface">
                     <button
                       type="button"
                       onClick={() => void openTrack(track, queue, index + offset + 1)}
@@ -114,6 +117,7 @@ export function QueuePanel() {
                         <span className="text-[11px] text-faint tnum">{formatTime(track.durationMs)}</span>
                       ) : null}
                     </button>
+                    <PlaylistSongButton track={track} className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />
                     <div className="queue-order flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                       <button type="button" aria-label={`Subir ${track.title}`} aria-disabled={offset === 0}
                         onClick={() => move(index + offset + 1, index + offset)}

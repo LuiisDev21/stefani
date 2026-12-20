@@ -1,3 +1,4 @@
+import { PlaylistSongButton } from "../../components/track/PlaylistSongButton";
 import { SleeveEntrance } from "./SleeveEntrance";
 import { useEffect, useMemo, useState, useRef, type RefObject, type CSSProperties } from "react";
 import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
@@ -266,6 +267,7 @@ export function ImmersiveView() {
         </div>
 
         <ImmersiveProgress current={current} playing={playing} onSeek={seekMs} />
+        {current && <PlaylistSongButton track={current} className="shrink-0 text-white hover:bg-white/10" />}
         <button
           type="button"
           onClick={() => setImmersive(false)}

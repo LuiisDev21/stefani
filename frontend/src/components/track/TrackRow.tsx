@@ -1,4 +1,5 @@
-import { ExternalLink, ListPlus, LoaderCircle, Pause, Play } from "lucide-react";
+import { PlaylistSongButton, playlistContext } from "./PlaylistSongButton";
+import { ExternalLink, LoaderCircle, Pause, Play } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { formatTime } from "../../lib/format";
 import type { Track } from "../../lib/types";
@@ -37,7 +38,7 @@ export function TrackRow({
 }: TrackRowProps) {
   const unavailable = track.unavailable;
   return (
-    <li
+    <li {...(onAdd && track.id ? playlistContext(onAdd) : {})}
       className={cn(
         "stage-track-row group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 rounded-[7px] px-2 py-2",
         "transition-colors hover:bg-surface/50",
@@ -110,11 +111,7 @@ export function TrackRow({
           {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}
         </span>
         {queueAction ? <QueueAddButton track={track} /> : null}
-        {onAdd && !unavailable ? (
-          <IconButton label="Agregar a una lista" size="sm" onClick={onAdd} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
-            <ListPlus className="h-3.5 w-3.5" />
-          </IconButton>
-        ) : null}
+        {onAdd && track.id && <PlaylistSongButton track={track} onOpen={onAdd} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />}
         {onExternal && track.externalUrl ? (
           <IconButton label="Abrir en la app oficial" size="sm" onClick={onExternal} className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100">
             <ExternalLink className="h-3.5 w-3.5" />

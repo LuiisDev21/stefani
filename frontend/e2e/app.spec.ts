@@ -886,6 +886,8 @@ test("opens playlists from the sidebar and filters without changing the queue or
     } else {
       await dialog.getByRole("button", { name: new RegExp(playlistName) }).click();
     }
+    await expect(dialog.getByRole("status").filter({hasText: "Canción añadida."})).toBeVisible();
+    await dialog.getByRole("button", {name:"Listo", exact:true}).click();
     await expect(dialog).toBeHidden();
   };
   await add("Paper Boats", true);
@@ -961,6 +963,8 @@ test("plays a playlist on shuffle and saves, clears and deletes it from its menu
     } else {
       await dialog.getByRole("button", { name: new RegExp(name) }).click();
     }
+    await expect(dialog.getByRole("status").filter({hasText: "Canción añadida."})).toBeVisible();
+    await dialog.getByRole("button", {name:"Listo", exact:true}).click();
     await expect(dialog).toBeHidden();
   }
   const link = page.getByRole("button", { name: "Abrir lista " + name });
@@ -1294,4 +1298,40 @@ test("starts the next local track during crossfade and keeps its running positio
   await page.getByRole("button", { name: "Ajustes", exact: true }).click();
   await page.getByRole("navigation", { name: "Secciones de ajustes" }).getByRole("button", { name: "Audio", exact: true }).click();
   await effect.click();
+});
+
+test("universal playlist picker searches and toggles memberships without losing the current view", async ({ page }) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Biblioteca", exact: true }).click();
+  const row = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: "Reproducir Paper Boats", exact: true }) });
+  const trigger = row.getByRole("button", { name: "Agregar a una lista", exact: true });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Agregar a una lista" });
+  const stamp = Date.now().toString();
+  const one = "Tarde " + stamp;
+  const two = "Noche " + stamp;
+  for (const name of [one, two]) {
+    await dialog.getByLabel("Nueva lista").fill(name);
+    await dialog.getByRole("button", { name: "Crear y agregar" }).click();
+    await expect(dialog.getByRole("button", { name: new RegExp(name) })).toHaveAttribute("aria-pressed", "true");
+    await expect(dialog.getByRole("button", { name: "Crear y agregar" })).toBeDisabled();
+  }
+  const query = dialog.getByRole("searchbox", {name: "Buscar listas"});
+  await query.fill(two);
+  await expect(dialog.getByRole("button", {name: new RegExp(one)})).toHaveCount(0);
+  const target = dialog.getByRole("button", {name: new RegExp(two)});
+  await target.click();
+  await expect(dialog.getByRole("status").filter({hasText:"Canción retirada"})).toBeVisible();
+  await expect(target).toHaveAttribute("aria-pressed","false");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.press("Shift+F10");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button",{name:new RegExp(one)})).toHaveAttribute("aria-pressed","true");
+  await expect(dialog.getByRole("button",{name:new RegExp(two)})).toHaveAttribute("aria-pressed","false");
+  await dialog.getByRole("button",{name:"Listo",exact:true}).click();
+  await page.getByRole("button",{name:"Abrir lista " + one,exact:true}).click();
+  await expect(page.getByRole("list",{name:"Canciones de la lista"}).getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("list",{name:"Canciones de la lista"})).toContainText("Paper Boats");
 });

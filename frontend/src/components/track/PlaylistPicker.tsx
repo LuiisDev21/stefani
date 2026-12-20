@@ -1,105 +1,113 @@
-import { Check, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { Check, LoaderCircle, Plus } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import type { Playlist, Track } from "../../lib/types";
+import { api, errorMessage } from "../../lib/api";
 import { useApp } from "../../stores/appStore";
 import { Button } from "../ui/Button";
+import { Cover } from "../ui/Cover";
 import { Modal } from "../ui/Modal";
 
-interface PlaylistPickerProps {
-  track: Track | null;
-  playlists: Playlist[];
-  onClose: () => void;
+interface Props { track: Track; playlists: Playlist[]; onClose: () => void }
+const normalized = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+export function updateMembership(ids: Set<string>, id: string, member: boolean) {
+  const result = new Set(ids);
+  if (member) result.add(id); else result.delete(id);
+  return result;
 }
 
-/** Adds a track to an existing playlist or to a new one created on the spot. */
-export function PlaylistPicker({ track, playlists, onClose }: PlaylistPickerProps) {
-  const addToPlaylist = useApp((state) => state.addToPlaylist);
-  const createPlaylist = useApp((state) => state.createPlaylist);
+export function PlaylistPicker({ track, playlists, onClose }: Props) {
+  const create = useApp((s) => s.createPlaylist);
+  const refresh = useApp((s) => s.refreshPlaylists);
+  const open = useApp((s) => s.openPlaylist);
+  const [query, setQuery] = useState("");
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [addedTo, setAddedTo] = useState("");
+  const [busy, setBusy] = useState("");
+  const [members, setMembers] = useState<Set<string>>();
+  const [loadError, setLoadError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [status, setStatus] = useState("");
+  const field = useId();
 
-  const handleAdd = async (playlist: Playlist) => {
-    if (!track) return;
-    setBusy(true);
-    await addToPlaylist(playlist.id, track);
-    setBusy(false);
-    setAddedTo(playlist.id);
-    onClose();
+  useEffect(() => {
+    let active = true;
+    setLoadError("");
+    void api.trackPlaylistIDs(track.id).then((ids) => {
+      if (active) setMembers(new Set(ids ?? []));
+    }).catch((error) => { if (active) setLoadError(errorMessage(error)); });
+    return () => { active = false; };
+  }, [attempt, track.id]);
+
+  const save = async (id: string, member: boolean) => {
+    const before = members;
+    if (!before) return;
+    setMembers(updateMembership(before, id, member));
+    try {
+      await api.setTrackPlaylist(id, track.id, member);
+    } catch (error) {
+      setMembers(before);
+      setStatus("No se guardó el cambio: " + errorMessage(error));
+      return;
+    }
+    setStatus(member ? "Canción añadida." : "Canción retirada de esa lista.");
+    const visible = useApp.getState().activePlaylist;
+    if (visible?.id === id && useApp.getState().view === "playlists") await open(visible);
+    await refresh();
+  };
+
+  const handleAdd = async (id: string) => {
+    if (busy || !members) return;
+    setBusy(id);
+    try { await save(id, !members.has(id)); }
+    finally { setBusy(""); }
   };
 
   const handleCreate = async () => {
-    if (!name.trim() || !track) return;
-    setBusy(true);
-    const playlist = await createPlaylist(name.trim());
-    if (playlist) {
-      await addToPlaylist(playlist.id, track);
+    if (busy || !name.trim() || !members) return;
+    setBusy("new");
+    try {
+      const playlist = await create(name.trim());
+      if (!playlist) { setStatus("No se pudo crear la lista."); return; }
+      await save(playlist.id, true);
       setName("");
-      onClose();
-    }
-    setBusy(false);
+      setQuery("");
+    } finally { setBusy(""); }
   };
 
-  return (
-    <Modal
-      open={Boolean(track)}
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-      title="Agregar a una lista"
-      description={track ? `"${track.title}" se agregara a la lista que elijas.` : undefined}
-      footer={
-        <>
-          <Button variant="ghost" size="sm" onClick={onClose}>
-            Cerrar
-          </Button>
-          <Button variant="primary" size="sm" onClick={() => void handleCreate()} disabled={!name.trim() || busy}>
-            Crear y agregar
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-3">
-        {playlists.length === 0 ? (
-          <p className="text-[12.5px] text-muted">Todavía no tienes listas. Crea la primera aquí abajo.</p>
-        ) : (
-          <ul className="max-h-[220px] space-y-1 overflow-y-auto pr-1">
-            {playlists.map((playlist) => (
-              <li key={playlist.id}>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleAdd(playlist)}
-                  className="flex w-full items-center justify-between gap-3 rounded-[7px] px-2.5 py-2 text-left transition-colors hover:bg-surface"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13px] text-ink">{playlist.name}</span>
-                    <span className="block text-[11px] text-faint tnum">{playlist.trackCount} canciones</span>
-                  </span>
-                  {addedTo === playlist.id ? (
-                    <Check className="h-4 w-4 text-accent" />
-                  ) : busy ? (
-                    <LoaderCircle className="h-4 w-4 animate-spin text-faint" />
-                  ) : null}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="space-y-1.5 border-t border-line pt-3">
-          <label htmlFor="new-playlist" className="block text-[11px] text-faint">
-            Nueva lista
-          </label>
-          <input
-            id="new-playlist"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            placeholder="Nombre de la lista"
-            className="h-9 w-full rounded-[7px] border border-line bg-surface px-3 text-[13px] text-ink placeholder:text-faint focus:border-line-strong"
-          />
+  const visible = playlists.filter((item) => normalized(item.name).includes(normalized(query)));
+  return <Modal open onOpenChange={(open) => { if (!open) onClose(); }}
+    title="Agregar a una lista" description={track.title}
+    footer={<Button variant="ghost" size="sm" onClick={onClose}>Listo</Button>}>
+    <div className="space-y-3">
+      <input type="search" aria-label="Buscar listas" value={query} onChange={(e) => setQuery(e.target.value)}
+        placeholder="Buscar listas" className="h-9 w-full rounded-[7px] border border-line bg-surface px-3 text-sm text-ink" />
+      {loadError ? <p role="alert" className="text-sm text-danger">{loadError} <button type="button" onClick={() => setAttempt((n) => n + 1)}>Reintentar</button></p>
+        : !members ? <p role="status" className="text-sm text-muted">Consultando tus listas…</p>
+        : visible.length === 0 ? <p className="text-sm text-muted">{query ? "Sin coincidencias." : "Todavía no tienes listas."}</p>
+        : <ul className="max-h-[min(32vh,260px)] space-y-1 overflow-y-auto" aria-label="Listas disponibles">
+          {visible.map((item) => <li key={item.id}>
+            <button type="button" aria-pressed={members.has(item.id)} disabled={!!busy}
+              onClick={() => void handleAdd(item.id)}
+              className="flex w-full items-center gap-3 rounded-[7px] px-2 py-1.5 text-left hover:bg-surface disabled:opacity-75">
+              <Cover size={34} title={item.name} src={item.artwork} mosaic={item.coverSources} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-ink">{item.name}</span>
+                {members.has(item.id) && <span className="block text-xs text-muted">En esta lista</span>}
+              </span>
+              {busy === item.id ? <LoaderCircle size={16} className="animate-spin text-muted" /> : members.has(item.id)
+                ? <Check size={16} className="text-accent" /> : <Plus size={16} className="text-muted" />}
+            </button>
+          </li>)}
+        </ul>}
+      <form className="border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); void handleCreate(); }}>
+        <label className="mb-1 block text-xs text-muted" htmlFor={field}>Nueva lista</label>
+        <div className="flex gap-2">
+          <input id={field} value={name} onChange={(e) => setName(e.target.value)}
+            placeholder="Nombre de la lista" className="h-9 min-w-0 flex-1 rounded-[7px] border border-line bg-surface px-3 text-sm text-ink" />
+          <Button type="submit" size="sm" variant="primary" disabled={!!busy || !members || !name.trim()}>Crear y agregar</Button>
         </div>
-      </div>
-    </Modal>
-  );
+      </form>
+      <p role="status" className="min-h-4 text-xs text-muted">{status}</p>
+    </div>
+  </Modal>;
 }

@@ -1,3 +1,4 @@
+import { PlaylistSongButton, playlistContext } from "../../components/track/PlaylistSongButton";
 import { SelectMenu } from "../../components/ui/SelectMenu";
 import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
@@ -466,8 +467,9 @@ interface PlaylistRowProps {
 
 function PlaylistRow({ track, index, total, manual, active, playing, loading, onPlay, onUp, onDown, onRemove }: PlaylistRowProps) {
   const unavailable = track.unavailable;
+  const openPicker = useApp((state) => state.openPicker);
   return (
-    <li
+    <li {...playlistContext(() => openPicker(track))}
       className={`stage-playlist-row group flex items-center gap-3 rounded-[7px] px-2 py-1.5 transition-colors hover:bg-surface ${unavailable ? "opacity-45 hover:bg-transparent" : ""}`}
     >
       <button
@@ -510,6 +512,7 @@ function PlaylistRow({ track, index, total, manual, active, playing, loading, on
       </span>
       <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
         <QueueAddButton track={track} />
+        <PlaylistSongButton track={track} />
         {manual && <><IconButton label="Subir" size="sm" onClick={onUp} disabled={index === 0}>
           <ArrowUp className="h-3.5 w-3.5" />
         </IconButton>

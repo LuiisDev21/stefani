@@ -458,6 +458,10 @@ export function SetTrackDuration(trackID: string, durationMs: number): $Cancella
     return $Call.ByID(2888490429, trackID, durationMs);
 }
 
+export function SetTrackPlaylist(playlistID: string, trackID: string, member: boolean): $CancellablePromise<void> {
+    return $Call.ByID(1142187003, playlistID, trackID, member);
+}
+
 /**
  * Settings returns the current configuration without secrets.
  */
@@ -493,6 +497,10 @@ export function Track(id: string): $CancellablePromise<$models.TrackDTO> {
  */
 export function TrackOffset(trackID: string): $CancellablePromise<number> {
     return $Call.ByID(854149346, trackID);
+}
+
+export function TrackPlaylistIDs(trackID: string): $CancellablePromise<string[] | null> {
+    return $Call.ByID(3886578135, trackID);
 }
 
 /**

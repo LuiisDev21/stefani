@@ -15,7 +15,7 @@ export function useKeyboardShortcuts(): void {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || useApp.getState().pickerTrack) return;
       const target = event.target as HTMLElement | null;
       if (event.key === " " && target?.closest("button, [role=button], a[href]")) return;
       const isField =

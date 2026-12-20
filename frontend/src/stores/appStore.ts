@@ -154,6 +154,7 @@ interface AppState {
   closePicker: () => void;
 }
 
+let pickerReturnFocus: HTMLElement | null = null;
 let toastId = 0;
 let accountRead = 0;
 let libraryRequest = 0;
@@ -733,8 +734,18 @@ export const useApp = create<AppState>((set, get) => ({
 
   setImmersive: (value) => set({ immersive: value }),
 
-  openPicker: (track) => set({ pickerTrack: track }),
-  closePicker: () => set({ pickerTrack: null }),
+  openPicker: (track) => {
+    if (!get().pickerTrack && typeof document !== "undefined") {
+      pickerReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
+    set({ pickerTrack: track });
+  },
+  closePicker: () => {
+    const previous = pickerReturnFocus;
+    pickerReturnFocus = null;
+    set({ pickerTrack: null });
+    if (previous) window.requestAnimationFrame(() => { if (previous.isConnected) previous.focus({ preventScroll: true }); });
+  },
 }));
 
 /** Subscribes to backend progress events. Safe outside Wails: errors are ignored. */

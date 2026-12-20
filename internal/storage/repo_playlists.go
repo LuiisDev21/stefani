@@ -155,12 +155,27 @@ func (d *DB) PlaylistItems(ctx context.Context, playlistID string) ([]domain.Pla
 // AddToPlaylist appends a track. Duplicate tracks are allowed: a playlist is a
 // sequence, not a set.
 func (d *DB) AddToPlaylist(ctx context.Context, playlistID, trackID string) error {
+	return d.addToPlaylist(ctx, playlistID, trackID, false)
+}
+func (d *DB) AddToPlaylistUnique(ctx context.Context, playlistID, trackID string) error {
+	return d.addToPlaylist(ctx, playlistID, trackID, true)
+}
+func (d *DB) addToPlaylist(ctx context.Context, playlistID, trackID string, unique bool) error {
 	tx, err := d.sql.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("begin add to playlist: %w", err)
 	}
 	defer tx.Rollback()
 
+	if unique {
+		var exists bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM playlist_items WHERE playlist_id=? AND track_id=?)", playlistID, trackID).Scan(&exists); err != nil {
+			return err
+		}
+		if exists {
+			return tx.Commit()
+		}
+	}
 	var next int
 	if err := tx.QueryRowContext(ctx,
 		`SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_items WHERE playlist_id = ?`,

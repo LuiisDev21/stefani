@@ -138,7 +138,7 @@ export default function App() {
         <TaskbarControlsBridge />
         <Toast />
         <AppUpdateNotice />
-        <PlaylistPicker track={pickerTrack} playlists={playlists} onClose={closePicker} />
+        {pickerTrack && <PlaylistPicker key={pickerTrack.id} track={pickerTrack} playlists={playlists} onClose={closePicker} />}
         {immersive ? <ImmersiveView /> : null}
       </div>
     </TooltipProvider>

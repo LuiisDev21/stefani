@@ -1,3 +1,5 @@
+import { PlaylistSongButton, playlistContext } from "../track/PlaylistSongButton";
+import { useApp } from "../../stores/appStore";
 import { Play } from "lucide-react";
 import type { Track } from "../../lib/types";
 import { cn } from "../../lib/cn";
@@ -14,6 +16,7 @@ interface MediaCardProps {
  * same two-line rhythm as a record sleeve.
  */
 export function MediaCard({ track, onPlay, className }: MediaCardProps) {
+  const openPicker = useApp((state) => state.openPicker);
   const initials = track.title
     .split(/\s+/)
     .filter(Boolean)
@@ -22,7 +25,8 @@ export function MediaCard({ track, onPlay, className }: MediaCardProps) {
     .join("");
 
   return (
-    <button type="button" onClick={onPlay} className={cn("group w-full text-left", className)}>
+    <div className="group relative" {...playlistContext(() => openPicker(track))}>
+    <button type="button" onClick={onPlay} className={cn("w-full text-left", className)}>
       <div className="stage-media-cover relative aspect-square w-full overflow-hidden rounded-[10px] bg-card">
         {track.artworkUrl ? (
           <img src={track.artworkUrl} alt="" loading="lazy" className="h-full w-full object-cover" draggable={false} />
@@ -43,5 +47,7 @@ export function MediaCard({ track, onPlay, className }: MediaCardProps) {
       <p className="mt-3 truncate text-[13px] leading-[1.4] text-ink">{track.title}</p>
       <p className="truncate text-[12px] leading-[1.4] text-ash">{track.artist || "Artista desconocido"}</p>
     </button>
+    <PlaylistSongButton track={track} className="absolute right-1 top-1 bg-card/90 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />
+    </div>
   );
 }

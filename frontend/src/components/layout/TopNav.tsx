@@ -1,3 +1,4 @@
+import { PlaylistSongButton, playlistContext } from "../track/PlaylistSongButton";
 import { System } from "@wailsio/runtime";
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, Menu, Search, Settings } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -38,6 +39,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
   const search = useApp((state) => state.search);
   const clearSearch = useApp((state) => state.clearSearch);
   const focusToken = useApp((state) => state.searchFocus);
+  const openPicker = useApp((state) => state.openPicker);
   const playTrack = usePlayer((state) => state.playTrack);
 
   const [value, setValue] = useState(query);
@@ -62,6 +64,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
       .slice(0, MAX_RESULTS);
   }, [result]);
   const panelOpen = open && value.trim().length > 0;
+  const selected = items[active] ?? items[0];
 
   // The query only changes from the panel itself; keep the field honest.
   useEffect(() => {
@@ -97,7 +100,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
   // Ctrl/Cmd+K focuses the field from anywhere, the way a command palette does.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if (!useApp.getState().pickerTrack && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         inputRef.current?.focus();
         inputRef.current?.select();
@@ -128,6 +131,11 @@ export function TopNav({ onToggleNav }: TopNavProps) {
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (panelOpen && selected && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
+      event.preventDefault();
+      openPicker(selected);
+      return;
+    }
     if (event.key === "Escape") {
       event.preventDefault();
       setOpen(false);
@@ -237,11 +245,12 @@ export function TopNav({ onToggleNav }: TopNavProps) {
         </form>
 
         {panelOpen ? (
+          <div className="absolute left-0 right-0 top-[calc(100%+10px)] z-30 overflow-hidden rounded-[12px] border border-line bg-elevated">
           <div
             id="global-search-results"
             role="listbox"
             aria-label="Resultados de búsqueda"
-            className="absolute left-0 right-0 top-[calc(100%+10px)] z-50 max-h-[420px] overflow-y-auto rounded-[12px] border border-line bg-elevated p-1"
+            className="max-h-[min(55vh,420px)] overflow-y-auto p-1"
           >
             {searching && items.length === 0 ? (
               <div className="space-y-1 p-1" aria-busy="true">
@@ -253,6 +262,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
               items.map((track, index) => (
                 <button
                   key={track.id}
+                  {...playlistContext(() => openPicker(track))}
                   id={`search-option-${track.id}`}
                   type="button"
                   role="option"
@@ -281,6 +291,11 @@ export function TopNav({ onToggleNav }: TopNavProps) {
             ) : (
               <p className="px-3 py-4 text-[13px] text-muted">Sin resultados</p>
             )}
+          </div>
+          {selected && <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-1" aria-label="Acciones del resultado seleccionado">
+            <span className="truncate text-xs text-muted">{selected.title}</span>
+            <PlaylistSongButton track={selected} className="shrink-0" />
+          </div>}
           </div>
         ) : null}
       </div>
