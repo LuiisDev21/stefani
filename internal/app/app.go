@@ -618,7 +618,7 @@ func (a *App) DeletePlaylist(id string) error {
 func (a *App) AddToPlaylist(playlistID, trackID string) error {
 	ctx, cancel := a.opCtx()
 	defer cancel()
-	if err := a.db.AddToPlaylist(ctx, playlistID, trackID); err != nil {
+	if err := a.db.AddToPlaylistUnique(ctx, playlistID, trackID); err != nil {
 		return err
 	}
 	a.emit("playlist:changed", playlistID)

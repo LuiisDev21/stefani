@@ -1,5 +1,5 @@
 import { Check, LoaderCircle, Plus } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Playlist, Track } from "../../lib/types";
 import { api, errorMessage } from "../../lib/api";
 import { useApp } from "../../stores/appStore";
@@ -23,6 +23,7 @@ export function PlaylistPicker({ track, playlists, onClose }: Props) {
   const [query, setQuery] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState("");
+  const writing = useRef(false);
   const [members, setMembers] = useState<Set<string>>();
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -56,14 +57,16 @@ export function PlaylistPicker({ track, playlists, onClose }: Props) {
   };
 
   const handleAdd = async (id: string) => {
-    if (busy || !members) return;
+    if (writing.current || !members) return;
+    writing.current = true;
     setBusy(id);
     try { await save(id, !members.has(id)); }
-    finally { setBusy(""); }
+    finally { writing.current = false; setBusy(""); }
   };
 
   const handleCreate = async () => {
-    if (busy || !name.trim() || !members) return;
+    if (writing.current || !name.trim() || !members) return;
+    writing.current = true;
     setBusy("new");
     try {
       const playlist = await create(name.trim());
@@ -71,7 +74,7 @@ export function PlaylistPicker({ track, playlists, onClose }: Props) {
       await save(playlist.id, true);
       setName("");
       setQuery("");
-    } finally { setBusy(""); }
+    } finally { writing.current = false; setBusy(""); }
   };
 
   const visible = playlists.filter((item) => normalized(item.name).includes(normalized(query)));

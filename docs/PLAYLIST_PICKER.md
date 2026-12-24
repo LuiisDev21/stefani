@@ -18,3 +18,8 @@ No usa red ni sondeo de fondo. La primera apertura hace una consulta de pertenen
 - Candidato Windows Wails en `bin`, sin fusionar ni publicar. Las pruebas usan una copia de prueba con pistas de demostración, sin acceder a la cuenta ni a las listas reales.
 
 El Canvas se descartó por decisión del usuario y no forma parte de esta rama.
+
+### Validaciones reforzadas
+
+- Las altas manuales (selector y servicio anterior) son idempotentes por ID canonico de pista, no por titulo. Se validan ambos IDs y la existencia de la pista y la lista dentro de la transaccion; una baja sobre una pertenencia ausente es idempotente, pero no sobre una entidad inexistente. No se reescriben las listas importadas.
+- Bloqueo inmediato de las pulsaciones durante el guardado. Pruebas de 12 altas concurrentes, IDs vacios o inexistentes, lista eliminada, dos pistas distintas con el mismo titulo, conservacion de orden/fecha y pulsaciones repetidas.

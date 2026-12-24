@@ -168,6 +168,9 @@ func (d *DB) addToPlaylist(ctx context.Context, playlistID, trackID string, uniq
 	defer tx.Rollback()
 
 	if unique {
+		if err := validatePlaylistMembership(ctx, tx, playlistID, trackID); err != nil {
+			return err
+		}
 		var exists bool
 		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM playlist_items WHERE playlist_id=? AND track_id=?)", playlistID, trackID).Scan(&exists); err != nil {
 			return err

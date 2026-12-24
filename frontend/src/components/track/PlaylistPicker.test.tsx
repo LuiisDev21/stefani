@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { Playlist, Track } from "../../lib/types";
 import { PlaylistPicker, updateMembership } from "./PlaylistPicker";
 
@@ -10,8 +10,10 @@ vi.mock("../../lib/api", () => ({
   errorMessage: (e: Error) => e.message,
 }));
 vi.mock("../../stores/appStore", () => ({
-  useApp: (select: (s: unknown) => unknown) => select({refreshPlaylists: mock.refresh}),
+  useApp: Object.assign((select: (s: unknown) => unknown) => select({refreshPlaylists: mock.refresh}), { getState: () => ({view: "home"}) }),
 }));
+
+beforeEach(() => { vi.clearAllMocks(); });
 
 it("adds and removes multiple memberships without mutating the rollback snapshot", () => {
  const saved=new Set(["first"]);
@@ -36,4 +38,21 @@ it("rolls back the pressed state after a failed optimistic write", async () => {
   expect(await screen.findByText(/No se guardó el cambio/)).toBeInTheDocument();
   expect(button).toHaveAttribute("aria-pressed","false");
   expect(mock.refresh).not.toHaveBeenCalled();
+});
+
+it("shows existing membership and locks repeated clicks while saving", async () => {
+  mock.memberships.mockResolvedValue(["list"]);
+  let finish!: () => void;
+  mock.write.mockImplementation(() => new Promise<void>((resolve) => { finish = resolve; }));
+  render(<PlaylistPicker track={{ id:"song", title:"Song" } as Track}
+    playlists={[{ id:"list", name:"Tarde", artwork:"", trackCount:1 } as Playlist]} onClose={() => undefined} />);
+  const button = await screen.findByRole("button", { name: /Tarde/ });
+  expect(button).toHaveAttribute("aria-pressed","true");
+  act(() => { fireEvent.click(button); fireEvent.click(button); });
+  expect(mock.write).toHaveBeenCalledTimes(1);
+  expect(mock.write).toHaveBeenCalledWith("list","song",false);
+  expect(button).toBeDisabled();
+  await act(async () => { finish(); });
+  await waitFor(() => expect(button).not.toBeDisabled());
+  expect(button).toHaveAttribute("aria-pressed","false");
 });
