@@ -81,6 +81,7 @@ public class WailsBridge {
         System.loadLibrary("wails");
     }
 
+    private static volatile WailsBridge instance;
     private final Activity activity;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private WebView webView;
@@ -141,6 +142,56 @@ public class WailsBridge {
 
     public WailsBridge(Activity activity) {
         this.activity = activity;
+        instance = this;
+    }
+
+    /** Commands from the media notification and lock screen go to JS as events. */
+    public static void emitMediaCommand(String command) {
+        WailsBridge b = instance;
+        if (b != null && b.initialized) {
+            b.emitEvent("media:native-command", JSONObject.quote(command));
+        }
+    }
+
+    public static void emitMediaSeek(long positionMs) {
+        WailsBridge b = instance;
+        if (b != null && b.initialized) {
+            b.emitEvent("media:native-seek", String.valueOf(Math.max(0, positionMs)));
+        }
+    }
+
+    /**
+     * Called from JS (window.wails.stefaniPlayback) with the player state.
+     * Starts, updates or stops {@link PlaybackService}.
+     */
+    public void updatePlayback(final String json) {
+        mainHandler.post(() -> {
+            try {
+                JSONObject o = new JSONObject(json);
+                String state = o.optString("state", "paused");
+                if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
+                        "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                    activity.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1004);
+                }
+                Intent i = new Intent(activity, PlaybackService.class);
+                if ("stopped".equals(state)) {
+                    if (PlaybackService.isRunning()) {
+                        i.setAction(PlaybackService.ACTION_STOP);
+                        activity.startService(i);
+                    }
+                    return;
+                }
+                i.setAction(PlaybackService.ACTION_UPDATE);
+                i.putExtra("payload", json);
+                if (PlaybackService.isRunning()) {
+                    activity.startService(i);
+                } else {
+                    ContextCompat.startForegroundService(activity, i);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "updatePlayback failed", e);
+            }
+        });
     }
 
     /**

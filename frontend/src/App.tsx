@@ -23,11 +23,14 @@ import { FavoritesView } from "./features/favorites/FavoritesView";
 import { PlaylistsView } from "./features/playlists/PlaylistsView";
 import { SettingsView } from "./features/settings/SettingsView";
 import { ImmersiveView } from "./features/immersive/ImmersiveView";
+import { MobileShell } from "./features/mobile/MobileShell";
+import { isAndroidPlatform } from "./lib/platform";
 import { useApp } from "./stores/appStore";
 import { usePlayer } from "./stores/playerStore";
 import { useThemeStore } from "./stores/themeStore";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
 import { api } from "./lib/api";
+import "./features/mobile/mobile.css";
 
 /** Application shell: global navigation, active view, study panel, transport. */
 export default function App() {
@@ -113,6 +116,8 @@ export default function App() {
       </div>
     );
   }
+
+  if (isAndroidPlatform()) return <MobileShell />;
 
   return (
     <TooltipProvider delayDuration={350}>

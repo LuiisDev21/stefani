@@ -105,6 +105,15 @@ public class WailsJSBridge {
     }
 
     /**
+     * Current player state for the media foreground service. json:
+     * {"state":"playing|paused|stopped","title","artist","durationMs","positionMs"}.
+     */
+    @JavascriptInterface
+    public void stefaniPlayback(final String json) {
+        bridge.updatePlayback(json);
+    }
+
+    /**
      * Check if we're running in debug mode
      * Called from JavaScript: wails.isDebug()
      *

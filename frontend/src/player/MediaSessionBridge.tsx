@@ -1,10 +1,12 @@
 import { Events } from "@wailsio/runtime";
 import { useApp } from "../stores/appStore";
 import { hiResArtwork } from "../lib/artwork";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDuration, usePlaybackSecond } from "../player/clock";
 import { usePlayer } from "../stores/playerStore";
 import { clearSession, mediaSessionAvailable, syncMetadata, syncPosition } from "../lib/mediaSession";
+import { isAndroidPlatform } from "../lib/platform";
+import { sendAndroidPlayback } from "../lib/androidBridge";
 
 /**
  * Keeps the OS media session in sync with the player.
@@ -16,25 +18,71 @@ import { clearSession, mediaSessionAvailable, syncMetadata, syncPosition } from 
  */
 export function MediaSessionBridge() {
   const windowsDesktop = useApp((state) => state.info?.desktop === true) && /Windows/i.test(navigator.userAgent);
+  const android = isAndroidPlatform();
   const [native, setNative] = useState(false);
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
   const timeSecond = usePlaybackSecond();
   const durationMs = useDuration();
   const totalMs = durationMs || current?.durationMs || 0;
+  const lastSync = useRef({ id: "", playing: false, second: -100 });
+  const serviceActive = useRef(false);
 
   useEffect(() => {
     if (!windowsDesktop) return;
     const ready = Events.On("media:native-ready", () => setNative(true));
+    return () => { ready(); };
+  }, [windowsDesktop]);
+
+  // Native transport commands from the Windows media widget or the Android
+  // notification, lock screen and headset buttons.
+  useEffect(() => {
+    if (!windowsDesktop && !android) return;
     const command = Events.On("media:native-command", ({data}) => {
       const player = usePlayer.getState();
       if (data === "play" && !player.playing) player.toggle();
       if (data === "pause") player.pause();
       if (data === "next") player.next();
       if (data === "previous") player.previous();
+      if (data === "stop") player.pause();
     });
-    return () => { ready(); command(); };
-  }, [windowsDesktop]);
+    const seek = Events.On("media:native-seek", ({data}) => {
+      const ms = Number(data);
+      if (Number.isFinite(ms)) usePlayer.getState().seekMs(ms);
+    });
+    return () => { command(); seek(); };
+  }, [windowsDesktop, android]);
+
+  // Android: publish state to the media foreground service. Metadata and
+  // play/pause changes go immediately; position refreshes every five seconds.
+  useEffect(() => {
+    if (!android) return;
+    if (!current) {
+      if (serviceActive.current) {
+        serviceActive.current = false;
+        sendAndroidPlayback({ state: "stopped" });
+      }
+      return;
+    }
+    if (playing) serviceActive.current = true;
+    else if (!serviceActive.current) return;
+    const last = lastSync.current;
+    const force = last.id !== current.id || last.playing !== playing;
+    if (!force && timeSecond - last.second < 5) return;
+    lastSync.current = { id: current.id, playing, second: timeSecond };
+    sendAndroidPlayback({
+      state: playing ? "playing" : "paused",
+      title: current.title,
+      artist: current.artist,
+      durationMs: totalMs,
+      positionMs: Math.min(timeSecond * 1000, Math.max(totalMs, 0)),
+    });
+  }, [android, current, playing, timeSecond, totalMs]);
+
+  useEffect(() => {
+    if (!android) return;
+    return () => sendAndroidPlayback({ state: "stopped" });
+  }, [android]);
 
   useEffect(() => {
     if (!windowsDesktop) return;
@@ -45,7 +93,7 @@ export function MediaSessionBridge() {
   }, [windowsDesktop, current, playing]);
 
   useEffect(() => {
-    if (!mediaSessionAvailable()) return;
+    if (android || !mediaSessionAvailable()) return;
     if (native) { clearSession(); return; }
     if (!current) {
       clearSession();
@@ -64,14 +112,14 @@ export function MediaSessionBridge() {
       seek: (ms) => usePlayer.getState().seekMs(ms),
     });
     document.title = `${current.artist} · ${current.title}`;
-  }, [current, playing, native]);
+  }, [current, playing, native, android]);
 
   useEffect(() => {
-    if (native || !mediaSessionAvailable() || !current) return;
+    if (native || android || !mediaSessionAvailable() || !current) return;
     // The OS only needs the position to the second; updating it every frame
     // was sixty calls a second into the platform media session.
     syncPosition(timeSecond * 1000, totalMs);
-  }, [timeSecond, totalMs, current, native]);
+  }, [timeSecond, totalMs, current, native, android]);
 
   return null;
 }

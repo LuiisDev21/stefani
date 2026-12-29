@@ -368,3 +368,45 @@ pista ni alterar la sincronía. La preferencia se guarda en ese perfil.
   y los tokens existentes antes de crear uno nuevo.
 - Todo control interactivo debe tener nombre accesible y foco visible; los
   `data-testid` estables se conservan si ya los usa el e2e.
+
+
+## 8. Superficie móvil (Android)
+
+La versión Android no es la interfaz de escritorio encogida: es una composición
+propia dentro del mismo mundo visual (`features/mobile/`, `mobile.css`). La
+investigación de referencia (mini reproductor sobre barra de pestañas de
+Spotify y Apple Music; guía de fondo y MediaSession de Android; Material 3:
+3–5 destinos, 48 dp y edge-to-edge) fijó estas reglas:
+
+- **Design Read**: reproductor Android para escucha diaria, lenguaje de sala de
+  escucha nocturna, dial `ENERGY 2 / RHYTHM 2 / MOTION 1`. La ambición está en
+  la portada y el reproductor completo; el resto se queda callado.
+- **Estructura**: cabecera compacta de 56 px con marca o volver + título
+  (21 px/640) y corazón de Favoritos; contenido con scroll propio; dock inferior
+  con mini reproductor (portada 42 px, título/artista, play/pausa, siguiente,
+  línea de progreso de 2 px) sobre una barra de 5 pestañas (Inicio, Buscar,
+  Biblioteca, Listas, Ajustes) con indicador de píldora en la activa. El
+  contenido nunca queda debajo del dock.
+- **Reutilización**: Listas, Colección, Favoritos y Ajustes usan sus vistas de
+  escritorio dentro de `.mobile-shell`; la capa móvil oculta `.stage-heading`,
+  convierte Ajustes en una columna con secciones en píldoras que envuelven, y
+  compacta las filas de pistas. Inicio, Buscar, Biblioteca, el mini reproductor,
+  el reproductor completo y la hoja son componentes propios.
+- **Reproductor completo**: overlay fijo a pantalla completa, cabecera con
+  chevron abajo y contexto «Reproduciendo», portada centrada de hasta 320 px
+  (36 dvh), título 24 px, artista en botón, corazón y añadir a lista de 48 px,
+  progreso ondulado de la casa, fila shuffle/anterior/play 72 px/siguiente/
+  repetir, tres opciones etiquetadas (Letra, Cola, Acerca de) y volumen al pie.
+  Fondo: la portada al 34 % con máscara degradada y un scrim al color del
+  lienzo; sin blur decorativo.
+- **Hoja**: Letra, Cola y Acerca de se abren como hoja a pantalla completa
+  (`role="dialog"`) con cabecera propia; se oculta la cabecera interna de
+  `SidePanel` para no duplicar títulos y se desactiva el separador de ancho.
+- **Tokens y forma**: solo tokens del tema activo; radios 8–16 px; una sola
+  acción primaria blanca (píldora del hero y botón de play); el único borde de
+  marca es el marco vino del shell; sin sombras salvo `--shadow-product` en la
+  portada del reproductor. Transiciones 120–160 ms, hoja/overlay 260 ms
+  `cubic-bezier(.22,.61,.36,1)`; `prefers-reduced-motion` las elimina.
+- **Estado vacío de Inicio**: si hay pista restaurada pero aún no hay
+  biblioteca, el hero muestra la portada y debajo «Tu biblioteca» con Importar
+  audio / Buscar música reales.

@@ -229,7 +229,8 @@ export const useApp = create<AppState>((set, get) => ({
   init: async () => {
     try {
       const data = await api.bootstrap();
-      setAndroidPlatform(data.app.platform === "android");
+      const mobilePreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("mobile");
+      setAndroidPlatform(data.app.platform === "android" || mobilePreview);
       set(applyBootstrap(data));
       applyWindowEffect(data.settings?.windowEffect, data.settings?.windowTransparency);
       listenForProgress();

@@ -11,10 +11,31 @@ Android para Windows que no necesita emulador.
 - La misma app de siempre: Wails 3 compila el backend Go como `libwails.so`
   (`arm64-v8a`) y el frontend React se sirve desde `https://wails.localhost`
   dentro de un `WebView` Android.
-- **Inicio, búsqueda, biblioteca, favoritos, listas, cola y ajustes** con el
-  diseño adaptable: en pantallas estrechas el panel lateral (letra, cola,
-  «Acerca de esta canción») se abre como una hoja a pantalla completa desde los
-  botones de la barra del reproductor.
+- **Interfaz móvil propia** (`features/mobile/`), distinta de la de escritorio:
+  cabecera compacta, portada como foco, mini reproductor persistente, barra
+  inferior de 5 destinos (Inicio, Buscar, Biblioteca, Listas, Ajustes),
+  reproductor a pantalla completa con portada grande y controles táctiles, y
+  hojas a pantalla completa para letra, cola y «Acerca de». Biblioteca y
+  búsqueda se diseñaron para el pulgar; Listas y Ajustes reutilizan sus vistas
+  con una capa CSS móvil que oculta la barra de escritorio. Objetivos táctiles
+  de 48 px y sin scroll horizontal.
+- **Reproducción en segundo plano** (`PlaybackService`): servicio en primer
+  plano de tipo `mediaPlayback` con `MediaSession` y notificación MediaStyle
+  (título, artista, anterior, reproducir/pausar, siguiente). El JS publica el
+  estado con `window.wails.stefaniPlayback(json)`; los comandos de la
+  notificación, pantalla de bloqueo y botones del casco llegan como eventos
+  `media:native-command` / `media:native-seek`. La actividad no llama a
+  `webView.onPause()`, así que el `<audio>` del WebView sigue sonando mientras
+  el proceso está vivo. La notificación se inicia al primer play y se detiene
+  al quedar la cola vacía o al cerrar la actividad.
+- **Navegación del sistema**: edge-to-edge real (Android 15+ lo impone con
+  `targetSdk` 36) con los insets de barras, cutout e IME aplicados al contenedor
+  del WebView, barras transparentes e iconos claros. El gesto/botón Atrás usa
+  `OnBackInvokedDispatcher` en API 33+ (y `onBackPressed` por debajo) y se
+  reenvía a `window.__stefaniAndroidBack()`: cierra primero el selector de
+  listas, luego la hoja, el reproductor completo, la búsqueda, las subpáginas y
+  las pestañas; en Inicio, si hay música sonando manda la app a segundo plano y
+  si está en pausa la cierra.
 - **Audio local**: el selector SAF de Wails permite importar MP3, M4A, AAC,
   WAV, FLAC, OGG y Opus. El archivo se copia a una carpeta propia de la app
   (`files/stefani/data/audio/<hash>/<nombre original>`), se guarda en la
@@ -125,13 +146,25 @@ se compila con `ARCH=arm64`).
   misma vía.
 - **Sin cuenta de Google**: no hay login WebView2 ni `ytaccount` en Android
   (`session_other.go`); las listas de la cuenta no se importan.
-- **Sin reproducción en segundo plano**: el audio vive en el `WebView`; falta
-  sesión de medios/notificación y servicio en primer plano para que siga al
-  bloquear la pantalla o salir de la actividad.
+- **Segundo plano y TinyDroid**: el servicio `PlaybackService` arranca y
+  `dumpsys activity services` lo lista en TinyDroid, pero TinyDroid solo corre
+  una app a la vez y detiene la app al pulsar Home (su documentación lo dice:
+  «One app at a time. Nothing goes on in the background»). La reproducción con
+  pantalla apagada, la notificación y los controles de bloqueo solo pueden
+  verificarse en un Android real. La notificación muestra título y artista; la
+  carátula todavía no se envía al servicio. La actividad deja de pausar el
+  WebView para no cortar el audio; si el sistema mata el proceso, la música se
+  detiene.
 - **Sin firma de release**: `assembleRelease` usa la keystore de depuración
   salvo que se exporten `ANDROID_KEYSTORE_*`. Antes de Play Store/Store hace
   falta keystore propio, versión sellada, AAB y probar en dispositivos reales.
-- **Botón Atrás**: la actividad no intercepta el back de Android; por ahora
-  vuelve al lanzador en lugar de retroceder en la navegación de la app.
+- **Atrás y edge-to-edge**: verificados en TinyDroid con `adb shell input
+  keyevent 4` (cierra reproductor, hoja, búsqueda y en Inicio sale cuando está en
+  pausa). Los insets reales de barras/cutout solo se ven en un dispositivo con
+  Android 15+; TinyDroid no dibuja barras del sistema. El atajo de escritorio
+  `?mobile=1` sirve para previsualizar la shell móvil en el navegador durante
+  desarrollo; no cambia el comportamiento de la app instalada.
+- **Diseño y revisión**: la dirección y las reglas de la superficie móvil viven
+  en `docs/DESIGN_SYSTEM.md` (sección 8) y `.impeccable/surfaces/mobile-brief.md`.
 - **Navegador antiguo**: `targetSdk` 36, `compileSdk` 36, `minSdk` 21. TinyDroid
   se probó con Android 11 (API 30) sobre Chrome del host.
