@@ -116,8 +116,10 @@ se compila con `ARCH=arm64`).
 - **Web Audio desactivado en Android**: las URLs de googlevideo no traen CORS y
   el grafo de Web Audio silenciaría el audio. El elemento `<audio>` nativo es
   la salida; por tanto el ecualizador, el audio espacial y el crossfade de Web
-  Audio no se aplican en esta versión. Los controles de Ajustes > Audio siguen
-  visibles pero son de escritorio.
+  Audio no se aplican en esta versión. `audioStore.load()` y el panel de Audio
+  no deben crear nunca el `MediaElementSource` en Android (incluido el arranque
+  de la app): si se adjunta, la canción avanza pero no suena. Ajustes > Audio
+  muestra el aviso de procesamiento no disponible y oculta el ecualizador.
 - **Sin yt-dlp**: Android no lleva binario de yt-dlp; la resolución depende de
   InnerTube `VISIONOS`. Si esa ruta falla, el reintento vuelve a resolver por la
   misma vía.

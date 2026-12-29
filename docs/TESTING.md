@@ -8,7 +8,7 @@
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
 | Go (raiz) | `go test . -count=1` | **6 pruebas, main package** (flags del login ventana, render por hardware y apoyo Android) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **241 pruebas, 32 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **243 pruebas, 33 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
 | E2E | `pnpm exec playwright test` | **42 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
@@ -196,6 +196,9 @@
   directa/relativa que usa Android.
 - `TestImportPathsSavesSelectedAudioInLibrary` comprueba que un archivo local
   importado queda en la biblioteca y conserva su ruta `/media/`.
+- `audioStore.test.ts` verifica que `load()` no crea el grafo de Web Audio en
+  Android (el culpable de que la canción avanzara sin sonar) y que en
+  escritorio sí lo adjunta.
 - `SettingsView.test.tsx` verifica que en Android se oculta «Conectar» con el
   aviso de cuenta no disponible y que no se muestra el efecto de ventana.
 - La prueba manual en TinyDroid (APK debug arm64) está descrita en

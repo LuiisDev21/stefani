@@ -10,6 +10,7 @@ import { Slider } from "../../components/ui/Slider";
 import { Switch } from "../../components/ui/Switch";
 import { useAudio } from "../../stores/audioStore";
 import { ensureAudioElement } from "../../stores/playerStore";
+import { isAndroidPlatform } from "../../lib/platform";
 
 const MODE_LABELS: Record<SpatialMode, string> = {
   off: "Apagado",
@@ -50,6 +51,7 @@ export function AudioPanel() {
   // Opening the panel is enough to build the graph, so the curve and the
   // spectrum work before anything has been played.
   useEffect(() => {
+    if (isAndroidPlatform()) return;
     const element = ensureAudioElement();
     audioEngine.attach(element);
   }, []);

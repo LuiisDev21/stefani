@@ -22,6 +22,7 @@ import {
   presetMatchesBands,
 } from "../audio/settings";
 import { api } from "../lib/api";
+import { isAndroidPlatform } from "../lib/platform";
 import { ensureAudioElement } from "./playerStore";
 
 const SAVE_DELAY = 400;
@@ -110,7 +111,11 @@ export const useAudio = create<AudioState>((set, get) => {
     load: async () => {
       // The element and the graph are built here, once, before the panel is
       // ever opened: reading the status earlier would always say "unsupported".
-      const status = audioEngine.attach(ensureAudioElement());
+      // Android plays through the native HTMLAudioElement: online streams are
+      // cross-origin without CORS, and a MediaElementSource would silence them.
+      const status = isAndroidPlatform()
+        ? { supported: false, hrtf: false, reason: "Android usa el audio nativo del WebView, sin Web Audio" }
+        : audioEngine.attach(ensureAudioElement());
       set({
         unsupported: status.supported ? null : status.reason ?? "sin Web Audio",
         hrtf: status.hrtf,
