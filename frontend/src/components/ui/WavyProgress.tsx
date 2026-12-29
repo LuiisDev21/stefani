@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
+import { DEVELOPER_THEME_IDS } from "../../lib/theme";
 import { useThemeStore } from "../../stores/themeStore";
 
 interface WavyProgressProps {
@@ -81,7 +82,7 @@ export function WavyProgress({
   tone = "app",
   className,
 }: WavyProgressProps) {
-  const customTransport = useThemeStore((state) => state.themeId === "artpop" || state.themeId === "joanne");
+  const customTransport = useThemeStore((state) => DEVELOPER_THEME_IDS.some((id) => id === state.themeId));
   const coverTint = useThemeStore((state) => state.accentMode === "cover" ? state.coverAccent : null);
   const [canAnimate, setCanAnimate] = useState(false);
   useEffect(() => {

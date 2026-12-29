@@ -72,10 +72,10 @@ describe("theme presets", () => {
   });
 
 
-  it("keeps text and common controls readable in the four new palettes", () => {
+  it("keeps text and common controls readable in the colour palettes", () => {
     const parse = (hex: string): [number, number, number] =>
       [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16)) as [number, number, number];
-    for (const id of ["medianoche", "vino", "bosque", "niebla"] as const) {
+    for (const id of ["medianoche", "vino", "bosque", "niebla", "paradise"] as const) {
       const t = THEME_TOKENS[id];
       const contrast = (a: string, b: string) => contrastRatio(parse(t[a]), parse(t[b]));
       for (const fg of ["ink", "body", "muted", "faint", "ash", "accent"]) {
@@ -103,13 +103,15 @@ describe("theme presets", () => {
     expect(nextThemeId("bosque")).toBe("niebla");
     expect(nextThemeId("niebla")).toBe("artpop");
     expect(nextThemeId("artpop")).toBe("joanne");
-    expect(nextThemeId("joanne")).toBe("stefani");
+    expect(nextThemeId("joanne")).toBe("paradise");
+    expect(nextThemeId("paradise")).toBe("stefani");
     expect(nextThemeId("unknown")).toBe("papel");
   });
 
   it("validates theme ids, accent modes and hex colours", () => {
     expect(isThemeId("papel")).toBe(true);
     expect(isThemeId("bosque")).toBe(true);
+    expect(isThemeId("paradise")).toBe(true);
     expect(isThemeId("claro")).toBe(false);
     expect(isAccentMode("cover")).toBe(true);
     expect(isAccentMode("portada")).toBe(false);
@@ -191,6 +193,18 @@ describe("stored preferences", () => {
     expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBe("cover");
     expect(loadStoredTheme()).toBe("papel");
     expect(loadStoredAccentMode()).toBe("cover");
+  });
+
+  it("persists Paradise and accepts a cover-specific accent", () => {
+    persistThemeId("paradise");
+    expect(loadStoredTheme()).toBe("paradise");
+    const root = document.createElement("div");
+    applyTheme(root, "paradise", "#abcdef");
+    expect(root.dataset.stefaniTheme).toBe("paradise");
+    expect(root.style.getPropertyValue("--color-bg")).toBe("#111d1b");
+    expect(root.style.getPropertyValue("--color-accent")).toBe("#abcdef");
+    applyTheme(root, "paradise");
+    expect(root.style.getPropertyValue("--color-accent")).toBe("#e7c47e");
   });
 
   it("reads a JSON-encoded string and ignores garbage values", () => {

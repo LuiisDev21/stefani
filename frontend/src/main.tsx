@@ -6,6 +6,7 @@ import { useThemeStore } from "./stores/themeStore";
 import "./styles/index.css";
 import "./styles/artpop.css";
 import "./styles/joanne.css";
+import "./styles/paradise.css";
 
 declare global {
   interface Window {

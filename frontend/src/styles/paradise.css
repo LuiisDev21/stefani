@@ -1,0 +1,87 @@
+@font-face {
+  font-family: "Oswald";
+  src: url("/paradise/oswald.ttf") format("truetype");
+  font-weight: 200 700;
+  font-display: swap;
+}
+
+/* Paradise: sun-aged gold lettering, pool water and shaded palms.
+   Keep the album's warmth without adding imagery or animated decoration. */
+[data-stefani-theme="paradise"] {
+  color-scheme: dark;
+  --font-sans: "Source Sans 3", "Inter", system-ui, sans-serif;
+  --font-display: "Oswald", "Source Sans 3", "Inter", sans-serif;
+  --paradise-pool: #6fa49c;
+  --paradise-gold: #e7c47e;
+  --transport-pigment: var(--color-accent);
+}
+[data-stefani-theme="paradise"] :is(.stage-heading h1, .collection-title) {
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  color: var(--paradise-gold);
+}
+[data-stefani-theme="paradise"] .collection-title {
+  font-size: clamp(24px, 6.1cqw, 53px);
+  line-height: 1.12;
+}
+[data-stefani-theme="paradise"] .stage-workspace {
+  --stage-glow: #28453e;
+}
+[data-stefani-theme="paradise"] .stage-workspace .collection-header:not(.gaga-sleeve) {
+  background: linear-gradient(110deg, #29463f, var(--color-elevated) 80%);
+  border-color: color-mix(in srgb, var(--paradise-pool) 28%, transparent);
+}
+[data-stefani-theme="paradise"] .stage-workspace .app-sidebar button:is([aria-current="page"], [aria-current="location"]) {
+  background: color-mix(in srgb, var(--paradise-pool) 18%, var(--color-elevated));
+  color: var(--color-ink);
+  box-shadow: inset 2px 0 var(--paradise-pool);
+}
+[data-stefani-theme="paradise"] .app-playerbar {
+  border-top-color: var(--color-line);
+}
+[data-stefani-theme="paradise"] .transport-play {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+[data-stefani-theme="paradise"] .transport-play:hover {
+  background: color-mix(in srgb, var(--color-accent) 85%, var(--color-on-accent));
+}
+[data-stefani-theme="paradise"] .immersive-enter {
+  background-color: var(--color-bg);
+}
+[data-stefani-theme="paradise"] .immersive-scene-content h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  color: #f8edd1;
+}
+[data-stefani-theme="paradise"] .lyric-scroll-immersive [data-line-scale] {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+[data-stefani-theme="paradise"] .immersive-style-switch {
+  border-color: color-mix(in srgb, var(--paradise-gold) 24%, transparent);
+}
+.theme-card[data-theme-card="paradise"] .theme-name {
+  font-family: "Oswald", "Inter", sans-serif;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* A themed resting surface if there is no cover, and a legible tinted
+   scrim on the cover scene. The classic artwork renderer stays adaptive. */
+[data-stefani-theme="paradise"] :is(.ambient-art-fallback, .immersive-cover-scene) {
+  background: radial-gradient(ellipse at 20% 10%, #28453e, var(--color-bg) 68%);
+}
+[data-stefani-theme="paradise"] .immersive-cover-scene::after {
+  background:
+    linear-gradient(180deg, rgb(17 29 27 / .3), transparent 25%, transparent 54%, rgb(17 29 27 / .93)),
+    linear-gradient(90deg, transparent max(0px, calc(var(--cover-text-edge) - 14vw)), rgb(17 29 27 / .82) var(--cover-text-edge), #111d1b calc(var(--cover-text-edge) + 18vw));
+}
+@media (max-width: 639px) {
+  [data-stefani-theme="paradise"] .immersive-cover-scene::after {
+    background: linear-gradient(to bottom, rgb(17 29 27 / .58), #111d1b 57%);
+  }
+}

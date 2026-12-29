@@ -557,7 +557,7 @@ export function AmbientBackdrop({
           background: `radial-gradient(120% 85% at 50% 0%, rgba(255,255,255,0.08), transparent 55%), linear-gradient(to bottom, rgba(11,11,12,${scrim.top.toFixed(3)}), rgba(11,11,12,${scrim.mid.toFixed(3)}) 55%, rgba(11,11,12,${scrim.bottom.toFixed(3)}))`,
         }}
       />
-      {ready ? null : <div className="absolute inset-0 bg-[#0b0b0c]" />}
+      {ready ? null : <div className="ambient-art-fallback absolute inset-0 bg-[#0b0b0c]" />}
     </div>
   );
 }

@@ -816,6 +816,47 @@ test("shows Joanne next to ARTPOP and preserves its distinct immersive styling",
   await page.screenshot({ path: testInfo.outputPath("joanne-immersive.png"), animations: "disabled" });
 });
 
+test("offers Paradise as a developer theme and keeps it through playback and reload", async ({ page }, testInfo) => {
+  await waitForApp(page);
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  const dev = page.getByRole("region", { name: /Selecci.n del desarrollador/ });
+  const paradise = dev.getByRole("button", { name: "Paradise", exact: true });
+  await expect(paradise.locator("[data-theme-preview]")).toHaveAttribute("data-theme-preview", "paradise");
+  await expect(page.getByRole("group", { name: "Tema", exact: true }).getByRole("button", { name: "Paradise" })).toHaveCount(0);
+  await paradise.click();
+  await expect(paradise).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 29, 27)");
+  await expect(page.locator(".app-playerbar .transport-play")).toHaveCSS("background-color", "rgb(231, 196, 126)");
+  await page.screenshot({ path: testInfo.outputPath("paradise-settings.png"), animations: "disabled" });
+  await waitForApp(page);
+  const html = page.locator("html");
+  await expect(html).toHaveAttribute("data-stefani-theme", "paradise");
+  await expect(page.locator("body")).toHaveCSS("font-family", /Source Sans 3/);
+  await expect(page.getByRole("heading", { name: "Inicio" })).toHaveCSS("font-family", /Oswald/);
+  const loaded = await page.evaluate(async () => Promise.all([
+    ['600 28px "Oswald"', "Música"], ['500 16px "Source Sans 3"', "Álbum"],
+  ].map(async ([font, sample]) => (await document.fonts.load(font, sample)).length)));
+  expect(loaded).toEqual([1, 1]);
+  await page.screenshot({ path: testInfo.outputPath("paradise-home.png"), animations: "disabled" });
+  await page.getByRole("button", { name: "Reproducir Paper Boats" }).click();
+  await expect(page.locator(".app-playerbar svg .wave-pigment").first()).toHaveCSS("stroke", "rgb(231, 196, 126)");
+  await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
+  const immersive = page.getByRole("dialog", { name: "Modo inmersivo" });
+  await expect(immersive).toHaveCSS("background-color", "rgb(17, 29, 27)");
+  await immersive.getByRole("button", { name: "Portada" }).click();
+  await expect(immersive.locator("[data-line-scale]").first()).toHaveCSS("font-family", /Source Sans 3/);
+  await expect(immersive.locator("svg .wave-pigment").first()).toHaveCSS("stroke", "rgb(231, 196, 126)");
+  await page.screenshot({ path: testInfo.outputPath("paradise-cover.png"), animations: "disabled" });
+  await immersive.getByRole("button", { name: "Clásico" }).click();
+  await expect(immersive).toHaveAttribute("data-immersive-scene", "classic");
+  await page.screenshot({ path: testInfo.outputPath("paradise-classic.png"), animations: "disabled" });
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+  await page.getByRole("button", { name: "Bosque", exact: true }).click();
+  await expect(html).toHaveAttribute("data-stefani-theme", "bosque");
+  await expect(page.locator("body")).toHaveCSS("font-family", /^Inter/);
+});
+
 test("styles only Lady Gaga's artist profile and leaves its playback controls usable", async ({ page }, testInfo) => {
   const gagaId = "UCGKXb1syicud01CJOOFRykg";
   const cover = "data:image/svg+xml," + encodeURIComponent(

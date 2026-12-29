@@ -8,18 +8,19 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
   const glow = useId();
   const cover = useId();
   const joanne = id === "joanne";
+  const paradise = id === "paradise";
   const playback = id === "artpop" ? "#164bff" : joanne ? "#d4a0ad" : "var(--color-accent)";
   return (
     <svg aria-hidden="true" focusable="false" className="theme-shot" data-theme-preview={id}
       style={themeVars(id, accent) as CSSProperties} viewBox="0 0 256 150">
       <defs>
         <radialGradient id={glow} cx="54%" cy="0%" r="82%">
-          <stop stopColor={joanne ? "#b6ccd5" : "color-mix(in srgb, var(--color-card) 76%, var(--color-ink))"} />
+          <stop stopColor={joanne ? "#b6ccd5" : paradise ? "#28453e" : "color-mix(in srgb, var(--color-card) 76%, var(--color-ink))"} />
           <stop offset="1" stopColor="var(--color-bg)" />
         </radialGradient>
         <linearGradient id={cover} x2="1" y2="1" gradientUnits="objectBoundingBox">
           <stop stopColor="color-mix(in srgb, var(--color-accent) 48%, var(--color-card))" />
-          <stop offset="1" stopColor={id === "artpop" ? "#164bff" : "var(--color-elevated)"} />
+          <stop offset="1" stopColor={id === "artpop" ? "#164bff" : paradise ? "#6fa49c" : "var(--color-elevated)"} />
         </linearGradient>
       </defs>
       <rect width="256" height="150" fill="var(--color-bg)" />
@@ -28,7 +29,7 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
       <path d="M8 9q2-5 4 0t4 0t4 0" fill="none" stroke="var(--color-accent)" strokeWidth="1.2" />
       <rect x="66" y="4" width="91" height="7" rx="2.8" fill="var(--color-titlebar-hover)" />
       <path d="M48 15v109M182 15v109" stroke="var(--color-line-soft)" />
-      <rect x="5" y="23" width="38" height="13" rx="4" fill={joanne ? "#b6ccd5" : "var(--color-titlebar-hover)"} />
+      <rect x="5" y="23" width="38" height="13" rx="4" fill={joanne ? "#b6ccd5" : paradise ? "#28453e" : "var(--color-titlebar-hover)"} />
       <path d="M10 29 13 26l3 3v4h-6z" fill="none" stroke="var(--color-ink)" strokeWidth="1" />
       <rect x="20" y="28" width="16" height="2.5" rx="1" fill="var(--color-body)" />
       <path d="M10 44h24m-24 9h19m-19 9h21" stroke="var(--color-muted)" strokeWidth="2" opacity=".55" strokeLinecap="round" />
