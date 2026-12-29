@@ -771,3 +771,40 @@ la fuente del icono redondeado, con alfa en las cuatro esquinas. La ventana, la
 bandeja, el ejecutable, los paquetes y los iconos web usan el mismo símbolo.
 El recurso PWA `maskable` conserva su fondo completo para que el sistema pueda
 aplicar su propia máscara. Windows sigue decidiendo el fondo de su barra de tareas.
+
+## ADR-048: MVP de Android sobre Wails 3 y WebView
+
+**Contexto**: el proyecto ya incluía el esqueleto Android de Wails 3
+(`build/android`). Reutilizar el backend Go y el frontend React evita portar a
+Kotlin toda la lógica de música, cola, letras y almacenamiento. Las pruebas se
+hacen con TinyDroid en Windows (Android 11, API 30), que ejecuta el APK en el
+equipo anfitrión y usa Chrome/Chromium para las páginas web.
+
+**Decisión**:
+
+- Un solo `main.go` compila para Android como `libwails.so` (`arm64-v8a`) y
+  registra `main` mediante el overlay de Wails. El paquete es
+  `app.stefani.mobile`, la etiqueta `STEFANI` y los iconos salen de
+  `build/appicon.png`.
+- Los paths de configuración/datos van a `getFilesDir()/stefani`
+  (`platform_android.go`); las claves de API usan el almacén seguro de Wails
+  (`EncryptedSharedPreferences`) en lugar del keyring de escritorio.
+- La importación de audio copia el archivo a una carpeta persistente
+  content-addressed antes de importarlo, lo añade a la biblioteca y evita
+  duplicados al reimportar el mismo archivo.
+- El audio local se sirve por el puente de assets de Android con MIME detectado
+  por bytes. El audio en línea no se proxya desde Go en Android: el backend
+  devuelve una URL firmada fresca (`ResolvePlaybackURL`) y el `WebView` la carga
+  directamente; así funciona el streaming/seek y no se bloquea el puente JNI.
+- El grafo de Web Audio se omite en Android porque googlevideo no envía CORS y
+  el audio saldría silenciado; se usa el `<audio>` nativo.
+- En pantallas estrechas el panel compartido de letra/cola/info se abre como
+  hoja a pantalla completa. La cuenta de Google y el actualizador de escritorio
+  se ocultan en Android.
+- Los tasks Android admiten Windows en el NDK (`windows-x86_64`, `.cmd`) y
+  llaman al wrapper con `sh ./gradlew`.
+
+**Consecuencia**: APK debug arm64 funcional en TinyDroid con búsqueda,
+reproducción local y en línea, importación persistente, ajustes y panel móvil.
+Quedan para siguientes iteraciones la reproducción en segundo plano, la cuenta
+de Google, el botón Atrás y la firma/CI de release.

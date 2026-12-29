@@ -79,6 +79,22 @@ reutilizar contenido sin licencia queda descartada por diseno.
 - Firma del ejecutable, del instalador y del MSIX con el certificado del
   publicador, y lista `SHA256SUMS.txt` en cada release.
 
+## Android (en desarrollo)
+
+- [x] Compilación Wails 3 Android (`libwails.so` arm64 + Gradle), paquete
+      `app.stefani.mobile` y tarea de build compatible con Windows.
+- [x] APK debug funcionando en TinyDroid (Android 11): Inicio, búsqueda en
+      YouTube Music, biblioteca, importación local por SAF, reproducción de
+      audio local y en línea, ajustes y panel lateral móvil de letra/cola/info.
+- [x] Rutas propias en `getFilesDir()/stefani`, almacén seguro con
+      `EncryptedSharedPreferences` y copias persistentes de audio importado.
+- [x] Audio en línea directo desde el WebView con URL firmada fresca y reintento.
+- [ ] Sesión de medios, notificación y reproducción en segundo plano.
+- [ ] Cuenta de Google en Android (login nativo y lectura de cookies).
+- [ ] Botón Atrás/navegación y gestos móviles finos.
+- [ ] Ecualizador/espacial en Android o aviso explícito en Ajustes > Audio.
+- [ ] Firma de release, AAB, versionado sellado y CI de Android.
+
 ## Retirado
 
 - La capa de aprendizaje: vista Aprendizaje, vocabulario, progreso de practica y

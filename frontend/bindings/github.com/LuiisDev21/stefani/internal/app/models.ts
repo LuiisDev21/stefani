@@ -252,7 +252,13 @@ export interface InfoDTO {
     "schema": number;
 
     /**
-     * Desktop is false in the server build: the UI hides window chrome there.
+     * Platform is the Go runtime.GOOS value (windows, darwin, linux, android).
+     */
+    "platform": string;
+
+    /**
+     * Desktop is false in the server and Android builds: the UI hides window
+     * chrome and desktop-only update affordances there.
      */
     "desktop": boolean;
     "online": OnlineDTO;

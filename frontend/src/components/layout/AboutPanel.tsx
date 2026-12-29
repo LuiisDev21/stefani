@@ -13,11 +13,15 @@ import { SidePanelHeading } from "./SidePanelHeading";
 export function AboutPanel() {
   const current = usePlayer((state) => state.current);
   const setSidePanel = useApp((state) => state.setSidePanel);
+  const closePanel = useApp((state) => state.closePanel);
 
   return (
     <SidePanel label="Acerca de esta canción" resizeLabel="Cambiar el ancho del panel de información">
       <SidePanelHeading title="Acerca de esta canción" icon={<Info size={16} />} action={
-        <IconButton label="Volver a la letra" size="sm" onClick={() => setSidePanel("lyrics")}>
+        <IconButton label="Volver a la letra" size="sm" onClick={() => {
+          setSidePanel("lyrics");
+          if (window.matchMedia?.("(max-width: 1023px)").matches) closePanel();
+        }}>
           <ArrowLeft className="h-3.5 w-3.5" />
         </IconButton>
       } />

@@ -14,6 +14,7 @@ import { AboutPanel } from "./components/layout/AboutPanel";
 import { AppUpdateNotice } from "./components/ui/AppUpdateNotice";
 import { Toast } from "./components/ui/Toast";
 import { LogoMark } from "./components/ui/Logo";
+import { X } from "lucide-react";
 import { PlaylistPicker } from "./components/track/PlaylistPicker";
 import { CollectionView } from "./features/collection/CollectionView";
 import { HomeView } from "./features/home/HomeView";
@@ -39,6 +40,8 @@ export default function App() {
   const playlists = useApp((state) => state.playlists);
   const closePicker = useApp((state) => state.closePicker);
   const sidePanel = useApp((state) => state.sidePanel);
+  const panelOpen = useApp((state) => state.panelOpen);
+  const closePanel = useApp((state) => state.closePanel);
   const init = useApp((state) => state.init);
   const trackLoaded = usePlayer((state) => state.current !== null);
   const currentArtwork = usePlayer((state) => state.current?.artworkUrl ?? "");
@@ -127,7 +130,20 @@ export default function App() {
               {view === "settings" && <SettingsView />}
             </main>
             {showSidePanel ? (
-              <div className="app-side-panel hidden lg:flex" data-panel={sidePanel}>
+              <div
+                className={`app-side-panel ${panelOpen ? "panel-mobile-open flex" : "hidden lg:flex"}`}
+                data-panel={sidePanel}
+              >
+                {panelOpen && sidePanel === "lyrics" ? (
+                  <button
+                    type="button"
+                    aria-label="Cerrar panel"
+                    onClick={closePanel}
+                    className="panel-mobile-close lg:hidden"
+                  >
+                    <X size={18} />
+                  </button>
+                ) : null}
                 {sidePanel === "queue" ? <QueuePanel /> : sidePanel === "about" ? <AboutPanel /> : <StudyPanel />}
               </div>
             ) : null}

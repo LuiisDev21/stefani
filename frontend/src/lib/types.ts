@@ -27,6 +27,7 @@ export interface AppUpdate {
 
 export interface Info {
   desktop: boolean;
+  platform?: string;
   name: string;
   tagline: string;
   version: string;

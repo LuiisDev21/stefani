@@ -836,3 +836,40 @@ html[data-stefani-theme="niebla"] ::-webkit-scrollbar-thumb:hover {
 @media (forced-colors: active) {
   .gaga-title { color: CanvasText; background-image: none; filter: none; }
 }
+
+/* On phones the side panel becomes a full content-area sheet. The panel keeps
+   its shared width on desktop; here it always fills the available row. */
+@media (max-width: 1023px) {
+  .app-side-panel.panel-mobile-open {
+    position: absolute;
+    inset: 0;
+    z-index: 35;
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    background: var(--color-bg);
+  }
+  .app-side-panel.panel-mobile-open > .stage-side-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .app-side-panel.panel-mobile-open .stage-side-panel > [role="separator"] {
+    display: none;
+  }
+  .panel-mobile-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 50;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    color: var(--color-ink);
+    background: color-mix(in srgb, var(--color-surface) 88%, transparent);
+    border: 1px solid var(--color-line);
+  }
+}

@@ -4,13 +4,13 @@
 
 | Capa | Comando | Resultado |
 |---|---|---|
-| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **270 pruebas de nivel superior + subtests pasan, 12 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **284 pruebas de nivel superior + subtests pasan, 12 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
-| Go (raiz) | `go test . -count=1` | **2 pruebas, main package** (flags del login ventana y render por hardware) |
+| Go (raiz) | `go test . -count=1` | **6 pruebas, main package** (flags del login ventana, render por hardware y apoyo Android) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **207 pruebas, 26 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **241 pruebas, 32 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
-| E2E | `pnpm exec playwright test` | **8 pruebas, todas pasan** contra el build `server` real |
+| E2E | `pnpm exec playwright test` | **42 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
 | Humo nativo (Windows) | script `stefani-native-smoke.ps1` | ventana "STEFANI" abierta, DB y WAV creados, cierre limpio (exit 0) y geometria persistida en `config.json` |
 
@@ -188,6 +188,19 @@
   no hay coincidencia.
 - **AboutView y demas**: sin cambios de contrato; siguen pasando junto al resto
   de la suite.
+
+### Android (TinyDroid)
+
+- `TestResolvePlaybackURLUsesPlatformMediaEndpointForLocalTracks` y
+  `TestResolvePlaybackURLRejectsUnknownTrack` cubren la URL de reproducción
+  directa/relativa que usa Android.
+- `TestImportPathsSavesSelectedAudioInLibrary` comprueba que un archivo local
+  importado queda en la biblioteca y conserva su ruta `/media/`.
+- `SettingsView.test.tsx` verifica que en Android se oculta «Conectar» con el
+  aviso de cuenta no disponible y que no se muestra el efecto de ventana.
+- La prueba manual en TinyDroid (APK debug arm64) está descrita en
+  [ANDROID.md](ANDROID.md): búsqueda y reproducción en línea, importación SAF,
+  reproducción local, panel móvil de letra/cola y ajustes.
 
 ### E2E (Playwright)
 

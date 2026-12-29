@@ -44,6 +44,11 @@ func (a *App) CheckAppUpdate() AppUpdateDTO {
 
 func (a *App) checkAppUpdate(withNotes bool) AppUpdateDTO {
 	dto := AppUpdateDTO{Current: brand.Version, URL: releasesLatest}
+	if runtime.GOOS == "android" {
+		dto.StoreManaged = true
+		dto.Detail = "Las actualizaciones de Android se instalan aparte"
+		return dto
+	}
 	if packaged() {
 		// Inside MSIX the executable lives in a read-only folder and Microsoft
 		// rejects an app that replaces its own package: updates come from the

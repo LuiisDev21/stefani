@@ -122,7 +122,10 @@ public class MainActivity extends AppCompatActivity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // STEFANI streams audio from its loopback HTTP server (Range support);
+        // the rest of the app is served in-process from https://wails.localhost.
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        webView.setBackgroundColor(0xFF0B0B0E);
 
         // Enable debugging in debug builds
         if (DEBUG) {
@@ -198,6 +201,22 @@ public class MainActivity extends AppCompatActivity {
                             new java.util.HashMap<>(),
                             new java.io.ByteArrayInputStream("{}".getBytes())
                         );
+                    }
+
+                    // Audio from the media bridge has no file extension in its
+                    // URL, so WebViewAssetLoader would serve it as octet-stream.
+                    // Sniff the audio container and return the bytes directly.
+                    if (path != null && path.startsWith("/media/")) {
+                        byte[] audio = bridge.serveAsset(path, request.getMethod(), "{}");
+                        if (audio == null || audio.length == 0) {
+                            return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
+                                    new java.util.HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
+                        }
+                        java.util.Map<String, String> audioHeaders = new java.util.HashMap<>();
+                        audioHeaders.put("Access-Control-Allow-Origin", "*");
+                        audioHeaders.put("Cache-Control", "no-store");
+                        return new WebResourceResponse(sniffAudioMime(audio), null, 200, "OK",
+                                audioHeaders, new java.io.ByteArrayInputStream(audio));
                     }
 
                     // Stream captured photos/videos from the cache with HTTP Range
@@ -942,5 +961,19 @@ public class MainActivity extends AppCompatActivity {
         } else {
             super.onBackPressed();
         }
+    }
+
+    /** Minimal container sniffing so HTMLAudioElement receives a playable MIME type. */
+    private static String sniffAudioMime(byte[] data) {
+        if (data == null || data.length < 4) return "application/octet-stream";
+        int b0 = data[0] & 0xFF, b1 = data[1] & 0xFF, b2 = data[2] & 0xFF, b3 = data[3] & 0xFF;
+        if (b0 == 0x1A && b1 == 0x45 && b2 == 0xDF && b3 == 0xA3) return "audio/webm";
+        if (b0 == 0x4F && b1 == 0x67 && b2 == 0x67 && b3 == 0x53) return "audio/ogg";
+        if (b0 == 0x66 && b1 == 0x4C && b2 == 0x61 && b3 == 0x43) return "audio/flac";
+        if (b0 == 0x52 && b1 == 0x49 && b2 == 0x46 && b3 == 0x46) return "audio/wav";
+        if (b0 == 0x49 && b1 == 0x44 && b2 == 0x33) return "audio/mpeg";
+        if (b0 == 0xFF && (b1 & 0xE0) == 0xE0) return "audio/mpeg";
+        if (data.length > 11 && data[4] == 'f' && data[5] == 't' && data[6] == 'y' && data[7] == 'p') return "audio/mp4";
+        return "application/octet-stream";
     }
 }

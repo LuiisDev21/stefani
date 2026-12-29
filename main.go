@@ -89,7 +89,9 @@ func (s *settingsState) youtubeMusic() bool {
 }
 
 // wailsPicker opens native file dialogs for the app service.
-type wailsPicker struct{}
+type wailsPicker struct {
+	audioDir string
+}
 
 func (p wailsPicker) attach(d *application.OpenFileDialogStruct) *application.OpenFileDialogStruct {
 	if window := application.Get().Window.Current(); window != nil {
@@ -103,7 +105,11 @@ func (p wailsPicker) PickAudioFiles() ([]string, error) {
 		SetTitle("Elige archivos de audio").
 		SetMessage("Se agregan como referencia local; los archivos no se copian.").
 		AddFilter("Audio", "*.mp3;*.m4a;*.aac;*.wav;*.flac;*.ogg;*.opus"))
-	return d.PromptForMultipleSelection()
+	files, err := d.PromptForMultipleSelection()
+	if err != nil {
+		return nil, err
+	}
+	return persistPickedAudio(files, p.audioDir), nil
 }
 
 func (p wailsPicker) PickLyricsFile() (string, error) {
@@ -150,14 +156,7 @@ func run() error {
 		return runLoginWindow(os.Args[2], os.Args[3], os.Args[4], ready)
 	}
 
-	var paths config.Paths
-	var err error
-	if override := strings.TrimSpace(os.Getenv("STEFANI_HOME")); override != "" {
-		pathOpts, pathErr := config.ResolvePathsAt(override)
-		paths, err = pathOpts, pathErr
-	} else {
-		paths, err = config.ResolvePaths(brand.DataFolder)
-	}
+	paths, err := platformConfigPaths()
 	if err != nil {
 		return err
 	}
@@ -187,7 +186,7 @@ func run() error {
 		logger.Warn("config could not be read, using defaults", "error", err)
 		cfg = config.Default()
 	}
-	secrets := secret.New(keyringService())
+	secrets := platformSecretStore(keyringService())
 	// CI and offline runs must not depend on YouTube: this forces the online
 	// provider off without touching the user's saved settings.
 	if os.Getenv("STEFANI_DISABLE_ONLINE") == "1" {
@@ -226,15 +225,35 @@ func run() error {
 	loginRoot := filepath.Join(paths.ConfigDir, "webview-login")
 	loginProfile := filepath.Join(loginRoot, "EBWebView")
 	mainProfile := filepath.Join(paths.ConfigDir, "webview", "EBWebView")
-	migrateAccountProfile(logger, mainProfile, loginProfile)
+	if accountLoginSupported() {
+		migrateAccountProfile(logger, mainProfile, loginProfile)
+	}
 	accountClient := ytaccount.New(loginProfile)
 	streamer.SetCookieSource(func() (string, bool) { return accountClient.NetscapeCookies() })
 
 	var wailsApp *application.App
 	var appSvc *app.App
+	var mediaServer *media.Server
+	var mediaURL func(string) string
+	if androidMediaServer() {
+		mediaServer, err = media.NewServer(func(r *http.Request, trackID string) (media.Source, error) {
+			if appSvc == nil {
+				return media.Source{}, media.ErrNoAudio
+			}
+			return appSvc.ResolveAudioSource(trackID)
+		})
+		if err != nil {
+			return fmt.Errorf("start media server: %w", err)
+		}
+		defer mediaServer.Close()
+		mediaURL = mediaServer.URL
+	}
 	var loginMu sync.Mutex
 	var loginCmd *exec.Cmd
 	openLogin := func(url string) error {
+		if !accountLoginSupported() {
+			return fmt.Errorf("el inicio de sesión de YouTube Music aún no está disponible en Android")
+		}
 		loginMu.Lock()
 		defer loginMu.Unlock()
 		if loginCmd != nil {
@@ -306,7 +325,8 @@ func run() error {
 		LocalPhon:        localPhon,
 		Log:              logger,
 		Opener:           wailsOpener{},
-		Picker:           wailsPicker{},
+		Picker:           &wailsPicker{audioDir: paths.DataDir},
+		MediaURL:         mediaURL,
 		Account:          accountClient,
 		OpenAccountLogin: openLogin,
 		LoginOpen: func() bool {

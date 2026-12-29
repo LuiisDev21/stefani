@@ -69,6 +69,7 @@ export const api = {
   signOutAccount: () => as<void>(App.SignOutAccount()),
   refreshAccount: () => as<Account>(App.RefreshAccount()),
   recoverTrackStream: (trackId: string) => as<Track>(App.RecoverTrackStream(trackId)),
+  playbackUrl: (trackId: string, refresh = false) => as<string>(App.ResolvePlaybackURL(trackId, refresh)),
   accountPlaylists: () => as<AccountPlaylist[]>(App.AccountPlaylists()),
   importAccountPlaylist: (id: string, name: string) =>
     as<ImportResult>(App.ImportAccountPlaylist(id, name)),

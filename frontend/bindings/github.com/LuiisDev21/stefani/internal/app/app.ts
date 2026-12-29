@@ -401,6 +401,17 @@ export function ResolveAudioSource(trackID: string): $CancellablePromise<media$0
 }
 
 /**
+ * ResolvePlaybackURL returns a URL the WebView can load directly. Local files
+ * use the in-process media route; YouTube Music returns a fresh googlevideo URL
+ * so platforms whose network stack should not proxy multi-megabyte audio
+ * (Android, including the TinyDroid compatibility layer) can stream it through
+ * the WebView itself. refresh=true bypasses the cached signed URL.
+ */
+export function ResolvePlaybackURL(trackID: string, refresh: boolean): $CancellablePromise<string> {
+    return $Call.ByID(3113468028, trackID, refresh);
+}
+
+/**
  * SaveAudioSettings stores the document after checking it is JSON we could read
  * back. A corrupt value must never reach the player, so nothing else is written.
  */

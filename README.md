@@ -89,6 +89,11 @@ Download your platform's artifact from the
 | Linux (amd64) | `stefani-linux-amd64.tar.gz` |
 | macOS (Apple silicon) | `stefani-macos-arm64.zip` |
 
+An experimental **Android** build (APK debug, arm64, TinyDroid-friendly) is in
+development; it is not part of the published release assets yet. Build and test
+instructions, current capabilities and limitations live in
+[docs/ANDROID.md](docs/ANDROID.md).
+
 The Windows installer bundles yt-dlp. In desktop builds, **Ajustes → Acerca de**
 checks for new GitHub releases, displays the installed version and release
 notes, and asks before starting the installer. MSIX availability on GitHub is

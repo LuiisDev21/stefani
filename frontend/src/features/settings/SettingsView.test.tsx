@@ -126,6 +126,19 @@ beforeEach(() => {
 });
 
 describe("SettingsView", () => {
+  it("explains that the Google account is unavailable on Android", async () => {
+    renderSettings({ info: { ...info, desktop: false, platform: "android" } });
+    await user.click(screen.getByRole("button", { name: "Cuenta" }));
+    expect(screen.getByText(/todavía no está disponible en Android/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Conectar" })).not.toBeInTheDocument();
+  });
+
+  it("hides desktop window material settings on Android", async () => {
+    renderSettings({ info: { ...info, desktop: false, platform: "android" } });
+    await user.click(screen.getByRole("button", { name: "Apariencia" }));
+    expect(screen.queryByText("Efecto de ventana")).not.toBeInTheDocument();
+  });
+
 
   it("requires a fresh key when a saved key belongs to another host", async () => {
     const state = makeState();

@@ -22,6 +22,7 @@ import type {
   TestOutcome,
 } from "../lib/types";
 import { usePlayer } from "./playerStore";
+import { setAndroidPlatform } from "../lib/platform";
 
 export type View =
   | "home"
@@ -73,6 +74,7 @@ interface AppState {
   collection: Collection | null;
   collectionLoading: boolean;
   sidePanel: "lyrics" | "queue" | "about";
+  panelOpen: boolean;
   providers: ProviderState[];
   settings: Settings | null;
   counts: StoredCounts | null;
@@ -131,6 +133,8 @@ interface AppState {
   openCollection: (id: string) => Promise<void>;
   openArtist: (name: string) => Promise<void>;
   setSidePanel: (panel: "lyrics" | "queue" | "about") => void;
+  openPanel: (panel?: "lyrics" | "queue" | "about") => void;
+  closePanel: () => void;
   installAppUpdate: () => Promise<void>;
   importAccountPlaylist: (id: string, name: string) => Promise<void>;
   openPlaylist: (playlist: Playlist) => Promise<void>;
@@ -193,6 +197,7 @@ export const useApp = create<AppState>((set, get) => ({
   collection: null,
   collectionLoading: false,
   sidePanel: "lyrics",
+  panelOpen: false,
   account: null,
   accountPlaylists: [],
   providers: [],
@@ -224,12 +229,14 @@ export const useApp = create<AppState>((set, get) => ({
   init: async () => {
     try {
       const data = await api.bootstrap();
+      setAndroidPlatform(data.app.platform === "android");
       set(applyBootstrap(data));
       applyWindowEffect(data.settings?.windowEffect, data.settings?.windowTransparency);
       listenForProgress();
       void get().loadAccount();
       // The top bar announces a new build; a failed check stays silent.
-      void get().loadAppUpdate();
+      // Android installs outside the desktop updater (store/APK channel).
+      if (data.app.desktop) void get().loadAppUpdate();
       void useAudio.getState().load();
       void usePlayer.getState().restoreSession();
     } catch (error) {
@@ -529,6 +536,8 @@ export const useApp = create<AppState>((set, get) => ({
   },
 
   setSidePanel: (panel) => set({ sidePanel: panel }),
+  openPanel: (panel) => set((state) => ({ sidePanel: panel ?? state.sidePanel, panelOpen: true })),
+  closePanel: () => set({ panelOpen: false }),
 
   openArtist: async (name) => {
     if (name) await get().navigate({ view: "collection", key: name, source: "artist" });

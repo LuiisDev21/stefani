@@ -117,7 +117,7 @@ func (a *App) OpenCollection(id string) (CollectionDTO, error) {
 			continue
 		}
 		track.ID = savedID
-		dto.Tracks = append(dto.Tracks, toTrackDTO(track, false, false, track.ProviderID != ""))
+		dto.Tracks = append(dto.Tracks, a.withAudioURL(toTrackDTO(track, false, false, track.ProviderID != "")))
 	}
 	for _, shelf := range col.Shelves {
 		row := ShelfDTO{Title: shelf.Title, Items: make([]ShelfItemDTO, 0, len(shelf.Items))}
@@ -182,7 +182,7 @@ func (a *App) PlayShelfItem(videoID, title, artist, cover string) (TrackDTO, err
 		return TrackDTO{}, err
 	}
 	track.ID = id
-	return toTrackDTO(track, false, false, true), nil
+	return a.withAudioURL(toTrackDTO(track, false, false, true)), nil
 }
 
 // PlayCollection resolves a collection and plays it from the first song.

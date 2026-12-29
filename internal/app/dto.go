@@ -20,7 +20,10 @@ type InfoDTO struct {
 	Identifier string `json:"identifier"`
 	DBPath     string `json:"dbPath"`
 	Schema     int    `json:"schema"`
-	// Desktop is false in the server build: the UI hides window chrome there.
+	// Platform is the Go runtime.GOOS value (windows, darwin, linux, android).
+	Platform string `json:"platform"`
+	// Desktop is false in the server and Android builds: the UI hides window
+	// chrome and desktop-only update affordances there.
 	Desktop bool      `json:"desktop"`
 	Online  OnlineDTO `json:"online"`
 }

@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/url"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -79,6 +80,10 @@ type Deps struct {
 	// OnConfigChange runs after settings are saved, so services holding their
 	// own snapshot can refresh.
 	OnConfigChange func(config.Config)
+	// MediaURL builds the playable URL for a track. Nil keeps the relative
+	// /media/<id> route used by the desktop asset server; Android passes the
+	// loopback HTTP server URL so Range requests stay streaming.
+	MediaURL func(trackID string) string
 }
 
 // App is the bound service.
@@ -111,6 +116,7 @@ type App struct {
 	loginIssue string
 
 	onConfigChange func(config.Config)
+	mediaURL       func(trackID string) string
 
 	mu  sync.RWMutex
 	cfg config.Config
@@ -144,6 +150,7 @@ func New(d Deps) *App {
 		loginOpen:      d.LoginOpen,
 		cfg:            d.Config,
 		onConfigChange: d.OnConfigChange,
+		mediaURL:       d.MediaURL,
 	}
 	return svc
 }
@@ -176,6 +183,7 @@ func (a *App) Info() InfoDTO {
 		Identifier: brand.Identifier,
 		DBPath:     a.db.Path(),
 		Schema:     schema,
+		Platform:   runtime.GOOS,
 		Desktop:    shellDesktop(),
 		Online: OnlineDTO{
 			Enabled:   a.currentConfig().Features.YouTubeMusic,
@@ -304,7 +312,16 @@ func (a *App) toTrackList(ctx context.Context, tracks []domain.Track) []TrackDTO
 // trackDTO is the only converter the service uses: it knows whether the track
 // can actually stream on this machine (local file, or online with yt-dlp).
 func (a *App) trackDTO(t domain.Track, inLibrary, favorite bool) TrackDTO {
-	return toTrackDTO(t, inLibrary, favorite, a.streamable(t))
+	return a.withAudioURL(toTrackDTO(t, inLibrary, favorite, a.streamable(t)))
+}
+
+// withAudioURL swaps the desktop relative media path for the platform's
+// playable URL (Android uses a loopback HTTP server with Range support).
+func (a *App) withAudioURL(dto TrackDTO) TrackDTO {
+	if dto.Playable && dto.AudioURL != "" && a.mediaURL != nil {
+		dto.AudioURL = a.mediaURL(dto.ID)
+	}
+	return dto
 }
 
 // streamable answers "can this track play right now?". Online tracks need the
@@ -430,6 +447,13 @@ func (a *App) importPaths(paths []string) (ImportDTO, error) {
 	tracks, skipped, err := a.music.ImportFiles(ctx, paths)
 	if err != nil {
 		return ImportDTO{}, err
+	}
+	// Local files the listener picked belong in the library, not only in the
+	// tracks table: importing on Android follows the same rule as desktop.
+	for _, track := range tracks {
+		if err := a.db.SaveToLibrary(ctx, track.ID); err != nil {
+			return ImportDTO{}, err
+		}
 	}
 	out := ImportDTO{
 		Imported: a.toTrackList(ctx, tracks),
@@ -805,6 +829,43 @@ func (a *App) ResolveAudioSource(trackID string) (media.Source, error) {
 		return media.Source{URL: fresh.URL}, nil
 	}
 	return src, nil
+}
+
+// ResolvePlaybackURL returns a URL the WebView can load directly. Local files
+// use the in-process media route; YouTube Music returns a fresh googlevideo URL
+// so platforms whose network stack should not proxy multi-megabyte audio
+// (Android, including the TinyDroid compatibility layer) can stream it through
+// the WebView itself. refresh=true bypasses the cached signed URL.
+func (a *App) ResolvePlaybackURL(trackID string, refresh bool) (string, error) {
+	ctx, cancel := a.opCtx()
+	defer cancel()
+	track, err := a.db.Track(ctx, trackID)
+	if err != nil {
+		return "", errors.New("no encontré esa canción")
+	}
+	if track.AudioPath != "" {
+		if a.mediaURL != nil {
+			return a.mediaURL(trackID), nil
+		}
+		return "/media/" + url.PathEscape(trackID), nil
+	}
+	if !a.streamable(track) || a.streamer == nil {
+		return "", errors.New("esta canción no se puede reproducir")
+	}
+	if refresh {
+		fresh, err := a.streamer.Recover(ctx, track.ProviderID)
+		if err != nil {
+			a.log.Warn("online stream recovery failed", "track", track.ID, "error", err)
+			return "", errors.New("No se pudo recuperar el audio de esta canción.")
+		}
+		return fresh.URL, nil
+	}
+	_, stream, err := a.resolvePlaybackStream(ctx, track)
+	if err != nil {
+		a.log.Warn("online stream could not be resolved", "track", track.ID, "error", err)
+		return "", errors.New("No se pudo cargar el audio de esta canción.")
+	}
+	return stream.URL, nil
 }
 
 // RecoverTrackStream resolves a fresh URL after the audio element rejected the

@@ -21,6 +21,7 @@ export function QueuePanel() {
   const openTrack = useApp((state) => state.openTrack);
   const openPicker = useApp((state) => state.openPicker);
   const setSidePanel = useApp((state) => state.setSidePanel);
+  const closePanel = useApp((state) => state.closePanel);
   const prefs = useQueuePrefs();
 
   const moveUpcoming = usePlayer((state) => state.moveUpcoming);
@@ -60,7 +61,10 @@ export function QueuePanel() {
       <SidePanelHeading title="Cola" icon={<ListMusic size={16} />} action={
         <button
           type="button"
-          onClick={() => setSidePanel("lyrics")}
+          onClick={() => {
+            setSidePanel("lyrics");
+            if (window.matchMedia?.("(max-width: 1023px)").matches) closePanel();
+          }}
           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
           aria-label="Volver a la letra"
           title="Volver a la letra"

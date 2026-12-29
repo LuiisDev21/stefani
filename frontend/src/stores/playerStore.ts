@@ -12,6 +12,7 @@ import {
 import { readQueuePrefs } from "../lib/queuePrefs";
 import type { Track } from "../lib/types";
 import { clock } from "../player/clock";
+import { isAndroidPlatform } from "../lib/platform";
 
 /**
  * Player store and engine.
@@ -89,7 +90,10 @@ function ensureAudio(): HTMLAudioElement {
   const el = createAudio();
   el.setAttribute("data-stefani-player", "true");
   audio = el;
-  audioEngine.attach(el);
+  // Direct googlevideo streams are cross-origin and carry no CORS headers;
+  // routing them through Web Audio would silence them on Android. The native
+  // HTMLAudioElement output is the reliable path there.
+  if (!isAndroidPlatform()) audioEngine.attach(el);
   window.addEventListener("pagehide", () => saveSession(true));
   return el;
 }
@@ -374,6 +378,10 @@ function describePlayError(error: unknown): string {
   return "No pude reproducir el audio.";
 }
 
+function needsDirectStream(track: Track): boolean {
+  return isAndroidPlatform() && track.provider === "ytmusic" && Boolean(track.audioUrl);
+}
+
 /**
  * A failed media load (usually a stale googlevideo URL or a Home card YouTube
  * will not serve) gets one fresh resolve via yt-dlp before reporting an error.
@@ -394,14 +402,18 @@ function handlePlaybackFailure(seq: number, attempt: number, track: Track, error
     saveSession(true);
     usePlayer.setState({ playing: false, loading: true, error: null });
     clock.set({ playing: false });
-    void api
-      .recoverTrackStream(track.id)
-      .then(() => {
+    const direct = needsDirectStream(track);
+    const freshURL = direct
+      ? api.playbackUrl(track.id, true)
+      : api.recoverTrackStream(track.id).then(
+          () => `${track.audioUrl}${track.audioUrl.includes("?") ? "&" : "?"}retry=${seq}-${Date.now()}`,
+        );
+    void freshURL
+      .then((fresh) => {
         if (seq !== loadSeq || usePlayer.getState().current?.id !== track.id) return;
         recovering = false;
         const retryAttempt = ++attemptSeq;
         const el = ensureAudio();
-        const fresh = `${track.audioUrl}${track.audioUrl.includes("?") ? "&" : "?"}retry=${seq}-${Date.now()}`;
         el.src = fresh;
         el.playbackRate = usePlayer.getState().rate;
         el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
@@ -443,11 +455,27 @@ function loadAndPlay(track: Track, autoplay: boolean, startMs = 0) {
   }
   usePlayer.setState({ loading: true, error: null });
   audioEngine.resetLoudness();
+  clock.reset(track.durationMs || 0);
+  if (pendingMs !== null) clock.set({ timeMs: pendingMs });
+  if (needsDirectStream(track)) {
+    // Android resolves the signed googlevideo URL on demand and lets the
+    // WebView fetch it directly, keeping range seeking and host networking.
+    if (!autoplay) return;
+    void api
+      .playbackUrl(track.id, false)
+      .then((url) => {
+        if (seq !== loadSeq || usePlayer.getState().current?.id !== track.id) return;
+        el.src = url;
+        el.playbackRate = usePlayer.getState().rate;
+        el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
+        void el.play().catch((error) => handlePlaybackFailure(seq, attempt, track, error));
+      })
+      .catch((error) => handlePlaybackFailure(seq, attempt, track, error));
+    return;
+  }
   el.src = track.audioUrl;
   el.playbackRate = usePlayer.getState().rate;
   el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
-  clock.reset(track.durationMs || 0);
-  if (pendingMs !== null) clock.set({ timeMs: pendingMs });
   if (autoplay) {
     void el.play().catch((error) => handlePlaybackFailure(seq, attempt, track, error));
   }

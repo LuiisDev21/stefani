@@ -295,6 +295,7 @@ export function SettingsView() {
             {current === "cuenta" ? (
               <AccountSection
                 account={account}
+                supported={info?.platform !== "android"}
                 onConnect={() => void connectAccount()}
                 onSignOut={() => void signOutAccount()}
                 onRefresh={() => void refreshAccount()}
@@ -338,6 +339,7 @@ export function SettingsView() {
             {current === "fuentes-letras" ? <LyricSourcesSection /> : null}
             {current === "apariencia" ? (
               <AppearanceSection
+                android={info?.platform === "android"}
                 windowEffect={normalizeWindowEffect(form.windowEffect)}
                 windowTransparency={normalizeWindowTransparency(form.windowTransparency)}
                 onWindowEffectChange={(value) => setForm({ ...form, windowEffect: value })}
@@ -381,11 +383,13 @@ export function SettingsView() {
 
 function AccountSection({
   account,
+  supported,
   onConnect,
   onSignOut,
   onRefresh,
 }: {
   account: Account | null;
+  supported: boolean;
   onConnect: () => void;
   onSignOut: () => void;
   onRefresh: () => void;
@@ -397,6 +401,24 @@ function AccountSection({
       : account?.loginIssue === "not_confirmed"
         ? "No se confirmó la sesión. Si ya iniciaste sesión, puedes comprobar de nuevo."
         : null;
+  if (!supported) {
+    return (
+      <section>
+        <SectionTitle title="Cuenta" />
+        <div className="mt-4 flex items-center gap-3 rounded-[10px] border border-line bg-elevated px-4 py-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-card text-muted">
+            <UserRound className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[13px] text-ink">YouTube Music</p>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
+              La cuenta de Google todavía no está disponible en Android. La búsqueda, la reproducción y tus listas locales sí funcionan.
+            </p>
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section>
       <SectionTitle title="Cuenta" />
@@ -705,11 +727,13 @@ function MusicSection() {
 }
 
 function AppearanceSection({
+  android,
   windowEffect,
   windowTransparency,
   onWindowEffectChange,
   onWindowTransparencyChange,
 }: {
+  android: boolean;
   windowEffect: WindowEffect;
   windowTransparency: number;
   onWindowEffectChange: (value: WindowEffect) => void;
@@ -758,6 +782,7 @@ function AppearanceSection({
           onChange={setImmersiveCoverPulse}
         />
 
+        {!android ? (
         <div>
           <p className="text-[12px] font-semibold text-ink">Efecto de ventana</p>
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Efecto de ventana">
@@ -802,6 +827,7 @@ function AppearanceSection({
             {WINDOW_EFFECT_DESCRIPTIONS[windowEffect]} El tinte se previsualiza aquí; guarda para aplicar al reiniciar el efecto nativo.
           </p>
         </div>
+        ) : null}
       </div>
     </section>
   );

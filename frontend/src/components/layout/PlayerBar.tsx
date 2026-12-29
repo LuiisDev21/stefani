@@ -53,6 +53,7 @@ export function PlayerBar() {
   const openArtist = useApp((state) => state.openArtist);
   const sidePanel = useApp((state) => state.sidePanel);
   const setSidePanel = useApp((state) => state.setSidePanel);
+  const openPanel = useApp((state) => state.openPanel);
   const setImmersive = useApp((state) => state.setImmersive);
   const immersive = useApp((state) => state.immersive);
 
@@ -157,7 +158,11 @@ export function PlayerBar() {
             label="Cola de reproducción"
             size="sm"
             active={sidePanel === "queue"}
-            onClick={() => setSidePanel(sidePanel === "queue" ? "lyrics" : "queue")}
+            onClick={() => {
+              const next = sidePanel === "queue" ? "lyrics" : "queue";
+              setSidePanel(next);
+              openPanel(next);
+            }}
           >
             <ListMusic className="h-4 w-4" />
           </IconButton>
@@ -165,7 +170,10 @@ export function PlayerBar() {
             label="Letra de la canción"
             size="sm"
             active={sidePanel === "lyrics"}
-            onClick={() => setSidePanel("lyrics")}
+            onClick={() => {
+              setSidePanel("lyrics");
+              openPanel("lyrics");
+            }}
           >
             <Mic className="h-4 w-4" />
           </IconButton>
@@ -173,7 +181,11 @@ export function PlayerBar() {
             label="Acerca de esta canción"
             size="sm"
             active={sidePanel === "about"}
-            onClick={() => setSidePanel(sidePanel === "about" ? "lyrics" : "about")}
+            onClick={() => {
+              const next = sidePanel === "about" ? "lyrics" : "about";
+              setSidePanel(next);
+              openPanel(next);
+            }}
           >
             <Info className="h-4 w-4" />
           </IconButton>

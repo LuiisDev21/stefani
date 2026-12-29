@@ -1,0 +1,31 @@
+//go:build !android
+
+package main
+
+import (
+	"os"
+	"strings"
+
+	"github.com/LuiisDev21/stefani/internal/brand"
+	"github.com/LuiisDev21/stefani/internal/config"
+	"github.com/LuiisDev21/stefani/internal/secret"
+)
+
+// platformConfigPaths keeps the desktop behavior: STEFANI_HOME for isolated
+// runs, otherwise the per-user configuration directory.
+func platformConfigPaths() (config.Paths, error) {
+	if override := strings.TrimSpace(os.Getenv("STEFANI_HOME")); override != "" {
+		return config.ResolvePathsAt(override)
+	}
+	return config.ResolvePaths(brand.DataFolder)
+}
+
+func platformSecretStore(service string) secret.Store { return secret.New(service) }
+
+func accountLoginSupported() bool { return true }
+
+func androidMediaServer() bool { return false }
+
+// persistPickedAudio is a no-op on desktop, where the picked paths point at
+// stable files on disk.
+func persistPickedAudio(files []string, _ string) []string { return files }

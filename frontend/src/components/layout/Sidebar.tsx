@@ -176,7 +176,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
         <div className="mt-auto shrink-0 space-y-2 border-t border-line pt-3">
           {collapsed ? (
             <div className="flex justify-center">
-              <IconButton label="Importar audio" size="sm" onClick={() => void importAudio()}>
+              <IconButton label="Importar audio" size="sm" onClick={() => { void importAudio(); onNavigate(); }}>
                 <Upload className="h-3.5 w-3.5" />
               </IconButton>
             </div>
@@ -185,7 +185,7 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
               variant="subtle"
               size="sm"
               icon={<Upload className="h-3.5 w-3.5" />}
-              onClick={() => void importAudio()}
+              onClick={() => { void importAudio(); onNavigate(); }}
               className="w-full"
             >
               Importar
