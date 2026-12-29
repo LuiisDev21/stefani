@@ -4,216 +4,218 @@
 
 # STEFANI
 
-[![Release](https://github.com/LuiisDev21/stefani/actions/workflows/release.yml/badge.svg)](https://github.com/LuiisDev21/stefani/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/LuiisDev21/stefani)](https://github.com/LuiisDev21/stefani/releases/latest)
 [![CI](https://github.com/LuiisDev21/stefani/actions/workflows/ci.yml/badge.svg)](https://github.com/LuiisDev21/stefani/actions/workflows/ci.yml)
 
-A desktop music player built around the lyrics. STEFANI plays local files and
-YouTube Music, follows the words in time with the audio, and shows how every
-line sounds: a Spanish-friendly reading of the words and, when a provider is
-configured, a contextual translation with notes on the hard sounds.
+A desktop music player built around the lyrics. Listen to your own music or
+discover tracks through YouTube Music, follow synchronized lyrics with
+Spanish-friendly pronunciation and translation, and make the listening room
+your own.
 
-Windows is the tested platform. The release workflow also builds Linux and
-macOS (Apple silicon) artifacts.
+**[Download STEFANI](https://github.com/LuiisDev21/stefani/releases/latest)** · [Features](#features) · [Screenshots](#screenshots) · [Build from source](#build-from-source)
 
 <p align="center">
-  <img src="docs/screenshots/home.png" alt="Home" width="49%">
-  <img src="docs/screenshots/lyrics.png" alt="Synchronized lyrics with pronunciation" width="49%">
+  <a href="docs/screenshots/immersive.png"><img src="docs/screenshots/immersive.png" alt="Immersive cover view with synchronized lyrics, pronunciation, translation and wave progress" width="100%"></a>
 </p>
-<p align="center">
-  <img src="docs/screenshots/playlist.png" alt="Playlist imported from YouTube Music" width="49%">
-  <img src="docs/screenshots/about.png" alt="Version and update status" width="49%">
-</p>
+
+Windows is the tested desktop platform. Releases also include Linux (amd64)
+and macOS (Apple silicon) builds.
 
 ## Features
 
-- **Local playback.** Imports mp3, m4a, aac, wav, flac, ogg and opus. Files are
-  referenced in place; nothing is copied into the library.
-- **Synchronized lyrics.** LRC, enhanced LRC with word timings and plain text.
-  Auto-scroll yields as soon as you scroll manually.
-- **Phonetic reading with no setup.** US IPA and a Spanish approximation for any
-  lyric, generated locally from the CMU dictionary. No API key required.
-- **AI translation.** With a provider configured, the Generate button adds a
-  contextual translation and short notes on difficult sounds. Without one, a
-  keyless machine translation (Unison, then Google Translate) is shown as a
-  fallback and cached per lyric line.
-- **Playback speed.** 0.75x, 1x and 1.25x.
-- **YouTube Music.** Search and play the catalogue resolving audio through
-  InnerTube's visionOS client first and `yt-dlp` as fallback, with the same
-  lyrics panel. Unofficial integration, enabled by default.
-- **Library, favorites and playlists.** Local lists plus import of YouTube Music
-  playlists from a connected Google account. Each playlist remembers its display
-  order without changing its manual order. Start a shuffled queue in one click,
-  and choose a custom cover or let the playlist combine up to four track covers.
-- **ARTPOP theme.** Find it under Appearance > Developer selection. The three
-  typefaces ship locally with their licenses in [frontend/public/artpop](frontend/public/artpop).
-- **Joanne theme.** An ivory, dusty-pink and powder-blue preset in the same
-  Developer selection, with [offline Source fonts](frontend/public/joanne).
-- **Paradise theme.** Champagne gold, warm bronze and pool-green accents in Developer
-  selection, with local [Oswald typography](frontend/public/paradise).
-- **Immersive mode.** Full-screen lyrics with the current line highlighted.
-  Word karaoke uses a soft sweep, glow, line scale and a blur ladder.
-- **AI settings.** Any OpenAI-compatible Chat Completions endpoint. The key lives
-  in the OS credential store, never in the database or the logs.
-- **Themes and portable settings.** Token themes (`stefani` and light `papel`)
-  with an optional cover-derived accent; Settings has section search, lyric
-  size/glow/motion preferences and export/import of `stefani-ajustes.json`
-  without the API key.
-- **Updates.** Stefani shows the installed version under Settings → Acerca de.
-  Desktop builds notify once per newer GitHub release and show its release notes.
-  The installer only starts after you choose to update.
+- **Listen your way.** Play local MP3, M4A, AAC, WAV, FLAC, OGG and Opus files,
+  or search the YouTube Music catalogue through the unofficial integration.
+  Resume the last queue and position without automatically starting playback.
+- **Lyrics in sync.** Word-level karaoke when timings are available, or line
+  timings and plain text. Follow Spanish-friendly pronunciation and translation,
+  with redundant Spanish pronunciation/translation omitted.
+  Local phonetics do not require an API key.
+- **Immersive listening.** Choose the cover or classic layout, with a soft
+  lyric sweep, cover-derived accents and an optional beat-reactive cover.
+- **A library that stays yours.** Favorites, editable local playlists,
+  persistent display order, shuffle, customizable covers and automatic cover
+  mosaics. Import playlists from a connected YouTube Music account. The
+  universal playlist selector lets you add or remove a track across multiple
+  lists, including creating a list without leaving the current view.
+- **Make it yours.** Light and dark presets, additional color themes, theme
+  previews, cover-derived accent colors and adjustable window effects on
+  supported platforms. Developer selection includes
+  [ARTPOP](frontend/public/artpop), [Joanne](frontend/public/joanne) and
+  [Paradise](frontend/public/paradise), with locally bundled typefaces.
+- **Audio controls.** Equalizer, spatial audio, volume normalization
+  (attenuation only), mono, stereo balance, output selection where supported,
+  a sound test and optional crossfade between consecutive local tracks.
+- **Flexible services.** Configurable lyric sources and AI provider presets,
+  including OpenAI-compatible endpoints. Translation and song context depend
+  on the selected providers and the availability of source material.
+- **Desktop convenience.** Keyboard navigation, background playback in the
+  system tray and native Windows media controls. Searchable settings, portable
+  preference export/import and an update notice with release notes.
+
+## Screenshots
+
+Captured from the current desktop interface (v1.0.72 source) using the project's
+original demo songs and sample artwork in an isolated profile. Click a capture
+to view it at full size.
+
+<table>
+  <tr>
+    <td width="50%"><a href="docs/screenshots/home.png"><img src="docs/screenshots/home.png" alt="Home with now playing and synchronized lyrics"></a><br><strong>Home &amp; playback</strong></td>
+    <td width="50%"><a href="docs/screenshots/library.png"><img src="docs/screenshots/library.png" alt="Library and saved cover artwork"></a><br><strong>Library</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/playlist.png"><img src="docs/screenshots/playlist.png" alt="Playlist with automatic collage, shuffle and sorting"></a><br><strong>Playlists</strong></td>
+    <td><a href="docs/screenshots/playlist-picker.png"><img src="docs/screenshots/playlist-picker.png" alt="Playlist selector showing memberships and a new list form"></a><br><strong>Universal playlist selector</strong></td>
+  </tr>
+  <tr>
+    <td><a href="docs/screenshots/themes.png"><img src="docs/screenshots/themes.png" alt="Developer theme previews with Paradise selected"></a><br><strong>Theme previews &amp; Paradise</strong></td>
+    <td><a href="docs/screenshots/audio.png"><img src="docs/screenshots/audio.png" alt="Audio settings and equalizer"></a><br><strong>Audio settings</strong></td>
+  </tr>
+</table>
+
+More: [synchronized lyrics](docs/screenshots/lyrics.png) ·
+[version and updates](docs/screenshots/about.png) ·
+[capture notes](docs/screenshots/README.md).
 
 ## Install
 
-Download the artifact for your platform from the
-[latest release](https://github.com/LuiisDev21/stefani/releases/latest):
+Download your platform's artifact from the
+[latest GitHub release](https://github.com/LuiisDev21/stefani/releases/latest).
 
 | Platform | Asset |
 | --- | --- |
-| Windows | `stefani-windows-amd64.zip` (portable build and NSIS installer) |
-| Linux | `stefani-linux-amd64.tar.gz` |
+| Windows (64-bit) | `stefani-windows-amd64.zip` — portable executable and NSIS installer |
+| Windows (MSIX) | `STEFANI-*-amd64.msix` — separately downloadable package |
+| Linux (amd64) | `stefani-linux-amd64.tar.gz` |
 | macOS (Apple silicon) | `stefani-macos-arm64.zip` |
 
-The Windows installer bundles `yt-dlp`, so online playback works on first launch.
-After installing, **Settings → Acerca de** keeps the app up to date: it checks the
-latest release and, when there is a newer one, downloads the installer and asks
-Windows for elevation.
-
-## Release notes
-
-Pass a Markdown file with user-facing highlights to the manual release workflow:
-
-```sh
-gh workflow run release.yml --ref main -F notes=@release-notes.md
-```
-
-The workflow appends the commit history and publishes the same notes on GitHub
-and as `NOTAS-DE-VERSION.md`, which the desktop updater reads. Windows Store
-installs keep using Microsoft Store for updates.
+The Windows installer bundles yt-dlp. In desktop builds, **Ajustes → Acerca de**
+checks for new GitHub releases, displays the installed version and release
+notes, and asks before starting the installer. MSIX availability on GitHub is
+separate from Microsoft Store distribution; Store installations use the Store
+update channel.
 
 ## Build from source
 
 Requirements:
 
-- Go 1.26 or newer (tested with 1.27.1)
-- Node 22 or newer and pnpm 11
-- Wails CLI v3: `go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0`
-- Windows: WebView2 (included in Windows 11) and a C compiler for cgo
-- Linux: `libgtk-3-dev`, `libgtk-4-dev`, `libwebkit2gtk-4.1-dev` and
-  `libwebkitgtk-6.0-dev`
-- macOS: Xcode Command Line Tools
+- Go 1.26 or newer (CI uses Go 1.27).
+- Node 22 or newer and pnpm.
+- Wails CLI v3.1.0.
+- Windows: WebView2 runtime.
+- Linux: `libgtk-3-dev`, `libgtk-4-dev`, `libwebkit2gtk-4.1-dev` and `libwebkitgtk-6.0-dev`.
+- macOS: Xcode Command Line Tools.
 
 ```bash
-# 1. frontend dependencies
-cd frontend && pnpm install && cd ..
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
-# 2. Go to TypeScript bindings (after changing the service API)
+cd frontend
+pnpm install --frozen-lockfile
+cd ..
+
+# Regenerate bindings after changing the Go service API.
 wails3 generate bindings -ts
 
-# 3. development with hot reload
+# Development and production desktop build.
 wails3 dev
-
-# 4. desktop build
-go build -o bin/stefani.exe .    # Windows
-go build -o bin/stefani .        # Linux / macOS
+wails3 build PACKAGE_MANAGER=pnpm
 ```
 
-`wails3 build` packages the native app and, on Windows, the NSIS installer.
+To produce the platform's installer, use the packaging tasks in
+[Taskfile.yml](Taskfile.yml). See [the release workflow](.github/workflows/release.yml)
+for the complete production build, signing and packaging steps.
 
 ### Frontend in a browser
 
-The desktop binary opens no ports. To inspect the UI from Chrome or Edge, run the
-server build, which serves the whole app over HTTP with the same database:
+The optional server build runs the real Go service and frontend over HTTP.
+On Windows:
 
 ```powershell
 .\scripts\serve-web.ps1 -Rebuild
 ```
 
-It listens on <http://127.0.0.1:8080>. `-Lan` exposes it on the local network
-(`STEFANI_WEB_HOST=0.0.0.0`); there is no authentication, so use it only on a
-trusted network.
+It listens at <http://127.0.0.1:8080>. The `-Lan` option exposes it to the local
+network without authentication. Use it only on a trusted network.
 
 ## How it works
 
-- **Go** owns playback state, the library, SQLite storage, the lyrics pipeline
-  (LRC parsing, LRCLIB, CMUdict phonetics) and the InnerTube + `yt-dlp`
-  integration.
-- **React 19 + Vite** render the UI. The player clock is the single source of
-  truth: the lyric view derives the active line, the active word and the fill
-  progress from a timestamp and never keeps its own timer.
-- **Wails 3** hosts the WebView2 window and exposes the service as typed
-  TypeScript bindings.
-- Online audio is streamed through a Range proxy in front of `yt-dlp`, so seeking
-  works like a local file. The Windows build carries the official `yt-dlp` inside
-  the executable and extracts it to the app's folder on first launch, so a clean
-  machine needs neither Python nor `PATH`; a copy the user updates from Settings
-  takes priority over the bundled one.
+| Layer | Role |
+| --- | --- |
+| Go + SQLite | Library, playlists, metadata, preferences, lyric pipeline and provider adapters |
+| Wails 3 | Native desktop window, platform integration and typed Go/TypeScript bindings |
+| React 19 + TypeScript + Vite | Playback interface, theme system and synchronized lyric rendering |
+| Web Audio | Audio output, equalizer and effects; one player clock drives lyric timing |
+
+The desktop app uses a local media server for playback and seeking. Online
+stream resolution is handled separately from the UI. See
+[Architecture](docs/ARCHITECTURE.md) and [Providers](docs/PROVIDERS.md) for details.
 
 ## Tests
 
 ```bash
-go test ./internal/... -count=1      # domain, storage, lyrics, AI
+go test ./internal/... -count=1
 go vet ./...
 
 cd frontend
 pnpm exec tsc --noEmit
 pnpm test
-pnpm exec playwright test            # E2E against the real Go server
+pnpm exec playwright test
 ```
 
-The E2E harness builds the app with `-tags server` and drives it with Playwright
-against `http://127.0.0.1:8080` using a temporary `STEFANI_HOME`, so it never
-touches the real profile. Coverage and details live in
-[docs/TESTING.md](docs/TESTING.md).
+Playwright exercises the UI against a real Go server with a temporary
+`STEFANI_HOME`, rather than the user's library. See [Testing](docs/TESTING.md)
+and the [CI workflow](.github/workflows/ci.yml).
 
 ## Data and privacy
 
-- Everything is stored in the user configuration directory:
-  `%APPDATA%\stefani` on Windows, `~/.config/stefani` on Linux and macOS.
-- The database is SQLite at `data/stefani.db`.
-- The AI API key is kept in the system credential store, never in the database,
-  the config file or the logs.
-- The Google session used to read playlists lives in the app's WebView2 profile;
-  it is never copied to the database, the config file or the logs.
-- Lyrics fetched from LRCLIB are cached locally for private use.
-- When the machine translation is displayed, lyric lines are sent to Unison and
-  Google Translate; no lines are sent while it is hidden or when an AI annotation
-  already exists.
-- No telemetry and no accounts of our own.
+- The local library database is SQLite at `data/stefani.db` in the operating
+  system's per-user configuration directory (on Windows, `%APPDATA%\stefani`).
+- Local audio files are referenced in place, not copied into the library.
+- Configured AI keys are stored in the operating system credential store,
+  and excluded from portable settings exports.
+- YouTube Music playlist import uses the app's separate web sign-in session.
+- Lyrics and translations can be cached locally. When online providers are
+  used, the necessary song metadata or lyric text is sent to those services.
+- No telemetry and no separate Stefani account.
 
 ## Limitations
 
-- **YouTube Music catalogue tracks.** Search and playlist import use the public
-  web client (InnerTube). Tracks without a playable stream are opened in the
-  official page instead of playing in-app; the experimental catalogue must be
-  enabled in Settings.
-- **eSpeak NG is not bundled.** Its GPL license complicates binary distribution.
-  The Spanish approximation is computed locally with CMUdict; IPA for a new song
-  comes from the configured AI provider.
-- **Word alignment.** When a lyric only has line timings, the app says so and
-  never invents word timings.
-- **Speed and seeking** depend on the HTML5 audio engine; sources that do not
-  support them (the YouTube catalogue) disable those controls.
-- **Unsigned builds.** The Windows installer and the portable executable carry a
-  self-signed certificate, so SmartScreen still warns about an unknown publisher.
-  The macOS build is neither signed nor notarized.
+- YouTube Music integration is unofficial. Availability, online playback and
+  playlist sign-in can depend on the upstream service, region and package.
+  The application does not replace a YouTube Music subscription.
+- Word-level highlighting requires word timings from the lyric source;
+  line-timed or plain lyrics do not gain invented word timings.
+- Output device selection, effects, seeking and native window integrations
+  depend on the source, WebView and operating system.
+- Windows releases can trigger SmartScreen for an untrusted publisher;
+  macOS packages are not signed or notarized by the current workflow.
+
+## Release notes
+
+Maintainers can pass a Markdown file of user-facing changes to the manual
+release workflow:
+
+```sh
+gh workflow run release.yml --ref main -F notes=@release-notes.md
+```
+
+The workflow publishes release notes on GitHub and includes `NOTAS-DE-VERSION.md`
+and `SHA256SUMS.txt` with the artifacts.
 
 ## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Design system](docs/DESIGN_SYSTEM.md)
+- [UI polish](docs/UI_POLISH.md)
+- [Universal playlist selector](docs/PLAYLIST_PICKER.md)
 - [Providers](docs/PROVIDERS.md)
 - [Testing](docs/TESTING.md)
 - [Security](docs/SECURITY.md)
 - [Licenses](docs/LICENSES.md)
 - [Decisions](docs/DECISIONS.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Brand guidelines](brand/final/GUIA.md)
 
-The product name, identifier and branding live in `internal/brand/brand.go` and
-`build/config.yml`; renaming the product does not require touching the
-architecture.
-
-The mark itself — a wave resting on a line, the music and the lyric — lives in
-`brand/final/`: symbol, single-ink versions, horizontal and stacked lockups (name
-outlined), favicons and app icons. `brand/final/GUIA.md` has the palette, the
-minimum sizes and the misuse list. The UI component is
-`frontend/src/components/ui/Logo.tsx`.
+The product identity is centralized in `internal/brand/brand.go`,
+`build/config.yml` and [brand/final](brand/final). Created by
+[@LuiisDev21](https://github.com/LuiisDev21).
