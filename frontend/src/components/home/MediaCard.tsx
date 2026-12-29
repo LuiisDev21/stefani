@@ -37,17 +37,17 @@ export function MediaCard({ track, onPlay, className }: MediaCardProps) {
         )}
         <span
           aria-hidden="true"
-          className="media-play-veil absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="media-play-veil absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
         >
           <span className="media-play-disc flex h-10 w-10 items-center justify-center rounded-full bg-accent text-on-accent">
             <Play className="ml-0.5 h-4 w-4 fill-current" />
           </span>
         </span>
       </div>
-      <p className="mt-3 truncate text-[13px] leading-[1.4] text-ink">{track.title}</p>
-      <p className="truncate text-[12px] leading-[1.4] text-ash">{track.artist || "Artista desconocido"}</p>
+      <p className="mt-3 truncate text-[14px] font-medium leading-[1.4] text-ink">{track.title}</p>
+      <p className="truncate text-[12.5px] leading-[1.4] text-muted">{track.artist || "Artista desconocido"}</p>
     </button>
-    <PlaylistSongButton track={track} className="absolute right-1 top-1 bg-card/90 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />
+    <PlaylistSongButton track={track} className="media-playlist-action absolute right-1 top-1 bg-card/90 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />
     </div>
   );
 }

@@ -23,7 +23,7 @@ export function IconButton({ label, children, active, size = "md", tooltip = tru
       className={cn(
         "inline-flex items-center justify-center rounded-full text-ink transition-colors",
         size === "sm" ? "h-8 w-8" : "h-9 w-9",
-        "hover:bg-surface",
+        "enabled:hover:bg-surface disabled:cursor-default disabled:opacity-40",
         active && "text-accent hover:text-accent",
         className,
       )}

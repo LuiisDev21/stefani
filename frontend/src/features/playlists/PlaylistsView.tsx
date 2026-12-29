@@ -2,7 +2,7 @@ import { PlaylistSongButton, playlistContext } from "../../components/track/Play
 import { SelectMenu } from "../../components/ui/SelectMenu";
 import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
-import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Plus, Search, Shuffle, Trash2, UploadCloud } from "lucide-react";
+import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Pause, Play, Plus, Search, Shuffle, Trash2, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { PlaylistActions } from "./PlaylistActions";
 import { preparePlaylistArtwork } from "./playlistArtwork";
@@ -150,7 +150,7 @@ export function PlaylistsView() {
                     writePlaylistOrder(active.id, value);
                     setOrders((previous) => ({ ...previous, [active.id]: value }));
                   }}
-                  options={PLAYLIST_ORDERS.map(([value, label]) => ({ value, label }))} className="rounded-full" />
+                  options={PLAYLIST_ORDERS.map(([value, label]) => ({ value, label }))} className="rounded-[8px]" />
               <label className="stage-playlist-filter">
                 <Search size={15} aria-hidden="true" />
                 <input type="search" aria-label="Buscar en esta lista" placeholder="Buscar en esta lista" value={query}
@@ -166,8 +166,8 @@ export function PlaylistsView() {
           ) : tracks.length === 0 ? (
             <EmptyState
               icon={<ListMusic className="h-5 w-5" />}
-              title="Esta lista esta vacia"
-              description="Agrega canciones desde la biblioteca, la busqueda o la pantalla de inicio con el boton de lista."
+              title="Esta lista está vacía"
+              description="Añade canciones desde la biblioteca, los resultados de búsqueda o Inicio con el botón de lista."
             />
           ) : visibleTracks.length === 0 ? (
             <EmptyState title="Sin coincidencias" description="Prueba con otro título, artista o álbum." />
@@ -274,7 +274,7 @@ export function PlaylistsView() {
             </>
           }
         >
-          <p className="text-[12.5px] text-muted">Esta accion no se puede deshacer.</p>
+          <p className="text-[12.5px] text-muted">Esta acción no se puede deshacer.</p>
         </Modal>
       </div>
     );
@@ -336,8 +336,8 @@ export function PlaylistsView() {
         {playlists.length === 0 ? (
           <EmptyState
             icon={<ListMusic className="h-5 w-5" />}
-            title="Sin listas todavía"
-            description="Crea una lista propia o importa una playlist pública de YouTube Music. El audio se reproduce dentro de la app cuando el reproductor en linea esta disponible."
+            title="Aún no tienes listas"
+            description="Crea una lista para guardar tus canciones o importa una lista pública de YouTube Music."
             actions={
               <>
                 <Button size="sm" variant="primary" onClick={() => setCreating(true)}>
@@ -362,11 +362,11 @@ export function PlaylistsView() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] text-ink">{playlist.name}</span>
                     <span className="block truncate text-[11.5px] text-faint tnum">
-                      {playlist.trackCount} canciones · {formatRelativeDate(playlist.updatedAt)}
+                      {plural(playlist.trackCount, "canción", "canciones")} · {formatRelativeDate(playlist.updatedAt)}
                     </span>
                   </span>
                   <span className="text-[11px] text-faint">
-                    {playlist.origin === "ytmusic" ? "YouTube" : "local"}
+                    {playlist.origin === "ytmusic" ? "YouTube" : "Local"}
                   </span>
                 </button>
               </li>
@@ -470,21 +470,24 @@ function PlaylistRow({ track, index, total, manual, active, playing, loading, on
   const openPicker = useApp((state) => state.openPicker);
   return (
     <li {...playlistContext(() => openPicker(track))}
-      className={`stage-playlist-row group flex items-center gap-3 rounded-[7px] px-2 py-1.5 transition-colors hover:bg-surface ${unavailable ? "opacity-45 hover:bg-transparent" : ""}`}
+      className={`stage-playlist-row group flex items-center gap-3 rounded-[8px] px-2 py-2 transition-colors hover:bg-surface focus-within:bg-surface ${active ? "bg-surface" : ""} ${unavailable ? "hover:bg-transparent" : ""}`}
     >
       <button
         type="button"
         onClick={onPlay}
         disabled={unavailable}
         aria-label={unavailable ? `${track.title} no esta disponible` : `Reproducir ${track.title}`}
-        className="flex h-7 w-7 items-center justify-center rounded text-[11px] text-faint tnum hover:text-ink"
+        className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded text-[11px] text-muted tnum hover:text-ink"
       >
         {loading ? (
           <LoaderCircle className="h-3 w-3 animate-spin" />
         ) : active && playing ? (
-          <span className="text-accent">II</span>
+          <Pause className="h-3.5 w-3.5 fill-current text-ink" />
         ) : (
-          index + 1
+          <>
+            <span className={unavailable ? undefined : "group-hover:opacity-0 group-focus-within:opacity-0"}>{index + 1}</span>
+            {!unavailable && <Play className="absolute h-3.5 w-3.5 fill-current opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />}
+          </>
         )}
       </button>
       <button
@@ -493,24 +496,24 @@ function PlaylistRow({ track, index, total, manual, active, playing, loading, on
         disabled={unavailable}
         className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
-        <Cover title={track.title} src={track.artworkUrl} size={32} />
+        <Cover title={track.title} src={track.artworkUrl} size={40} />
         <span className="min-w-0">
-          <span className={`flex items-center gap-2 ${active ? "text-accent" : "text-ink"}`}>
-            <span className="truncate text-[12.5px]">{track.title}</span>
+          <span className={`flex items-center gap-2 text-ink ${active ? "font-semibold" : ""}`}>
+            <span className="truncate text-[14px] leading-snug">{track.title}</span>
             {unavailable ? (
-              <span className="shrink-0 rounded-[3px] border border-line px-1.5 py-[1px] text-[9.5px] text-faint">
+              <span className="shrink-0 rounded-[3px] border border-line px-1.5 py-[1px] text-[11px] text-muted">
                 no disponible
               </span>
             ) : null}
           </span>
-          <span className="block truncate text-[11px] text-faint">{track.artist || "Artista desconocido"}</span>
+          <span className="block truncate text-[12.5px] text-muted">{track.artist || "Artista desconocido"}</span>
         </span>
       </button>
       <span className="stage-row-album truncate text-[12px] text-muted" title={track.album}>{track.album}</span>
-      <span className="w-9 text-right text-[10.5px] text-faint tnum">
+      <span className="w-9 shrink-0 text-right text-[12px] text-muted tnum">
         {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}
       </span>
-      <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      <div className="stage-playlist-actions flex shrink-0 items-center opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <QueueAddButton track={track} />
         <PlaylistSongButton track={track} />
         {manual && <><IconButton label="Subir" size="sm" onClick={onUp} disabled={index === 0}>

@@ -83,15 +83,15 @@ export function PlaylistPicker({ track, playlists, onClose }: Props) {
     footer={<Button variant="ghost" size="sm" onClick={onClose}>Listo</Button>}>
     <div className="space-y-3">
       <input type="search" aria-label="Buscar listas" value={query} onChange={(e) => setQuery(e.target.value)}
-        placeholder="Buscar listas" className="h-9 w-full rounded-[7px] border border-line bg-surface px-3 text-sm text-ink" />
+        placeholder="Buscar listas" className="h-9 w-full rounded-[8px] border border-line bg-surface px-3 text-sm text-ink" />
       {loadError ? <p role="alert" className="text-sm text-danger">{loadError} <button type="button" onClick={() => setAttempt((n) => n + 1)}>Reintentar</button></p>
         : !members ? <p role="status" className="text-sm text-muted">Consultando tus listas…</p>
         : visible.length === 0 ? <p className="text-sm text-muted">{query ? "Sin coincidencias." : "Todavía no tienes listas."}</p>
-        : <ul className="max-h-[min(32vh,260px)] space-y-1 overflow-y-auto" aria-label="Listas disponibles">
+        : <ul className="max-h-[min(32vh,260px)] space-y-1 overflow-y-auto px-1" aria-label="Listas disponibles">
           {visible.map((item) => <li key={item.id}>
             <button type="button" aria-pressed={members.has(item.id)} disabled={!!busy}
               onClick={() => void handleAdd(item.id)}
-              className="flex w-full items-center gap-3 rounded-[7px] px-2 py-1.5 text-left hover:bg-surface disabled:opacity-75">
+              className="flex w-full items-center gap-3 rounded-[8px] px-2 py-2 text-left hover:bg-surface aria-pressed:bg-surface disabled:opacity-75">
               <Cover size={34} title={item.name} src={item.artwork} mosaic={item.coverSources} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-ink">{item.name}</span>
@@ -104,9 +104,9 @@ export function PlaylistPicker({ track, playlists, onClose }: Props) {
         </ul>}
       <form className="border-t border-line pt-3" onSubmit={(e) => { e.preventDefault(); void handleCreate(); }}>
         <label className="mb-1 block text-xs text-muted" htmlFor={field}>Nueva lista</label>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input id={field} value={name} onChange={(e) => setName(e.target.value)}
-            placeholder="Nombre de la lista" className="h-9 min-w-0 flex-1 rounded-[7px] border border-line bg-surface px-3 text-sm text-ink" />
+            placeholder="Nombre de la lista" className="h-9 min-w-[140px] flex-1 rounded-[8px] border border-line bg-surface px-3 text-sm text-ink" />
           <Button type="submit" size="sm" variant="primary" disabled={!!busy || !members || !name.trim()}>Crear y agregar</Button>
         </div>
       </form>

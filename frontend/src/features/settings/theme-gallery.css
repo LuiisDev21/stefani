@@ -1,7 +1,7 @@
 .theme-gallery {
   display: grid;
   grid-template-columns: repeat(3,minmax(0,1fr));
-  gap: 13px;
+  gap: 12px;
   text-align: left;
 }
 .theme-card {
@@ -10,9 +10,9 @@
   min-height: 100%;
   flex-direction: column;
   border: 1px solid var(--color-line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: var(--color-elevated);
-  padding: 5px;
+  padding: 4px;
   text-align: left;
   transition: background-color 130ms ease, border-color 130ms ease;
 }
@@ -20,7 +20,7 @@
 .theme-card[aria-pressed="true"] { border-color: var(--color-accent); }
 .theme-card:focus-visible { outline: 2px solid var(--color-accent-focus); outline-offset: 2px; }
 .theme-shot { display: block; width: 100%; height: auto; aspect-ratio: 256/150; border-radius: 8px; }
-.theme-caption { display: flex; justify-content: space-between; align-items:flex-start; gap: 6px; width: 100%; padding: 8px 6px 5px; }
+.theme-caption { display: flex; justify-content: space-between; align-items:flex-start; gap: 6px; width: 100%; padding: 8px 8px 6px; }
 .theme-applied {
   display: grid; place-items: center; flex: none;
   width: 20px; height: 20px;

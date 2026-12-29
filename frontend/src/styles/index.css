@@ -104,13 +104,13 @@
 
   /* Focus is a real state: a white ring, 2px, with an offset. */
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
     border-radius: 6px;
   }
 
   ::selection {
-    background: rgba(255, 255, 255, 0.18);
+    background: color-mix(in srgb, var(--color-ink) 18%, transparent);
     color: var(--color-ink);
   }
 
@@ -119,13 +119,13 @@
     height: 12px;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.14);
+    background: color-mix(in srgb, var(--color-ink) 24%, transparent);
     border: 4px solid transparent;
     background-clip: padding-box;
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.26);
+    background: color-mix(in srgb, var(--color-ink) 40%, transparent);
     background-clip: padding-box;
   }
   ::-webkit-scrollbar-track {
@@ -492,6 +492,9 @@
 .collection-nav { margin-bottom: 18px; }
 .collection-nav button { margin-bottom: 0; }
 .collection-layout { display: flex; align-items: end; gap: clamp(16px, 4%, 36px); }
+.sleeve-cover-container { container-type: inline-size; }
+.sleeve-fallback { padding: clamp(8px, 10cqw, 20px); }
+.sleeve-fallback-title { font-size: clamp(14px, 15cqw, 30px); overflow-wrap: anywhere; }
 .collection-cover {
   width: clamp(104px, 26%, 192px) !important;
   height: auto !important;
@@ -539,7 +542,7 @@
 .queue-check { animation: queue-check 180ms ease-out; }
 @keyframes queue-check { from { transform: scale(.66); opacity: .45; } }
 @media (hover: none) {
-  .queue-add-action, .queue-order { opacity: 1 !important; }
+  .queue-add-action, .queue-order, .stage-playlist-actions { opacity: 1 !important; }
 }
 @media (max-width: 1023px) {
   .app-side-panel[data-panel="queue"] {
@@ -662,7 +665,7 @@
   align-items: start;
 }
 .settings-nav-group + .settings-nav-group { margin-top: 16px; }
-.settings-nav-label { padding-inline: 10px; margin-bottom: 4px; color: var(--color-muted); font-size: 11px; }
+.settings-nav-label { padding-inline: 10px; margin-bottom: 4px; color: var(--color-muted); font-size: 12px; }
 .settings-nav-button {
   display: flex;
   align-items: center;
@@ -680,9 +683,10 @@
   color: var(--color-ink);
   font-weight: 620;
   background: var(--color-card);
-  box-shadow: inset 2px 0 var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
 }
 .settings-section > section > header:first-child { margin-bottom: 16px; }
+.settings-section :is(h2,h3,h4) { font-family: var(--font-sans); }
 .settings-advanced { border-top: 1px solid var(--color-line-soft); margin-top: 18px; padding-top: 12px; }
 .settings-advanced > summary { color: var(--color-body); cursor: pointer; font-size: 13px; }
 .settings-width { container-type: inline-size; }

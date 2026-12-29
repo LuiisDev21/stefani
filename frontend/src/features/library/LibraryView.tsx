@@ -39,7 +39,7 @@ export function LibraryView() {
               Importar audio
             </Button>
             <Button size="sm" variant="ghost" onClick={() => focusSearch()}>
-              Buscar mas música
+              Buscar más música
             </Button>
           </>
         }
@@ -58,8 +58,8 @@ export function LibraryView() {
         {library.length === 0 ? (
           <EmptyState
             icon={<LibraryBig className="h-5 w-5" />}
-            title="Tu biblioteca esta vacia"
-            description="Guarda una canción con el corazon, o importa archivos de audio desde tu equipo. Los archivos se referencian en su ubicacion original, no se copian."
+            title="Tu biblioteca está vacía"
+            description="Importa audio o guarda una canción con el corazón. Tus archivos locales se mantienen en su ubicación original."
             actions={
               <>
                 <Button size="sm" variant="primary" onClick={() => focusSearch()}>

@@ -42,7 +42,7 @@
 }
 [data-stefani-theme="artpop"] .stage-workspace .app-sidebar button:is([aria-current="page"], [aria-current="location"]) {
   background: color-mix(in srgb, var(--artpop-blue) 25%, var(--color-elevated));
-  box-shadow: inset 2px 0 var(--artpop-cyan);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--artpop-cyan) 45%, transparent);
 }
 [data-stefani-theme="artpop"] .app-playerbar {
   background-image: linear-gradient(105deg, #291831, #191522 50%, #191f37);

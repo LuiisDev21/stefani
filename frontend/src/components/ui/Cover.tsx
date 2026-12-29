@@ -46,6 +46,7 @@ export function Cover({
       className={cn(
         "shrink-0 overflow-hidden bg-card",
         bordered && "border border-line",
+        large && "sleeve-cover-container",
         rounded,
         className,
       )}
@@ -68,12 +69,12 @@ export function Cover({
           className="h-full w-full object-cover"
         />
       ) : large ? (
-        <div className="flex h-full w-full flex-col justify-between p-5">
+        <div className="sleeve-fallback flex h-full min-h-0 w-full flex-col justify-between">
           <span className="text-[10px] tracking-[0.02em] text-ash">STEFANI</span>
-          <span className="font-display text-[30px] font-semibold leading-[1.08] tracking-[-0.035em] text-ink">
+          <span className="sleeve-fallback-title line-clamp-2 min-w-0 font-display font-semibold leading-[1.08] tracking-[-0.025em] text-ink">
             {title}
           </span>
-          <span className="text-[12px] text-muted">{artist || "Sin artista"}</span>
+          <span className="truncate text-[11px] text-muted">{artist || "Sin artista"}</span>
         </div>
       ) : (
         <div className="flex h-full w-full items-center justify-center">

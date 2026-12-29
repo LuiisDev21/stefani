@@ -10,8 +10,8 @@ interface SwitchProps {
 
 /**
  * Pill switch, the system's control for a binary setting. The track is a
- * hairline capsule; the thumb is white and slides, the fill turns Action Blue
- * only when the setting is on. Native checkboxes stay for lists and forms.
+ * hairline capsule; the thumb follows the contrast of the active theme.
+ * Native checkboxes stay for lists and forms.
  */
 export function Switch({ checked, onChange, label, description, id }: SwitchProps) {
   const switchId = id ?? label.replace(/\s+/g, "-").toLowerCase();
@@ -37,8 +37,8 @@ export function Switch({ checked, onChange, label, description, id }: SwitchProp
       >
         <span
           className={cn(
-            "absolute top-[3px] h-5 w-5 rounded-full bg-black transition-[left] duration-200",
-            checked ? "left-[21px]" : "left-[3px]",
+            "absolute left-[3px] top-[3px] h-5 w-5 rounded-full transition-[transform,background-color] duration-200",
+            checked ? "translate-x-[18px] bg-on-accent" : "translate-x-0 bg-ink",
           )}
         />
       </button>

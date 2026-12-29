@@ -88,15 +88,15 @@ export function QueuePanel() {
             <div className="stage-queue-current mt-2 flex items-center gap-3" {...playlistContext(() => openPicker(current))}>
               <Cover title={current.title} src={current.artworkUrl} size={40} rounded="rounded-[6px]" />
               <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-ink">{current.title}</p>
-                <p className="truncate text-[11.5px] text-muted">{current.artist || "Artista desconocido"}</p>
+                <p className="truncate text-[14px] font-semibold leading-snug text-ink">{current.title}</p>
+                <p className="truncate text-[12px] text-muted">{current.artist || "Artista desconocido"}</p>
               </div>
               <PlaylistSongButton track={current} className="ml-auto shrink-0" />
             </div>
 
             <p className="mt-6 text-[11px] text-muted">A continuación</p>
             {upcoming.length === 0 ? (
-              <p className="mt-2 text-[12.5px] text-faint">No queda nada en la cola.</p>
+              <p className="mt-2 text-[13px] text-muted">No hay más canciones en la cola.</p>
             ) : (
               <ul ref={list} className="mt-2 space-y-0.5">
                 {upcoming.map(({ track, key }, offset) => (
@@ -110,15 +110,15 @@ export function QueuePanel() {
                     >
                       <Cover title={track.title} src={track.artworkUrl} size={38} rounded="rounded-[5px]" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[12.5px] text-body">{track.title}</p>
-                        <p className="truncate text-[11px] text-muted">{track.artist || "Artista desconocido"}</p>
+                        <p className="truncate text-[13.5px] leading-snug text-ink">{track.title}</p>
+                        <p className="truncate text-[12px] text-muted">{track.artist || "Artista desconocido"}</p>
                       </div>
                       {track.durationMs > 0 ? (
-                        <span className="text-[11px] text-faint tnum">{formatTime(track.durationMs)}</span>
+                        <span className="text-[12px] text-muted tnum">{formatTime(track.durationMs)}</span>
                       ) : null}
                     </button>
-                    <PlaylistSongButton track={track} className="shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100" />
-                    <div className="queue-order flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                    <PlaylistSongButton track={track} className="shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />
+                    <div className="queue-order flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
                       <button type="button" aria-label={`Subir ${track.title}`} aria-disabled={offset === 0}
                         onClick={() => move(index + offset + 1, index + offset)}
                         className="grid h-7 w-7 place-items-center rounded text-muted hover:text-ink aria-disabled:opacity-35">
@@ -136,7 +136,7 @@ export function QueuePanel() {
             )}
           </>
         ) : (
-          <p className="mt-2 text-[12.5px] text-faint">Reproduce una canción para ver la cola.</p>
+          <p className="mt-2 text-[13px] text-muted">Reproduce una canción para ver la cola.</p>
         )}
       </div>
     </SidePanel>

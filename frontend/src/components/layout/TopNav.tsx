@@ -64,7 +64,8 @@ export function TopNav({ onToggleNav }: TopNavProps) {
       .slice(0, MAX_RESULTS);
   }, [result]);
   const panelOpen = open && value.trim().length > 0;
-  const selected = items[active] ?? items[0];
+  const searchPending = searching || value.trim() !== query.trim();
+  const selected = searchPending ? undefined : items[active] ?? items[0];
 
   // The query only changes from the panel itself; keep the field honest.
   useEffect(() => {
@@ -155,7 +156,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
     }
     if (event.key === "Enter") {
       event.preventDefault();
-      const target = items[active] ?? items[0];
+      const target = selected;
       if (target) choose(target);
     }
   };
@@ -206,7 +207,7 @@ export function TopNav({ onToggleNav }: TopNavProps) {
           role="search"
           onSubmit={(event) => {
             event.preventDefault();
-            const target = items[active] ?? items[0];
+            const target = selected;
             if (target) choose(target);
           }}
           className="relative"
@@ -225,16 +226,16 @@ export function TopNav({ onToggleNav }: TopNavProps) {
             aria-controls="global-search-results"
             aria-autocomplete="list"
             aria-activedescendant={
-              panelOpen && items[active] ? `search-option-${items[active].id}` : undefined
+              panelOpen && !searchPending && items[active] ? `search-option-${items[active].id}` : undefined
             }
             onChange={(event) => schedule(event.target.value)}
             onFocus={() => setOpen(true)}
             onKeyDown={onKeyDown}
             placeholder="Buscar canciones, artistas o álbumes"
-            className="h-8 w-full rounded-[6px] border border-titlebar-line bg-titlebar-field pl-9 pr-16 text-[13px] text-titlebar-ink placeholder:text-titlebar-muted focus:border-titlebar-muted"
+            className="h-8 w-full rounded-[6px] border border-titlebar-line bg-titlebar-field pl-9 pr-3 text-[13px] sm:pr-16 text-titlebar-ink placeholder:text-titlebar-muted focus:border-titlebar-muted"
           />
           <span className="pointer-events-none absolute right-2.5 top-1/2 hidden -translate-y-1/2 items-center gap-1 sm:flex">
-            {searching ? (
+            {searchPending ? (
               <LoaderCircle className="h-3.5 w-3.5 animate-spin text-titlebar-muted" aria-hidden="true" />
             ) : (
               <kbd className="rounded-[3px] border border-titlebar-line px-1 py-[1px] text-[10px] text-titlebar-muted">
@@ -252,8 +253,8 @@ export function TopNav({ onToggleNav }: TopNavProps) {
             aria-label="Resultados de búsqueda"
             className="max-h-[min(55vh,420px)] overflow-y-auto p-1"
           >
-            {searching && items.length === 0 ? (
-              <div className="space-y-1 p-1" aria-busy="true">
+            {searchPending ? (
+              <div className="space-y-1 p-1" aria-busy="true" aria-label="Buscando canciones">
                 {[0, 1, 2].map((index) => (
                   <div key={index} className="h-10 animate-pulse rounded-[8px] bg-surface/60" />
                 ))}
@@ -276,20 +277,20 @@ export function TopNav({ onToggleNav }: TopNavProps) {
                 >
                   <Cover title={track.title} artist={track.artist} src={track.artworkUrl} size={30} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] text-ink">{track.title}</span>
-                    <span className="block truncate text-[11.5px] text-muted">
+                    <span className="block truncate text-[14px] font-medium text-ink">{track.title}</span>
+                    <span className="block truncate text-[12px] text-muted">
                       {track.artist || "Sin artista"}
                     </span>
                   </span>
                   {track.durationMs > 0 ? (
-                    <span className="shrink-0 text-[11px] text-faint tnum">
+                    <span className="shrink-0 text-[12px] text-muted tnum">
                       {formatTime(track.durationMs)}
                     </span>
                   ) : null}
                 </button>
               ))
             ) : (
-              <p className="px-3 py-4 text-[13px] text-muted">Sin resultados</p>
+              <p className="px-3 py-4 text-[13px] text-muted">No encontramos canciones. Prueba con otro título o artista.</p>
             )}
           </div>
           {selected && <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-1" aria-label="Acciones del resultado seleccionado">

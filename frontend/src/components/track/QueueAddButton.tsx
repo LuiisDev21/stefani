@@ -19,7 +19,7 @@ export function QueueAddButton({ track }: { track: Track }) {
 
   return (
     <IconButton label={`Añadir ${track.title} a la cola`} size="sm" active={added}
-      className="queue-add-action opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+      className="queue-add-action opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
       onClick={() => {
         if (enqueue(track)) {
           setAdded(true);

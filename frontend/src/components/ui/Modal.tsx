@@ -25,26 +25,26 @@ export function Modal({ open, onOpenChange, title, description, children, footer
         <Dialog.Content
           className={cn(
             "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2",
-            "rounded-[16px] border border-line bg-card p-6",
+            "max-h-[calc(100dvh-32px)] overflow-y-auto rounded-[16px] border border-line bg-card p-5 sm:p-6",
             width,
           )}
         >
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <Dialog.Title className="text-[16px] font-medium text-ink">{title}</Dialog.Title>
+            <div className="min-w-0">
+              <Dialog.Title className="break-words font-sans text-[17px] font-semibold text-ink">{title}</Dialog.Title>
               {description ? (
-                <Dialog.Description className="mt-1 text-[12.5px] text-muted">{description}</Dialog.Description>
+                <Dialog.Description className="mt-1 break-words text-[13px] leading-relaxed text-muted">{description}</Dialog.Description>
               ) : null}
             </div>
             <Dialog.Close
               aria-label="Cerrar"
-              className="rounded p-1 text-faint transition-colors hover:bg-surface hover:text-ink"
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink"
             >
               <X className="h-4 w-4" />
             </Dialog.Close>
           </div>
           <div className="mt-4">{children}</div>
-          {footer ? <div className="mt-5 flex justify-end gap-2">{footer}</div> : null}
+          {footer ? <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div> : null}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

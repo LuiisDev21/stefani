@@ -18,7 +18,7 @@ export function FavoritesView() {
           <EmptyState
             icon={<Heart className="h-5 w-5" />}
             title="Todavía no marcaste favoritos"
-            description="El corazon de cada fila guarda la canción en favoritos, sin moverla de tu biblioteca."
+            description="Marca el corazón de una canción para encontrarla aquí, sin moverla de tu biblioteca."
           />
         ) : (
           <TrackList tracks={favorites} onAdd={openPicker} />

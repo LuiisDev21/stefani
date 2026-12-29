@@ -37,7 +37,7 @@
 [data-stefani-theme="joanne"] .stage-workspace .app-sidebar button:is([aria-current="page"], [aria-current="location"]) {
   background: var(--joanne-sky);
   color: #274a59;
-  box-shadow: inset 2px 0 var(--joanne-denim);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--joanne-denim) 40%, transparent);
 }
 [data-stefani-theme="joanne"] .app-playerbar { border-top-color: var(--color-line); }
 [data-stefani-theme="joanne"] .transport-play {
