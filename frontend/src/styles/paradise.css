@@ -25,14 +25,14 @@
   line-height: 1.12;
 }
 [data-stefani-theme="paradise"] .stage-workspace {
-  --stage-glow: #28453e;
+  --stage-glow: #4b3b22;
 }
 [data-stefani-theme="paradise"] .stage-workspace .collection-header:not(.gaga-sleeve) {
-  background: linear-gradient(110deg, #29463f, var(--color-elevated) 80%);
+  background: linear-gradient(110deg, #4c3b23, var(--color-elevated) 80%);
   border-color: color-mix(in srgb, var(--paradise-pool) 28%, transparent);
 }
 [data-stefani-theme="paradise"] .stage-workspace .app-sidebar button:is([aria-current="page"], [aria-current="location"]) {
-  background: color-mix(in srgb, var(--paradise-pool) 18%, var(--color-elevated));
+  background: color-mix(in srgb, var(--paradise-pool) 13%, var(--color-elevated));
   color: var(--color-ink);
   box-shadow: inset 2px 0 var(--paradise-pool);
 }
@@ -53,7 +53,7 @@
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: 0.025em;
-  color: #f8edd1;
+  color: #f9edcf;
 }
 [data-stefani-theme="paradise"] .lyric-scroll-immersive [data-line-scale] {
   font-family: var(--font-sans);
@@ -73,15 +73,15 @@
 /* A themed resting surface if there is no cover, and a legible tinted
    scrim on the cover scene. The classic artwork renderer stays adaptive. */
 [data-stefani-theme="paradise"] :is(.ambient-art-fallback, .immersive-cover-scene) {
-  background: radial-gradient(ellipse at 20% 10%, #28453e, var(--color-bg) 68%);
+  background: radial-gradient(ellipse at 20% 10%, #4b3b22, var(--color-bg) 68%);
 }
 [data-stefani-theme="paradise"] .immersive-cover-scene::after {
   background:
-    linear-gradient(180deg, rgb(17 29 27 / .3), transparent 25%, transparent 54%, rgb(17 29 27 / .93)),
-    linear-gradient(90deg, transparent max(0px, calc(var(--cover-text-edge) - 14vw)), rgb(17 29 27 / .82) var(--cover-text-edge), #111d1b calc(var(--cover-text-edge) + 18vw));
+    linear-gradient(180deg, rgb(33 26 16 / .3), transparent 25%, transparent 54%, rgb(33 26 16 / .93)),
+    linear-gradient(90deg, transparent max(0px, calc(var(--cover-text-edge) - 14vw)), rgb(33 26 16 / .82) var(--cover-text-edge), #211a10 calc(var(--cover-text-edge) + 18vw));
 }
 @media (max-width: 639px) {
   [data-stefani-theme="paradise"] .immersive-cover-scene::after {
-    background: linear-gradient(to bottom, rgb(17 29 27 / .58), #111d1b 57%);
+    background: linear-gradient(to bottom, rgb(33 26 16 / .58), #211a10 57%);
   }
 }

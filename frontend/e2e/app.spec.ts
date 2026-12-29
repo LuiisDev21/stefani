@@ -825,7 +825,7 @@ test("offers Paradise as a developer theme and keeps it through playback and rel
   await expect(page.getByRole("group", { name: "Tema", exact: true }).getByRole("button", { name: "Paradise" })).toHaveCount(0);
   await paradise.click();
   await expect(paradise).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(17, 29, 27)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(33, 26, 16)");
   await expect(page.locator(".app-playerbar .transport-play")).toHaveCSS("background-color", "rgb(231, 196, 126)");
   await page.screenshot({ path: testInfo.outputPath("paradise-settings.png"), animations: "disabled" });
   await waitForApp(page);
@@ -842,7 +842,7 @@ test("offers Paradise as a developer theme and keeps it through playback and rel
   await expect(page.locator(".app-playerbar svg .wave-pigment").first()).toHaveCSS("stroke", "rgb(231, 196, 126)");
   await page.getByRole("button", { name: "Abrir modo inmersivo" }).click();
   const immersive = page.getByRole("dialog", { name: "Modo inmersivo" });
-  await expect(immersive).toHaveCSS("background-color", "rgb(17, 29, 27)");
+  await expect(immersive).toHaveCSS("background-color", "rgb(33, 26, 16)");
   await immersive.getByRole("button", { name: "Portada" }).click();
   await expect(immersive.locator("[data-line-scale]").first()).toHaveCSS("font-family", /Source Sans 3/);
   await expect(immersive.locator("svg .wave-pigment").first()).toHaveCSS("stroke", "rgb(231, 196, 126)");

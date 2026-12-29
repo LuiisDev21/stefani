@@ -201,7 +201,7 @@ describe("stored preferences", () => {
     const root = document.createElement("div");
     applyTheme(root, "paradise", "#abcdef");
     expect(root.dataset.stefaniTheme).toBe("paradise");
-    expect(root.style.getPropertyValue("--color-bg")).toBe("#111d1b");
+    expect(root.style.getPropertyValue("--color-bg")).toBe("#211a10");
     expect(root.style.getPropertyValue("--color-accent")).toBe("#abcdef");
     applyTheme(root, "paradise");
     expect(root.style.getPropertyValue("--color-accent")).toBe("#e7c47e");

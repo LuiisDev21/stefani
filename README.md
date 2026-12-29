@@ -48,7 +48,7 @@ macOS (Apple silicon) artifacts.
   typefaces ship locally with their licenses in [frontend/public/artpop](frontend/public/artpop).
 - **Joanne theme.** An ivory, dusty-pink and powder-blue preset in the same
   Developer selection, with [offline Source fonts](frontend/public/joanne).
-- **Paradise theme.** Champagne gold, deep pool green and ivory in Developer
+- **Paradise theme.** Champagne gold, warm bronze and pool-green accents in Developer
   selection, with local [Oswald typography](frontend/public/paradise).
 - **Immersive mode.** Full-screen lyrics with the current line highlighted.
   Word karaoke uses a soft sweep, glow, line scale and a blur ladder.

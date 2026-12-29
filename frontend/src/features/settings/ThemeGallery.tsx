@@ -15,7 +15,7 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
       style={themeVars(id, accent) as CSSProperties} viewBox="0 0 256 150">
       <defs>
         <radialGradient id={glow} cx="54%" cy="0%" r="82%">
-          <stop stopColor={joanne ? "#b6ccd5" : paradise ? "#28453e" : "color-mix(in srgb, var(--color-card) 76%, var(--color-ink))"} />
+          <stop stopColor={joanne ? "#b6ccd5" : paradise ? "#4b3b22" : "color-mix(in srgb, var(--color-card) 76%, var(--color-ink))"} />
           <stop offset="1" stopColor="var(--color-bg)" />
         </radialGradient>
         <linearGradient id={cover} x2="1" y2="1" gradientUnits="objectBoundingBox">
@@ -29,7 +29,7 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
       <path d="M8 9q2-5 4 0t4 0t4 0" fill="none" stroke="var(--color-accent)" strokeWidth="1.2" />
       <rect x="66" y="4" width="91" height="7" rx="2.8" fill="var(--color-titlebar-hover)" />
       <path d="M48 15v109M182 15v109" stroke="var(--color-line-soft)" />
-      <rect x="5" y="23" width="38" height="13" rx="4" fill={joanne ? "#b6ccd5" : paradise ? "#28453e" : "var(--color-titlebar-hover)"} />
+      <rect x="5" y="23" width="38" height="13" rx="4" fill={joanne ? "#b6ccd5" : paradise ? "#36483b" : "var(--color-titlebar-hover)"} />
       <path d="M10 29 13 26l3 3v4h-6z" fill="none" stroke="var(--color-ink)" strokeWidth="1" />
       <rect x="20" y="28" width="16" height="2.5" rx="1" fill="var(--color-body)" />
       <path d="M10 44h24m-24 9h19m-19 9h21" stroke="var(--color-muted)" strokeWidth="2" opacity=".55" strokeLinecap="round" />
