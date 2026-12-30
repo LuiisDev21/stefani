@@ -157,10 +157,19 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+
+      # The Wails CLI links against GTK/WebKit even when it only runs the
+      # Android task, so the Linux development headers must be present.
+      - name: Install Linux build dependencies
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/azure*
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgtk-3-dev libgtk-4-dev libwebkit2gtk-4.1-dev libwebkitgtk-6.0-dev
 
       - name: Install Android SDK packages
         run: |
