@@ -398,7 +398,11 @@ Spotify y Apple Music; guía de fondo y MediaSession de Android; Material 3:
   cabecera y Volver. Cada control guarda al tocarse, sin botón «Guardar
   cambios»; Proveedor de IA guarda presets/modelos al tocar y campos al perder
   el foco. Las tarjetas de tema se apilan a una columna y los objetivos son de
-  44–64 px.
+  44–64 px. Los interruptores de Fuentes de letras usan el mismo track de
+  44×26 px con knob de 20 px a 3 px del borde (se resetea la propiedad
+  `translate` de Tailwind v4 para que no se sume al desplazamiento móvil), se
+  oculta la píldora «Integrada» para dar ancho al nombre y las flechas de orden
+  suben a 36 px.
 - **Reproductor completo**: overlay fijo a pantalla completa, cabecera con
   chevron abajo y contexto «Reproduciendo», portada centrada de hasta 340 px
   (40 dvh), título 24 px, artista en botón, corazón y añadir a lista de 48 px,

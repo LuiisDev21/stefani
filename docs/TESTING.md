@@ -210,6 +210,8 @@
   (reproductor → hoja → búsqueda → Inicio). El segundo test abre el hub de
   Ajustes, entra en Apariencia y Letras, comprueba que no hay «Guardar cambios»
   y que los cambios (tema, interruptor de pronunciación) se aplican al tocar.
+  También entra en Fuentes de letras, comprueba que ningún knob sale de su
+  track de 44×26 px y que el interruptor de Better Lyrics cambia de estado.
 - `SettingsView.test.tsx` verifica que en Android se oculta «Conectar» con el
   aviso de cuenta no disponible y que no se muestra el efecto de ventana.
 - La prueba manual en TinyDroid (APK debug arm64) está descrita en

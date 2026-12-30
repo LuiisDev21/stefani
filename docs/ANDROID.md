@@ -41,7 +41,10 @@ Android para Windows que no necesita emulador.
   portadas locales relativas se envían como data URL; el servicio las decodifica
   en segundo plano y actualiza la notificación y `MediaSession`. Los comandos
   de la notificación, pantalla de bloqueo y botones del casco llegan como
-  eventos `media:native-command` / `media:native-seek`. La actividad no llama a
+  eventos `media:native-command` / `media:native-seek`. Esos eventos llevan
+  payload objeto (`{"command":"next"}`, `{"positionMs":12345}`) porque
+  `nativeEmitEvent` lo deserializa a `map[string]any`; un string o número
+  suelto se convierte en `null` y el JS lo ignora. La actividad no llama a
   `webView.onPause()`, así que el `<audio>` del WebView sigue sonando mientras
   el proceso está vivo. La notificación se inicia al primer play y se detiene
   al quedar la cola vacía o al cerrar la actividad.
@@ -170,9 +173,15 @@ se compila con `ARCH=arm64`).
   pantalla apagada, la notificación y los controles de bloqueo solo pueden
   verificarse en un Android real. El servicio decodifica la carátula (se
   registra `StefaniPlayback: artwork decoded=true` en logcat de debug), pero la
-  superficie de la notificación no se dibuja en TinyDroid. La actividad deja de
-  pausar el WebView para no cortar el audio; si el sistema mata el proceso, la
-  música se detiene.
+  superficie de la notificación no se dibuja en TinyDroid; los comandos se
+  probaron con `adb shell input keyevent` (play/pausa, siguiente, anterior) y
+  con `am startservice` sobre las acciones `PLAYBACK_TOGGLE/NEXT/PREVIOUS`, que
+  son las mismas que disparan los botones de la notificación. Al cambiar a una
+  pista online en Android se pausa y rebobina el audio anterior antes de
+  resolver la URL: si la nueva pista falla, no queda sonando la anterior ni el
+  botón «anterior» confunde su posición con la pista nueva. La actividad deja
+  de pausar el WebView para no cortar el audio; si el sistema mata el proceso,
+  la música se detiene.
 - **Sin firma de release**: `assembleRelease` usa la keystore de depuración
   salvo que se exporten `ANDROID_KEYSTORE_*`. Antes de Play Store/Store hace
   falta keystore propio, versión sellada, AAB y probar en dispositivos reales.

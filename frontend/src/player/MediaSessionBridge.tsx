@@ -41,15 +41,23 @@ export function MediaSessionBridge() {
   useEffect(() => {
     if (!windowsDesktop && !android) return;
     const command = Events.On("media:native-command", ({data}) => {
+      const action = typeof data === "string"
+        ? data
+        : (data as { command?: unknown } | null)?.command;
       const player = usePlayer.getState();
-      if (data === "play" && !player.playing) player.toggle();
-      if (data === "pause") player.pause();
-      if (data === "next") player.next();
-      if (data === "previous") player.previous();
-      if (data === "stop") player.pause();
+      if (action === "play" && !player.playing) void player.toggle();
+      if (action === "pause") player.pause();
+      if (action === "next") void player.next();
+      if (action === "previous") void player.previous();
+      if (action === "stop") player.pause();
     });
     const seek = Events.On("media:native-seek", ({data}) => {
-      const ms = Number(data);
+      const raw = typeof data === "number"
+        ? data
+        : typeof data === "string"
+          ? data
+          : (data as { positionMs?: unknown } | null)?.positionMs;
+      const ms = Number(raw);
       if (Number.isFinite(ms)) usePlayer.getState().seekMs(ms);
     });
     return () => { command(); seek(); };

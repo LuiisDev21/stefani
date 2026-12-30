@@ -422,11 +422,13 @@ function handlePlaybackFailure(seq: number, attempt: number, track: Track, error
       .catch((recoverError) => {
         if (seq !== loadSeq) return;
         recovering = false;
+        audio?.pause();
         usePlayer.setState({ playing: false, loading: false, error: describePlayError(recoverError) });
         clock.set({ playing: false });
       });
     return;
   }
+  audio?.pause();
   usePlayer.setState({ playing: false, loading: false, error: describePlayError(error) });
   clock.set({ playing: false });
 }
@@ -460,6 +462,12 @@ function loadAndPlay(track: Track, autoplay: boolean, startMs = 0) {
   if (needsDirectStream(track)) {
     // Android resolves the signed googlevideo URL on demand and lets the
     // WebView fetch it directly, keeping range seeking and host networking.
+    // Stop the previous audio while that lookup is in flight: otherwise a
+    // failed skip leaves the old song sounding under the paused new track.
+    // Reset its clock too so "previous" right after a failed skip goes back
+    // instead of treating the stale old position as progress on the new track.
+    el.pause();
+    try { el.currentTime = 0; } catch { /* No source loaded yet. */ }
     if (!autoplay) return;
     void api
       .playbackUrl(track.id, false)

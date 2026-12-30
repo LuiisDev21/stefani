@@ -112,6 +112,31 @@ test.describe("STEFANI mobile shell", () => {
     await pronunciation.click();
 
     await page.getByRole("button", { name: "Volver a ajustes" }).click();
+    await page.getByRole("button", { name: /^Fuentes de letras/ }).click();
+    await expect(page.getByRole("heading", { name: "Fuentes de letras", exact: true })).toBeVisible();
+    // Every lyric-source switch must keep its knob inside the 44x26 track.
+    const strayKnobs = await page
+      .locator('[data-testid="lyric-source"] > button[role="switch"]')
+      .evaluateAll((switches) =>
+        switches.flatMap((el) => {
+          const knob = el.querySelector("span");
+          if (!knob) return ["missing knob"];
+          const track = el.getBoundingClientRect();
+          const box = knob.getBoundingClientRect();
+          return box.left >= track.left && box.right <= track.right && box.top >= track.top && box.bottom <= track.bottom
+            ? []
+            : [`${el.getAttribute("aria-label")} knob ${Math.round(box.left)}..${Math.round(box.right)} track ${Math.round(track.left)}..${Math.round(track.right)}`];
+        }),
+      );
+    expect(strayKnobs).toEqual([]);
+    const sourceToggle = page.getByRole("switch", { name: "Better Lyrics (sílaba)" });
+    const sourceBefore = await sourceToggle.getAttribute("aria-checked");
+    await sourceToggle.click();
+    await expect(sourceToggle).not.toHaveAttribute("aria-checked", sourceBefore ?? "");
+    await sourceToggle.click();
+    await expect(sourceToggle).toHaveAttribute("aria-checked", sourceBefore ?? "false");
+
+    await page.getByRole("button", { name: "Volver a ajustes" }).click();
     await page.getByRole("button", { name: /^Proveedor de IA/ }).click();
     await expect(page.getByRole("heading", { name: "Proveedor de IA", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);

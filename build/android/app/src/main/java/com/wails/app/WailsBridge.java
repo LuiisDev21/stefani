@@ -145,18 +145,32 @@ public class WailsBridge {
         instance = this;
     }
 
-    /** Commands from the media notification and lock screen go to JS as events. */
+    /**
+     * Commands from the media notification and lock screen go to JS as events.
+     * nativeEmitEvent unmarshals the payload into a JSON object, so the command
+     * must travel as {"command":"next"} rather than a bare quoted string.
+     */
     public static void emitMediaCommand(String command) {
         WailsBridge b = instance;
         if (b != null && b.initialized) {
-            b.emitEvent("media:native-command", JSONObject.quote(command));
+            try {
+                if (BuildConfig.DEBUG) Log.d(TAG, "media command: " + command);
+                b.emitEvent("media:native-command", new JSONObject().put("command", command).toString());
+            } catch (Exception e) {
+                Log.e(TAG, "media command failed", e);
+            }
         }
     }
 
     public static void emitMediaSeek(long positionMs) {
         WailsBridge b = instance;
         if (b != null && b.initialized) {
-            b.emitEvent("media:native-seek", String.valueOf(Math.max(0, positionMs)));
+            try {
+                b.emitEvent("media:native-seek",
+                        new JSONObject().put("positionMs", Math.max(0, positionMs)).toString());
+            } catch (Exception e) {
+                Log.e(TAG, "media seek failed", e);
+            }
         }
     }
 
