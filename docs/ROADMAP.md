@@ -72,8 +72,8 @@ reutilizar contenido sin licencia queda descartada por diseno.
 - Ajustes con navegación por secciones y buscador, sección Letras, temas por
   tokens (`stefani` y `papel`) con acento derivado de la portada y
   exportación/importación portátil de ajustes sin secretos.
-- Releases para Windows, Linux y macOS con instalador NSIS, portable y
-  actualizador que verifica el hash publicado antes de instalar.
+- Releases para Windows y Android, con paquete MSIX para la Store, instalador
+  NSIS, portable y actualizador que verifica el hash publicado antes de instalar.
 - Paquete MSIX para la Microsoft Store construido y firmado en CI, con la misma
   identidad de publicador que el instalador.
 - Firma del ejecutable, del instalador y del MSIX con el certificado del
@@ -89,11 +89,14 @@ reutilizar contenido sin licencia queda descartada por diseno.
 - [x] Rutas propias en `getFilesDir()/stefani`, almacén seguro con
       `EncryptedSharedPreferences` y copias persistentes de audio importado.
 - [x] Audio en línea directo desde el WebView con URL firmada fresca y reintento.
-- [ ] Sesión de medios, notificación y reproducción en segundo plano.
+- [x] Sesión de medios, notificación y reproducción en segundo plano; comandos
+      verificados con las acciones del servicio y teclas multimedia.
 - [ ] Cuenta de Google en Android (login nativo y lectura de cookies).
-- [ ] Botón Atrás/navegación y gestos móviles finos.
-- [ ] Ecualizador/espacial en Android o aviso explícito en Ajustes > Audio.
-- [ ] Firma de release, AAB, versionado sellado y CI de Android.
+- [x] Botón Atrás/navegación y gestos móviles finos.
+- [x] Aviso explícito en Ajustes > Audio de que el ecualizador y el espacial no
+      están disponibles en Android.
+- [x] Versionado sellado, CI de Android y APK arm64 publicado en GitHub.
+- [ ] Keystore propia de Android, AAB y publicación en Play Store.
 
 ## Retirado
 

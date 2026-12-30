@@ -221,9 +221,9 @@ Reglas que no se pueden saltar:
 
 El job `msix` de `.github/workflows/release.yml` construye y firma el mismo
 paquete en cada release con `-Version $env:VERSION` y lo publica como
-`STEFANI-<versión>.0-amd64.msix`, junto a `SHA256SUMS.txt` y los binarios de
-Windows, Linux y macOS. El instalador NSIS y el portable se firman con ese mismo
-certificado.
+`STEFANI-<versión>.0-amd64.msix`, junto a `SHA256SUMS.txt`, el paquete de
+Windows y el APK de Android. El instalador NSIS y el portable se firman con ese
+mismo certificado.
 
 ## 10. Orden recomendado
 

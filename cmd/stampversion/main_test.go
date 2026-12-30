@@ -51,6 +51,7 @@ func TestStampWritesEveryMetadataFile(t *testing.T) {
 		"build/windows/nsis/project.nsi":      "!define INFO_PRODUCTVERSION \"0.0.0\"\r\n!include \"wails_tools.nsh\"\r\n",
 		"build/windows/msix/app_manifest.xml": "<Identity Version=\"0.0.0.0\" />\n",
 		"frontend/package.json":               "{\n  \"name\": \"x\",\n  \"version\": \"0.0.0\"\n}\n",
+		"build/android/app/build.gradle":      "android {\n  defaultConfig {\n    versionCode = 1\n    versionName = \"0.1.0\"\n  }\n}\n",
 	}
 	for rel, content := range files {
 		path := filepath.Join(root, rel)
@@ -73,6 +74,7 @@ func TestStampWritesEveryMetadataFile(t *testing.T) {
 		"build/windows/nsis/project.nsi":      {`!define INFO_PRODUCTVERSION "1.0.61"`},
 		"build/windows/msix/app_manifest.xml": {`Version="0.0.0.0"`},
 		"frontend/package.json":               {`"version": "1.0.61"`},
+		"build/android/app/build.gradle":      {`versionCode = 1000061`, `versionName = "1.0.61"`},
 	}
 	for rel, needles := range wants {
 		data, err := os.ReadFile(filepath.Join(root, rel))
@@ -92,5 +94,18 @@ func TestStampWritesEveryMetadataFile(t *testing.T) {
 	after, _ := os.ReadFile(filepath.Join(root, "build/windows/info.json"))
 	if string(before) != string(after) {
 		t.Errorf("stamp no es idempotente")
+	}
+}
+
+func TestAndroidVersionCode(t *testing.T) {
+	cases := map[string]int{"1.0.61": 1000061, "1.0.74": 1000074, "2.3.4": 2003004}
+	for raw, want := range cases {
+		got, err := androidVersionCode(raw)
+		if err != nil || got != want {
+			t.Errorf("androidVersionCode(%q) = (%d, %v), want %d", raw, got, err, want)
+		}
+	}
+	if _, err := androidVersionCode("1.0"); err == nil {
+		t.Errorf("androidVersionCode aceptó una versión incompleta")
 	}
 }

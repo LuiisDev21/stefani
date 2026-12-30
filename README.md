@@ -18,8 +18,8 @@ your own.
   <a href="docs/screenshots/immersive.png"><img src="docs/screenshots/immersive.png" alt="Immersive cover view with synchronized lyrics, pronunciation, translation and wave progress" width="100%"></a>
 </p>
 
-Windows is the tested desktop platform. Releases also include Linux (amd64)
-and macOS (Apple silicon) builds.
+Windows is the tested desktop platform. Releases publish the Windows build,
+the Microsoft Store MSIX package and the Android APK (arm64).
 
 ## Features
 
@@ -86,12 +86,11 @@ Download your platform's artifact from the
 | --- | --- |
 | Windows (64-bit) | `stefani-windows-amd64.zip` — portable executable and NSIS installer |
 | Windows (MSIX) | `STEFANI-*-amd64.msix` — separately downloadable package |
-| Linux (amd64) | `stefani-linux-amd64.tar.gz` |
-| macOS (Apple silicon) | `stefani-macos-arm64.zip` |
+| Android (arm64) | `stefani-android-arm64.apk` — production-tag APK signed with the debug keystore until `ANDROID_KEYSTORE_*` secrets are configured |
 
-An experimental **Android** build (APK debug, arm64, TinyDroid-friendly) is in
-development; it is not part of the published release assets yet. Build and test
-instructions, current capabilities and limitations live in
+The **Android** build is published from the same release version as Windows and
+the MSIX package. It is still experimental, arm64-only and has no Play Store AAB
+yet. Build and test instructions, current capabilities and limitations live in
 [docs/ANDROID.md](docs/ANDROID.md).
 
 The Windows installer bundles yt-dlp. In desktop builds, **Ajustes → Acerca de**
@@ -192,8 +191,9 @@ and the [CI workflow](.github/workflows/ci.yml).
   line-timed or plain lyrics do not gain invented word timings.
 - Output device selection, effects, seeking and native window integrations
   depend on the source, WebView and operating system.
-- Windows releases can trigger SmartScreen for an untrusted publisher;
-  macOS packages are not signed or notarized by the current workflow.
+- Windows releases can trigger SmartScreen for an untrusted publisher.
+- The Android APK is arm64-only and is signed with the debug keystore until
+  release signing secrets are configured.
 
 ## Release notes
 

@@ -594,6 +594,12 @@ dentro del paquete anuncian el mismo número.
 para About, binarios, instalador, paquetes y MSIX; ningún archivo editado a mano
 en cada envío.
 
+**Actualización Android**: `cmd/stampversion` también escribe `versionName`
+(`1.0.N`) y un `versionCode` monótono (`major × 1.000.000 + minor × 1.000 +
+patch`) en `build/android/app/build.gradle`. El job `android` del workflow
+construye el APK arm64 con `wails3 task android:package ARCH=arm64`; los assets
+publicados son Windows, MSIX y Android (sin builds de Linux ni macOS).
+
 ## ADR-037: login de Google de vuelta en YouTube Music y captura automática
 
 **Contexto**: la ventana de inicio apuntaba `continue` a

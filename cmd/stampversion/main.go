@@ -1,6 +1,6 @@
-// Command stampversion writes one release version into every desktop build
-// metadata file, so the binary, installers and MSIX never carry different
-// numbers.
+// Command stampversion writes one release version into every build metadata
+// file (desktop, MSIX and Android), so the binary, installers, MSIX and APK
+// never carry different numbers.
 package main
 
 import (
@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -25,7 +26,29 @@ var (
 	nfpmPattern       = regexp.MustCompile(`(?m)^version:[ 	]*"[^"]*"`)
 	nsisPattern       = regexp.MustCompile(`(?m)^!define INFO_PRODUCTVERSION "[^"]*"[ 	]*\r?$`)
 	pnpmPattern       = regexp.MustCompile(`(?m)^([ 	]{2}"version"[ 	]*:[ 	]*)"[^"]*"`)
+	// Android Gradle metadata: one dotted version plus a monotonic integer code.
+	androidNamePattern = regexp.MustCompile(`(?m)^([ 	]*versionName[ 	]*=[ 	]*)"[^"]*"`)
+	androidCodePattern = regexp.MustCompile(`(?m)^([ 	]*versionCode[ 	]*=[ 	]*)\d+`)
 )
+
+// androidVersionCode maps major.minor.patch to a monotonically increasing
+// integer (1,000,000 per major, 1,000 per minor, 1 per patch) so every release
+// upgrades an installed APK in place.
+func androidVersionCode(semver string) (int, error) {
+	parts := strings.Split(semver, ".")
+	if len(parts) != 3 {
+		return 0, fmt.Errorf("versión Android %q no válida", semver)
+	}
+	values := make([]int, 3)
+	for i, part := range parts {
+		value, err := strconv.Atoi(part)
+		if err != nil || value < 0 {
+			return 0, fmt.Errorf("versión Android %q no válida", semver)
+		}
+		values[i] = value
+	}
+	return values[0]*1_000_000 + values[1]*1_000 + values[2], nil
+}
 
 // parseVersion normalizes a release tag/version to the 3-part version used by
 // package metadata and the 4-part version required by MSIX and Win32 resources.
@@ -113,6 +136,19 @@ func stamp(root, semver, quad string) error {
 	}
 	if err := stampFile(root, "frontend/package.json", func(content string) (string, error) {
 		return replaceOne(content, pnpmPattern, `${1}"`+semver+`"`)
+	}); err != nil {
+		return err
+	}
+	code, err := androidVersionCode(semver)
+	if err != nil {
+		return err
+	}
+	if err := stampFile(root, "build/android/app/build.gradle", func(content string) (string, error) {
+		content, err := replaceOne(content, androidNamePattern, `${1}"`+semver+`"`)
+		if err != nil {
+			return "", err
+		}
+		return replaceOne(content, androidCodePattern, `${1}`+strconv.Itoa(code))
 	}); err != nil {
 		return err
 	}

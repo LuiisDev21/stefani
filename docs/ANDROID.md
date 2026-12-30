@@ -1,10 +1,11 @@
 # STEFANI en Android
 
-Estado: **MVP experimental en desarrollo**. Todavía no forma parte de los
-artefactos de release (no hay APK/AAB firmado ni publicación en Play Store).
-Lo que hay ya se instala y se prueba en un dispositivo o en
-[TinyDroid](https://github.com/zhinea/tinydroid), una capa de compatibilidad
-Android para Windows que no necesita emulador.
+Estado: **MVP experimental en desarrollo**. Cada release de GitHub publica un
+APK arm64 de producción (`stefani-android-arm64.apk`), firmado con la keystore
+de depuración mientras no se configuren los secretos `ANDROID_KEYSTORE_*`; no
+hay AAB firmado ni publicación en Play Store. El APK se instala y se prueba en
+un dispositivo o en [TinyDroid](https://github.com/zhinea/tinydroid), una capa
+de compatibilidad Android para Windows que no necesita emulador.
 
 ## Qué funciona hoy
 
@@ -182,9 +183,17 @@ se compila con `ARCH=arm64`).
   botón «anterior» confunde su posición con la pista nueva. La actividad deja
   de pausar el WebView para no cortar el audio; si el sistema mata el proceso,
   la música se detiene.
-- **Sin firma de release**: `assembleRelease` usa la keystore de depuración
-  salvo que se exporten `ANDROID_KEYSTORE_*`. Antes de Play Store/Store hace
-  falta keystore propio, versión sellada, AAB y probar en dispositivos reales.
+- **Firma Android**: el job `android` de `.github/workflows/release.yml` compila
+  el APK arm64 con `wails3 task android:package ARCH=arm64`. Si existen los
+  secretos `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS` y `ANDROID_KEY_PASSWORD`, Gradle firma con esa keystore;
+  si no, `assembleRelease` cae a la keystore de depuración. Eso sirve para
+  instalar y probar, pero no para Play Store ni para actualizar sobre una
+  instalación firmada con otra clave. Antes de Play Store hace falta keystore
+  propia, AAB y probar en dispositivos reales.
+- **Versión Android sellada**: `cmd/stampversion` escribe `versionName` (1.0.N)
+  y `versionCode` (1.000.000 × major + 1.000 × minor + patch) en
+  `build/android/app/build.gradle`, igual que los metadatos de Windows y MSIX.
 - **Atrás y edge-to-edge**: verificados en TinyDroid con `adb shell input
   keyevent 4` (cierra reproductor, hoja, búsqueda y en Inicio sale cuando está en
   pausa). Los insets reales de barras/cutout solo se ven en un dispositivo con

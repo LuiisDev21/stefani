@@ -21,17 +21,7 @@ concurrency:
 
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            name: windows-amd64
-          - os: ubuntu-24.04
-            name: linux-amd64
-          - os: macos-latest
-            name: macos-arm64
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     env:
       VERSION: v1.0.${{ github.run_number }}
     steps:
@@ -56,28 +46,6 @@ jobs:
         working-directory: frontend
         run: pnpm install --frozen-lockfile
 
-      # The GTK and WebKit headers pull ~1 GB from a slow mirror on every run and
-      # the build itself takes 20 seconds, so the .deb files are kept between
-      # runs: apt still resolves dependencies, it just finds the files locally.
-      - name: Cache APT archives
-        if: runner.os == 'Linux'
-        uses: actions/cache@v4
-        with:
-          path: /var/cache/apt/archives/*.deb
-          key: apt-${{ runner.os }}-v1
-
-      - name: Install Linux dependencies
-        if: runner.os == 'Linux'
-        run: |
-          # The runner image can list packages.microsoft.com (and Azure CLI);
-          # a transient 403 there makes apt-get update fail even though every
-          # build dependency below lives in Ubuntu's own archive.
-          sudo rm -f /etc/apt/sources.list.d/microsoft* /etc/apt/sources.list.d/azure*
-          sudo apt-get update
-          sudo apt-get install -y \
-            -o APT::Keep-Downloaded-Packages=true \
-            libgtk-3-dev libgtk-4-dev libwebkit2gtk-4.1-dev libwebkitgtk-6.0-dev
-
       - name: Install Wails
         run: |
           go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
@@ -97,7 +65,6 @@ jobs:
       # package. Without it SmartScreen greets every download from GitHub with
       # "unknown publisher".
       - name: Prepare the signing certificate
-        if: runner.os == 'Windows'
         shell: pwsh
         env:
           PFX_BASE64: ${{ secrets.MSIX_CERT_PFX }}
@@ -107,14 +74,12 @@ jobs:
           [IO.File]::WriteAllBytes($path, [Convert]::FromBase64String($env:PFX_BASE64))
 
       - name: Sign the executable
-        if: runner.os == 'Windows'
         shell: pwsh
         env:
           PFX_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
         run: ./scripts/sign-windows.ps1 -Path bin/stefani.exe -CertPassword $env:PFX_PASSWORD
 
       - name: Install NSIS
-        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           choco install nsis --no-progress -y
@@ -129,7 +94,6 @@ jobs:
           }
 
       - name: Build installer
-        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           wails3 generate webview2bootstrapper -dir build/windows/nsis
@@ -139,7 +103,6 @@ jobs:
           Pop-Location
 
       - name: Sign the installer
-        if: runner.os == 'Windows'
         shell: pwsh
         env:
           PFX_PASSWORD: ${{ secrets.MSIX_CERT_PASSWORD }}
@@ -147,12 +110,11 @@ jobs:
 
       # The .pfx must not stay in the runner for the steps that follow.
       - name: Remove the signing certificate
-        if: always() && runner.os == 'Windows'
+        if: always()
         shell: pwsh
         run: Remove-Item "build/windows/msix/store.pfx" -Force -ErrorAction SilentlyContinue
 
       - name: Package (Windows)
-        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
@@ -161,30 +123,111 @@ jobs:
           if (Test-Path bin/stefani-amd64-installer.exe) {
             Copy-Item bin/stefani-amd64-installer.exe dist/
           }
-          Compress-Archive -Path dist/* -DestinationPath stefani-${{ matrix.name }}.zip
-
-      - name: Package (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          mkdir -p dist
-          cp bin/stefani dist/
-          cp bin/yt-dlp dist/
-          tar -czf stefani-${{ matrix.name }}.tar.gz -C dist .
-
-      - name: Package (macOS)
-        if: runner.os == 'macOS'
-        run: |
-          mkdir -p dist
-          if [ -d bin/stefani.app ]; then cp -R bin/stefani.app dist/; else cp bin/stefani dist/; fi
-          cp bin/yt-dlp dist/
-          cd dist && zip -r ../stefani-${{ matrix.name }}.zip .
+          Compress-Archive -Path dist/* -DestinationPath stefani-windows-amd64.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: stefani-${{ matrix.name }}
-          path: |
-            stefani-${{ matrix.name }}.zip
-            stefani-${{ matrix.name }}.tar.gz
+          name: stefani-windows-amd64
+          path: stefani-windows-amd64.zip
+          if-no-files-found: error
+
+  android:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: v1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools" "ndk;29.0.14206865"
+          sdk_root="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          if [ -z "$sdk_root" ]; then
+            echo "Android SDK root not found" >&2
+            exit 1
+          fi
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk_root" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$sdk_root/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - name: Install Wails
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Stamp release version
+        run: go run ./cmd/stampversion -version "$VERSION"
+
+      # Optional production key. Without these secrets gradle falls back to the
+      # debug keystore, which installs fine for testers but cannot update an
+      # app previously signed with a different key.
+      - name: Prepare Android release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "ANDROID_KEYSTORE_BASE64 is not configured; building with the debug keystore fallback."
+            exit 0
+          fi
+          path="$RUNNER_TEMP/android-release.keystore"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$path"
+          chmod 600 "$path"
+          {
+            echo "ANDROID_KEYSTORE_FILE=$path"
+            echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Android release APK
+        run: |
+          set -euo pipefail
+          wails3 task android:package ARCH=arm64
+          cp bin/stefani.apk stefani-android-arm64.apk
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs stefani-android-arm64.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging stefani-android-arm64.apk | sed -n '1p'
+          ls -lh stefani-android-arm64.apk
+
+      - name: Remove Android keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/android-release.keystore"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stefani-android-arm64
+          path: stefani-android-arm64.apk
           if-no-files-found: error
 
   # El paquete de la Store es otro canal: se construye en Windows, con la
@@ -259,7 +302,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build, msix]
+    needs: [build, msix, android]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -293,23 +336,22 @@ jobs:
               echo
               echo "[Changelog completo](https://github.com/${GITHUB_REPOSITORY}/compare/${previous}...${current})"
             else
-              echo "Primera release publicada con binarios para Windows, Linux y macOS."
+              echo "Primera release publicada con binarios para Windows y Android y paquete MSIX."
               echo
               git log --no-merges --pretty='- %s (%h)' -n 40 HEAD
             fi
             echo
             echo "### Descargas"
             echo
-            echo "- **Windows**: stefani-windows-amd64.zip (portable y instalador NSIS)"
+            echo "- **Windows**: stefani-windows-amd64.zip (portable e instalador NSIS)"
             echo "- **Microsoft Store**: STEFANI-${package_version}-amd64.msix"
-            echo "- **Linux**: stefani-linux-amd64.tar.gz"
-            echo "- **macOS (Apple silicon)**: stefani-macos-arm64.zip"
+            echo "- **Android (arm64)**: stefani-android-arm64.apk"
           } > release-notes.md
           cp release-notes.md artifacts/NOTAS-DE-VERSION.md
           cat release-notes.md
 
-      # The updater refuses an installer it cannot match against this list, so it
-      # has to cover every asset that ships in the same release.
+      # The updater refuses an installer it cannot match against this list, so
+      # it has to cover every asset that ships in the same release.
       - name: Publish the checksums
         shell: bash
         run: |
