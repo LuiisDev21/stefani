@@ -3,6 +3,7 @@ import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import { Cover } from "../../components/ui/Cover";
+import { hiResArtwork } from "../../lib/artwork";
 
 /** Isolate the 60fps clock so the mini player chrome stays still. */
 function MiniProgress() {
@@ -40,7 +41,7 @@ export function MobileMiniPlayer() {
         <Cover
           title={current.title}
           artist={current.artist}
-          src={current.artworkUrl}
+          src={hiResArtwork(current.artworkUrl, 128)}
           size={42}
           rounded="rounded-[8px]"
           bordered={false}

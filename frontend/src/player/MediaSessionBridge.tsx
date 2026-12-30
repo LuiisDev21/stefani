@@ -6,7 +6,7 @@ import { useDuration, usePlaybackSecond } from "../player/clock";
 import { usePlayer } from "../stores/playerStore";
 import { clearSession, mediaSessionAvailable, syncMetadata, syncPosition } from "../lib/mediaSession";
 import { isAndroidPlatform } from "../lib/platform";
-import { sendAndroidPlayback } from "../lib/androidBridge";
+import { resolveAndroidArtwork, sendAndroidPlayback } from "../lib/androidBridge";
 
 /**
  * Keeps the OS media session in sync with the player.
@@ -27,6 +27,8 @@ export function MediaSessionBridge() {
   const totalMs = durationMs || current?.durationMs || 0;
   const lastSync = useRef({ id: "", playing: false, second: -100 });
   const serviceActive = useRef(false);
+  const artworkCache = useRef(new Map<string, string>());
+  const artworkPending = useRef(new Set<string>());
 
   useEffect(() => {
     if (!windowsDesktop) return;
@@ -70,13 +72,44 @@ export function MediaSessionBridge() {
     const force = last.id !== current.id || last.playing !== playing;
     if (!force && timeSecond - last.second < 5) return;
     lastSync.current = { id: current.id, playing, second: timeSecond };
+    const artSrc = current.artworkUrl ? hiResArtwork(current.artworkUrl, 544) : "";
+    const cachedArt = artSrc ? artworkCache.current.get(artSrc) : undefined;
     sendAndroidPlayback({
       state: playing ? "playing" : "paused",
       title: current.title,
       artist: current.artist,
       durationMs: totalMs,
       positionMs: Math.min(timeSecond * 1000, Math.max(totalMs, 0)),
+      artworkUrl: cachedArt ?? undefined,
     });
+
+    if (artSrc && cachedArt === undefined && !artworkPending.current.has(artSrc)) {
+      const trackId = current.id;
+      artworkPending.current.add(artSrc);
+      void resolveAndroidArtwork(artSrc).then((art) => {
+        artworkPending.current.delete(artSrc);
+        if (artworkCache.current.size > 12) {
+          const oldest = artworkCache.current.keys().next().value;
+          if (oldest) artworkCache.current.delete(oldest);
+        }
+        artworkCache.current.set(artSrc, art);
+        if (!art) return;
+        const player = usePlayer.getState();
+        if (player.current?.id !== trackId || player.current.artworkUrl !== current.artworkUrl) return;
+        if (!player.playing && !serviceActive.current) return;
+        sendAndroidPlayback({
+          state: player.playing ? "playing" : "paused",
+          title: player.current.title,
+          artist: player.current.artist,
+          durationMs: player.current.durationMs || totalMs,
+          positionMs: Math.min(
+            Math.max(lastSync.current.second, 0) * 1000,
+            Math.max(player.current.durationMs || totalMs, 0),
+          ),
+          artworkUrl: art,
+        });
+      });
+    }
   }, [android, current, playing, timeSecond, totalMs]);
 
   useEffect(() => {

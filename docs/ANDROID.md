@@ -12,19 +12,36 @@ Android para Windows que no necesita emulador.
   (`arm64-v8a`) y el frontend React se sirve desde `https://wails.localhost`
   dentro de un `WebView` Android.
 - **Interfaz móvil propia** (`features/mobile/`), distinta de la de escritorio:
-  cabecera compacta, portada como foco, mini reproductor persistente, barra
-  inferior de 5 destinos (Inicio, Buscar, Biblioteca, Listas, Ajustes),
-  reproductor a pantalla completa con portada grande y controles táctiles, y
-  hojas a pantalla completa para letra, cola y «Acerca de». Biblioteca y
-  búsqueda se diseñaron para el pulgar; Listas y Ajustes reutilizan sus vistas
-  con una capa CSS móvil que oculta la barra de escritorio. Objetivos táctiles
-  de 48 px y sin scroll horizontal.
+  cabecera reducida al título de la pantalla (sin logo, sin corazón y sin línea
+  divisora), portada como foco, mini reproductor persistente, barra inferior de
+  5 destinos (Inicio, Buscar, Biblioteca, Listas, Ajustes), reproductor a
+  pantalla completa con portada grande y controles táctiles, y hojas a pantalla
+  completa para letra, cola y «Acerca de». Favoritos vive en el segmento
+  «Favoritas» de Biblioteca. Biblioteca y búsqueda se diseñaron para el pulgar;
+  Listas y Colección reutilizan sus vistas con una capa CSS móvil que oculta la
+  barra de escritorio. Objetivos táctiles de 48 px y sin scroll horizontal.
+- **Ajustes móviles** (`MobileSettingsView`): lista nativa de categorías
+  agrupadas (Reproductor, Conexiones, Aplicación) que abre pantallas de detalle
+  con botón Volver, al estilo de Ajustes de Android y Spotify. No existe el
+  botón «Guardar cambios»: tema, acento, latido, letras, fuentes y preferencias
+  de audio guardan al tocar; en Proveedor de IA los presets y modelos guardan al
+  tocarse y los campos al perder el foco (la clave se guarda con «Probar
+  conexión»). Ajustes > Apariencia usa tarjetas de tema a una columna.
+- **Reproductor completo**: sin selector de volumen; debajo de la fila
+  shuffle/anterior/play/siguiente/repetir hay tres iconos sin borde ni texto
+  (Letra, Cola y Acerca de), y «Acerca de» usa el icono Sparkles. Las portadas
+  de la lista, el hero, el mini reproductor, el reproductor y las notificaciones
+  piden la miniatura grande (`hiResArtwork`, 128–544 px) en lugar de la de
+  120 px.
 - **Reproducción en segundo plano** (`PlaybackService`): servicio en primer
   plano de tipo `mediaPlayback` con `MediaSession` y notificación MediaStyle
-  (título, artista, anterior, reproducir/pausar, siguiente). El JS publica el
-  estado con `window.wails.stefaniPlayback(json)`; los comandos de la
-  notificación, pantalla de bloqueo y botones del casco llegan como eventos
-  `media:native-command` / `media:native-seek`. La actividad no llama a
+  (título, artista, carátula, anterior, reproducir/pausar, siguiente). El JS
+  publica el estado con `window.wails.stefaniPlayback(json)`, incluida la
+  carátula en alta resolución: las URL públicas las descarga el servicio y las
+  portadas locales relativas se envían como data URL; el servicio las decodifica
+  en segundo plano y actualiza la notificación y `MediaSession`. Los comandos
+  de la notificación, pantalla de bloqueo y botones del casco llegan como
+  eventos `media:native-command` / `media:native-seek`. La actividad no llama a
   `webView.onPause()`, así que el `<audio>` del WebView sigue sonando mientras
   el proceso está vivo. La notificación se inicia al primer play y se detiene
   al quedar la cola vacía o al cerrar la actividad.
@@ -151,10 +168,11 @@ se compila con `ARCH=arm64`).
   una app a la vez y detiene la app al pulsar Home (su documentación lo dice:
   «One app at a time. Nothing goes on in the background»). La reproducción con
   pantalla apagada, la notificación y los controles de bloqueo solo pueden
-  verificarse en un Android real. La notificación muestra título y artista; la
-  carátula todavía no se envía al servicio. La actividad deja de pausar el
-  WebView para no cortar el audio; si el sistema mata el proceso, la música se
-  detiene.
+  verificarse en un Android real. El servicio decodifica la carátula (se
+  registra `StefaniPlayback: artwork decoded=true` en logcat de debug), pero la
+  superficie de la notificación no se dibuja en TinyDroid. La actividad deja de
+  pausar el WebView para no cortar el audio; si el sistema mata el proceso, la
+  música se detiene.
 - **Sin firma de release**: `assembleRelease` usa la keystore de depuración
   salvo que se exporten `ANDROID_KEYSTORE_*`. Antes de Play Store/Store hace
   falta keystore propio, versión sellada, AAB y probar en dispositivos reales.

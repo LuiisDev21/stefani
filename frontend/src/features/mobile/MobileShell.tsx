@@ -1,15 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Heart } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { useApp } from "../../stores/appStore";
-import { LogoMark } from "../../components/ui/Logo";
 import { Toast } from "../../components/ui/Toast";
 import { PlaylistPicker } from "../../components/track/PlaylistPicker";
 import { MediaSessionBridge } from "../../player/MediaSessionBridge";
 import { FavoritesView } from "../favorites/FavoritesView";
 import { CollectionView } from "../collection/CollectionView";
 import { PlaylistsView } from "../playlists/PlaylistsView";
-import { SettingsView } from "../settings/SettingsView";
+import { MobileSettingsView } from "./MobileSettingsView";
 import { MobileHome } from "./MobileHome";
 import { MobileSearchView } from "./MobileSearchView";
 import { MobileLibraryView } from "./MobileLibraryView";
@@ -134,50 +133,38 @@ export function MobileShell() {
   return (
     <TooltipProvider delayDuration={350}>
       <div className="mobile-shell">
-        <header className="m-header">
-          <div className="m-header-lead">
-            {showBack ? (
-              <button type="button" className="m-icon-btn m-header-back" onClick={onBack} aria-label="Retroceder">
-                <ChevronLeft size={24} aria-hidden="true" />
-              </button>
-            ) : (
-              <span className="m-header-mark" aria-hidden="true">
-                <LogoMark size={21} />
-              </span>
-            )}
-            <h1 className="m-header-title">{title}</h1>
-          </div>
-          {!searchOpen ? (
-            <button
-              type="button"
-              className="m-icon-btn"
-              aria-label="Favoritos"
-              aria-current={view === "favorites" ? "page" : undefined}
-              data-active={view === "favorites" || undefined}
-              onClick={() => go("favorites")}
-            >
-              <Heart size={20} className={view === "favorites" ? "fill-current" : undefined} aria-hidden="true" />
-            </button>
-          ) : null}
-        </header>
+        {view === "settings" && !searchOpen ? (
+          <MobileSettingsView />
+        ) : (
+          <>
+            <header className="m-header">
+              <div className="m-header-lead">
+                {showBack ? (
+                  <button type="button" className="m-icon-btn m-header-back" onClick={onBack} aria-label="Retroceder">
+                    <ChevronLeft size={24} aria-hidden="true" />
+                  </button>
+                ) : null}
+                <h1 className="m-header-title">{title}</h1>
+              </div>
+            </header>
 
-        <main className="m-scroll" id="mobile-main" aria-label="Contenido">
-          {searchOpen ? (
-            <MobileSearchView />
-          ) : view === "home" ? (
-            <MobileHome openSearch={() => setSearchOpen(true)} />
-          ) : view === "library" ? (
-            <MobileLibraryView openSearch={() => setSearchOpen(true)} />
-          ) : view === "favorites" ? (
-            <FavoritesView />
-          ) : view === "collection" ? (
-            <CollectionView />
-          ) : view === "playlists" ? (
-            <PlaylistsView />
-          ) : view === "settings" ? (
-            <SettingsView />
-          ) : null}
-        </main>
+            <main className="m-scroll" id="mobile-main" aria-label="Contenido">
+              {searchOpen ? (
+                <MobileSearchView />
+              ) : view === "home" ? (
+                <MobileHome openSearch={() => setSearchOpen(true)} />
+              ) : view === "library" ? (
+                <MobileLibraryView openSearch={() => setSearchOpen(true)} />
+              ) : view === "favorites" ? (
+                <FavoritesView />
+              ) : view === "collection" ? (
+                <CollectionView />
+              ) : view === "playlists" ? (
+                <PlaylistsView />
+              ) : null}
+            </main>
+          </>
+        )}
 
         <div className="m-dock">
           <MobileMiniPlayer />

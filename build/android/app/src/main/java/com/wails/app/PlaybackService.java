@@ -8,17 +8,29 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
+import android.util.Base64;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
 
 import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * Media playback foreground service tied to the WebView audio player.
@@ -51,6 +63,11 @@ public class PlaybackService extends Service {
     private String artist = "";
     private long durationMs = 0;
     private long positionMs = 0;
+    private Handler mainHandler;
+    private Bitmap artworkBitmap;
+    private String artworkKey = "";
+    private String trackIdentity = "";
+    private final Set<String> artworkLoading = new HashSet<>();
 
     public static boolean isRunning() {
         return running;
@@ -64,6 +81,7 @@ public class PlaybackService extends Service {
     public void onCreate() {
         super.onCreate();
         running = true;
+        mainHandler = new Handler(Looper.getMainLooper());
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             NotificationChannel channel = new NotificationChannel(
@@ -120,12 +138,20 @@ public class PlaybackService extends Service {
             artist = o.optString("artist", "");
             durationMs = Math.max(0, o.optLong("durationMs", 0));
             positionMs = Math.max(0, o.optLong("positionMs", 0));
+            String identity = title + "\u0000" + artist;
+            if (!identity.equals(trackIdentity)) {
+                trackIdentity = identity;
+                artworkKey = "";
+                artworkBitmap = null;
+            }
+            String artUrl = o.optString("artworkUrl", "");
+            if (!artUrl.isEmpty() && !artUrl.equals(artworkKey)) {
+                artworkKey = artUrl;
+                artworkBitmap = null;
+                loadArtwork(artUrl);
+            }
 
-            session.setMetadata(new MediaMetadata.Builder()
-                    .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                    .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                    .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
-                    .build());
+            session.setMetadata(buildMetadata());
             long actions = PlaybackState.ACTION_PLAY
                     | PlaybackState.ACTION_PAUSE
                     | PlaybackState.ACTION_PLAY_PAUSE
@@ -141,21 +167,103 @@ public class PlaybackService extends Service {
                             playing ? 1f : 0f)
                     .build());
             session.setActive(true);
-
-            Notification notification = buildNotification();
-            if (!foregroundStarted) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
-                } else {
-                    startForeground(NOTIFICATION_ID, notification);
-                }
-                foregroundStarted = true;
-            } else {
-                NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-                if (nm != null) nm.notify(NOTIFICATION_ID, notification);
-            }
+            publishNotification();
         } catch (Exception e) {
             Log.e(TAG, "Playback update failed", e);
+        }
+    }
+
+    private MediaMetadata buildMetadata() {
+        MediaMetadata.Builder builder = new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs);
+        if (artworkBitmap != null) {
+            builder.putBitmap(MediaMetadata.METADATA_KEY_ART, artworkBitmap);
+            builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artworkBitmap);
+        }
+        return builder.build();
+    }
+
+    private void publishNotification() {
+        if (session == null) return;
+        session.setMetadata(buildMetadata());
+        Notification notification = buildNotification();
+        if (!foregroundStarted) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+            foregroundStarted = true;
+        } else {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) nm.notify(NOTIFICATION_ID, notification);
+        }
+    }
+
+    /**
+     * Cover art arrives as a public http(s) URL (downloaded here) or as a data
+     * URL for local covers the Java side cannot reach. Loading happens off the
+     * main thread; when it lands, metadata and notification are refreshed.
+     */
+    private void loadArtwork(final String value) {
+        if (value == null || value.isEmpty() || artworkLoading.contains(value)) return;
+        artworkLoading.add(value);
+        new Thread(() -> {
+            Bitmap bitmap = decodeArtwork(value);
+            if (mainHandler != null) {
+                if (BuildConfig.DEBUG) Log.d(TAG, "artwork decoded=" + (bitmap != null));
+                mainHandler.post(() -> {
+                    artworkLoading.remove(value);
+                    if (!value.equals(artworkKey)) return;
+                    artworkBitmap = bitmap;
+                    if (session != null) publishNotification();
+                });
+            }
+        }, "stefani-artwork").start();
+    }
+
+    @Nullable
+    private Bitmap decodeArtwork(String value) {
+        try {
+            byte[] bytes;
+            if (value.startsWith("data:")) {
+                int comma = value.indexOf(',');
+                if (comma < 0) return null;
+                bytes = Base64.decode(value.substring(comma + 1), Base64.DEFAULT);
+            } else if (value.startsWith("http://") || value.startsWith("https://")) {
+                HttpURLConnection connection = (HttpURLConnection) new URL(value).openConnection();
+                connection.setConnectTimeout(5000);
+                connection.setReadTimeout(7000);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0");
+                try (InputStream in = connection.getInputStream();
+                     ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) {
+                        out.write(buffer, 0, read);
+                        if (out.size() > 2_000_000) return null;
+                    }
+                    bytes = out.toByteArray();
+                } finally {
+                    connection.disconnect();
+                }
+            } else {
+                return null;
+            }
+            if (bytes == null || bytes.length == 0) return null;
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, bounds);
+            int sample = 1;
+            while (Math.max(bounds.outWidth, bounds.outHeight) / sample > 512) sample *= 2;
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sample;
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, options);
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -205,20 +313,18 @@ public class PlaybackService extends Service {
                 .addAction(previous)
                 .addAction(toggle)
                 .addAction(next);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            builder.setStyle(new Notification.MediaStyle()
-                    .setMediaSession(session.getSessionToken())
-                    .setShowActionsInCompactView(0, 1, 2));
-        } else {
-            builder.setStyle(new Notification.MediaStyle()
-                    .setMediaSession(session.getSessionToken())
-                    .setShowActionsInCompactView(0, 1, 2));
-        }
+        if (artworkBitmap != null) builder.setLargeIcon(artworkBitmap);
+        builder.setStyle(new Notification.MediaStyle()
+                .setMediaSession(session.getSessionToken())
+                .setShowActionsInCompactView(0, 1, 2));
         return builder.build();
     }
 
     private void stopPlayback() {
         currentPlaying = false;
+        artworkKey = "";
+        trackIdentity = "";
+        artworkBitmap = null;
         try {
             if (session != null) {
                 session.setActive(false);
@@ -236,6 +342,9 @@ public class PlaybackService extends Service {
     public void onDestroy() {
         running = false;
         currentPlaying = false;
+        artworkKey = "";
+        trackIdentity = "";
+        artworkBitmap = null;
         try {
             if (session != null) {
                 session.setActive(false);

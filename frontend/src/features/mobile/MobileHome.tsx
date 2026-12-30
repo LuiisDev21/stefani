@@ -3,6 +3,7 @@ import { Headphones, Pause, Play, Search, Upload } from "lucide-react";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { formatTime } from "../../lib/format";
+import { hiResArtwork } from "../../lib/artwork";
 import { Button } from "../../components/ui/Button";
 import { Cover } from "../../components/ui/Cover";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -72,7 +73,7 @@ export function MobileHome({ openSearch }: { openSearch: () => void }) {
             <Cover
               title={heroTrack.title}
               artist={heroTrack.artist}
-              src={heroTrack.artworkUrl}
+              src={hiResArtwork(heroTrack.artworkUrl, 320)}
               size={112}
               rounded="rounded-[12px]"
               className="m-hero-cover"

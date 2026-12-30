@@ -7,6 +7,7 @@ import { ArtworkRail } from "./ArtworkRail";
 import { Cover } from "../ui/Cover";
 import { SectionTitle } from "../ui/SectionTitle";
 import type { Shelf, ShelfItem } from "../../lib/types";
+import { hiResArtwork } from "../../lib/artwork";
 
 const SONG_PREVIEW = 8;
 
@@ -54,7 +55,7 @@ export function ShelfRow({ shelf }: { shelf: Shelf }) {
                 onClick={() => open(item)}
                 className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left"
               >
-                <Cover title={item.title} src={item.cover} size={40} rounded="rounded-[6px]" />
+                <Cover title={item.title} src={hiResArtwork(item.cover, 160)} size={40} rounded="rounded-[6px]" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-semibold text-ink">{item.title}</span>
                   <span className="block truncate text-[12px] text-muted">{item.subtitle || item.artist}</span>
@@ -88,7 +89,7 @@ export function ShelfRow({ shelf }: { shelf: Shelf }) {
                 className="block w-full rounded-[10px] text-left"
                 aria-label={(item.videoId && !item.listId ? "Reproducir " : "Abrir ") + item.title}
               >
-                <Cover title={item.title} src={item.cover} size={152} bordered={false} className="home-shelf-art" rounded={!item.listId && !item.videoId && item.artistId ? "rounded-full" : "rounded-[10px]"} />
+                <Cover title={item.title} src={hiResArtwork(item.cover, 320)} size={152} bordered={false} className="home-shelf-art" rounded={!item.listId && !item.videoId && item.artistId ? "rounded-full" : "rounded-[10px]"} />
                 <span className="mt-2 block line-clamp-2 text-[13px] font-medium leading-[1.35] text-body group-hover:text-ink">
                   {item.title}
                 </span>

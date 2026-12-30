@@ -381,24 +381,33 @@ Spotify y Apple Music; guía de fondo y MediaSession de Android; Material 3:
 - **Design Read**: reproductor Android para escucha diaria, lenguaje de sala de
   escucha nocturna, dial `ENERGY 2 / RHYTHM 2 / MOTION 1`. La ambición está en
   la portada y el reproductor completo; el resto se queda callado.
-- **Estructura**: cabecera compacta de 56 px con marca o volver + título
-  (21 px/640) y corazón de Favoritos; contenido con scroll propio; dock inferior
-  con mini reproductor (portada 42 px, título/artista, play/pausa, siguiente,
-  línea de progreso de 2 px) sobre una barra de 5 pestañas (Inicio, Buscar,
-  Biblioteca, Listas, Ajustes) con indicador de píldora en la activa. El
-  contenido nunca queda debajo del dock.
-- **Reutilización**: Listas, Colección, Favoritos y Ajustes usan sus vistas de
-  escritorio dentro de `.mobile-shell`; la capa móvil oculta `.stage-heading`,
-  convierte Ajustes en una columna con secciones en píldoras que envuelven, y
-  compacta las filas de pistas. Inicio, Buscar, Biblioteca, el mini reproductor,
+- **Estructura**: cabecera compacta de 56 px solo con el título de la pantalla
+  (21 px/640) y botón Volver en subpáginas; sin logo, sin corazón y sin línea
+  divisora. Favoritos se alcanza desde el segmento «Favoritas» de Biblioteca.
+  Contenido con scroll propio; dock inferior con mini reproductor (portada
+  42 px, título/artista, play/pausa, siguiente, línea de progreso de 2 px)
+  sobre una barra de 5 pestañas (Inicio, Buscar, Biblioteca, Listas, Ajustes)
+  con indicador de píldora en la activa. El contenido nunca queda debajo del
+  dock.
+- **Reutilización**: Listas, Colección y Favoritos usan sus vistas de escritorio
+  dentro de `.mobile-shell`; la capa móvil oculta `.stage-heading` y compacta
+  las filas de pistas. Inicio, Buscar, Biblioteca, Ajustes, el mini reproductor,
   el reproductor completo y la hoja son componentes propios.
+- **Ajustes**: hub nativo de filas agrupadas con icono, resumen real y chevron
+  (patrón de Ajustes de Android y Spotify) que abre pantallas de detalle con
+  cabecera y Volver. Cada control guarda al tocarse, sin botón «Guardar
+  cambios»; Proveedor de IA guarda presets/modelos al tocar y campos al perder
+  el foco. Las tarjetas de tema se apilan a una columna y los objetivos son de
+  44–64 px.
 - **Reproductor completo**: overlay fijo a pantalla completa, cabecera con
-  chevron abajo y contexto «Reproduciendo», portada centrada de hasta 320 px
-  (36 dvh), título 24 px, artista en botón, corazón y añadir a lista de 48 px,
+  chevron abajo y contexto «Reproduciendo», portada centrada de hasta 340 px
+  (40 dvh), título 24 px, artista en botón, corazón y añadir a lista de 48 px,
   progreso ondulado de la casa, fila shuffle/anterior/play 72 px/siguiente/
-  repetir, tres opciones etiquetadas (Letra, Cola, Acerca de) y volumen al pie.
-  Fondo: la portada al 34 % con máscara degradada y un scrim al color del
-  lienzo; sin blur decorativo.
+  repetir y, debajo, tres iconos sin texto ni borde (Letra, Cola y Acerca de
+  con Sparkles) al mismo peso que los controles de transporte. Sin selector de
+  volumen. Fondo: la portada al 34 % con máscara degradada y un scrim al color
+  del lienzo; sin blur decorativo. El modal de añadir a lista vive por encima
+  del reproductor (z-index 40/50 frente a 28/30 de las capas móviles).
 - **Hoja**: Letra, Cola y Acerca de se abren como hoja a pantalla completa
   (`role="dialog"`) con cabecera propia; se oculta la cabecera interna de
   `SidePanel` para no duplicar títulos y se desactiva el separador de ancho.

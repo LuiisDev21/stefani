@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import {
   ChevronDown,
-  Info,
   ListMusic,
   Mic,
   Pause,
@@ -11,16 +10,15 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
-  Volume2,
-  VolumeX,
+  Sparkles,
 } from "lucide-react";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import { formatTime } from "../../lib/format";
+import { hiResArtwork } from "../../lib/artwork";
 import { Cover } from "../../components/ui/Cover";
 import { WavyProgress } from "../../components/ui/WavyProgress";
-import { Slider } from "../../components/ui/Slider";
 import { FavoriteButton } from "../../components/track/FavoriteButton";
 import { PlaylistSongButton } from "../../components/track/PlaylistSongButton";
 
@@ -56,15 +54,11 @@ export function MobileNowPlaying() {
   const loading = usePlayer((state) => state.loading);
   const shuffle = usePlayer((state) => state.shuffleOrder !== null);
   const repeat = usePlayer((state) => state.repeat);
-  const volume = usePlayer((state) => state.volume);
-  const muted = usePlayer((state) => state.muted);
   const toggle = usePlayer((state) => state.toggle);
   const next = usePlayer((state) => state.next);
   const previous = usePlayer((state) => state.previous);
   const toggleShuffle = usePlayer((state) => state.toggleShuffle);
   const setRepeat = usePlayer((state) => state.setRepeat);
-  const setVolume = usePlayer((state) => state.setVolume);
-  const toggleMute = usePlayer((state) => state.toggleMute);
 
   const setImmersive = useApp((state) => state.setImmersive);
   const openArtist = useApp((state) => state.openArtist);
@@ -80,6 +74,7 @@ export function MobileNowPlaying() {
 
   if (!current) return null;
 
+  const artwork = hiResArtwork(current.artworkUrl, 544);
   const cycleRepeat = () => setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off");
   const openSheet = (panel: "lyrics" | "queue" | "about") => {
     setSidePanel(panel);
@@ -89,7 +84,7 @@ export function MobileNowPlaying() {
   return (
     <div className="m-now" role="dialog" aria-modal="true" aria-label="Reproductor">
       <div className="m-now-bg" aria-hidden="true">
-        {current.artworkUrl ? <img src={current.artworkUrl} alt="" draggable={false} /> : null}
+        {artwork ? <img src={artwork} alt="" draggable={false} /> : null}
         <span className="m-now-scrim" />
       </div>
 
@@ -112,7 +107,7 @@ export function MobileNowPlaying() {
           <Cover
             title={current.title}
             artist={current.artist}
-            src={current.artworkUrl}
+            src={artwork}
             size={320}
             rounded="rounded-[16px]"
             className="m-now-cover"
@@ -186,51 +181,31 @@ export function MobileNowPlaying() {
         <div className="m-now-secondary" role="group" aria-label="Más opciones">
           <button
             type="button"
-            className="m-now-option"
+            className="m-now-ctl"
+            aria-label="Letra"
             aria-pressed={panelOpen && sidePanel === "lyrics"}
             onClick={() => openSheet("lyrics")}
           >
-            <Mic size={18} aria-hidden="true" />
-            <span>Letra</span>
+            <Mic size={20} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="m-now-option"
+            className="m-now-ctl"
+            aria-label="Cola"
             aria-pressed={panelOpen && sidePanel === "queue"}
             onClick={() => openSheet("queue")}
           >
-            <ListMusic size={18} aria-hidden="true" />
-            <span>Cola</span>
+            <ListMusic size={20} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="m-now-option"
+            className="m-now-ctl"
+            aria-label="Acerca de esta canción"
             aria-pressed={panelOpen && sidePanel === "about"}
             onClick={() => openSheet("about")}
           >
-            <Info size={18} aria-hidden="true" />
-            <span>Acerca de</span>
+            <Sparkles size={20} aria-hidden="true" />
           </button>
-        </div>
-
-        <div className="m-now-volume">
-          <button
-            type="button"
-            className="m-icon-btn"
-            aria-label={muted ? "Activar sonido" : "Silenciar"}
-            aria-pressed={muted}
-            onClick={toggleMute}
-          >
-            {muted || volume === 0 ? <VolumeX size={19} aria-hidden="true" /> : <Volume2 size={19} aria-hidden="true" />}
-          </button>
-          <Slider
-            label="Volumen"
-            value={muted ? 0 : Math.round(volume * 100)}
-            max={100}
-            onChange={(value) => setVolume(value / 100)}
-            format={(value) => `${value}%`}
-            className="m-now-volume-slider"
-          />
         </div>
       </div>
     </div>

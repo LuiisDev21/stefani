@@ -2,6 +2,7 @@ import { PlaylistSongButton, playlistContext } from "../track/PlaylistSongButton
 import { useApp } from "../../stores/appStore";
 import { Play } from "lucide-react";
 import type { Track } from "../../lib/types";
+import { hiResArtwork } from "../../lib/artwork";
 import { cn } from "../../lib/cn";
 
 interface MediaCardProps {
@@ -29,7 +30,7 @@ export function MediaCard({ track, onPlay, className }: MediaCardProps) {
     <button type="button" onClick={onPlay} className={cn("w-full text-left", className)}>
       <div className="stage-media-cover relative aspect-square w-full overflow-hidden rounded-[10px] bg-card">
         {track.artworkUrl ? (
-          <img src={track.artworkUrl} alt="" loading="lazy" className="h-full w-full object-cover" draggable={false} />
+          <img src={hiResArtwork(track.artworkUrl, 320)} alt="" loading="lazy" className="h-full w-full object-cover" draggable={false} />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <span className="text-[28px] font-semibold tracking-[-0.02em] text-ash">{initials}</span>

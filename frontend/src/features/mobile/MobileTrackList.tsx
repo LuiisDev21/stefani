@@ -4,6 +4,7 @@ import { cn } from "../../lib/cn";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { Cover } from "../../components/ui/Cover";
+import { hiResArtwork } from "../../lib/artwork";
 
 interface MobileTrackListProps {
   tracks: Track[];
@@ -49,7 +50,7 @@ export function MobileTrackList({ tracks, onAdd, className }: MobileTrackListPro
               }
             >
               <span className="m-track-art">
-                <Cover title={track.title} artist={track.artist} src={track.artworkUrl} size={48} rounded="rounded-[8px]" />
+                <Cover title={track.title} artist={track.artist} src={hiResArtwork(track.artworkUrl, 160)} size={48} rounded="rounded-[8px]" />
                 <span className="m-track-glyph" data-active={active || undefined} aria-hidden="true">
                   {isPlaying ? <Pause size={15} className="fill-current" /> : <Play size={15} className="fill-current" />}
                 </span>

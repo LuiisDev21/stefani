@@ -8,9 +8,9 @@
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
 | Go (raiz) | `go test . -count=1` | **6 pruebas, main package** (flags del login ventana, render por hardware y apoyo Android) |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **245 pruebas, 34 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **247 pruebas, 34 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
-| E2E | `pnpm exec playwright test` | **43 pruebas, todas pasan** contra el build `server` real |
+| E2E | `pnpm exec playwright test` | **44 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
 | Humo nativo (Windows) | script `stefani-native-smoke.ps1` | ventana "STEFANI" abierta, DB y WAV creados, cierre limpio (exit 0) y geometria persistida en `config.json` |
 
@@ -200,12 +200,16 @@
   Android (el culpable de que la canción avanzara sin sonar) y que en
   escritorio sí lo adjunta.
 - `lib/androidBridge.test.ts` comprueba que el estado del reproductor se envía
-  como JSON por `window.wails.stefaniPlayback` y que fuera de Android es un
-  no-op.
+  como JSON por `window.wails.stefaniPlayback` (incluida la carátula) y que
+  `resolveAndroidArtwork` deja pasar URL públicas y convierte portadas relativas
+  en data URL.
 - `e2e/mobile.spec.ts` (viewport 432×768, `?mobile=1`) recorre la shell móvil:
-  pestañas, búsqueda, mini reproductor, reproductor completo, hoja de letra y
-  el enrutado de `window.__stefaniAndroidBack` (reproductor → hoja → búsqueda →
-  Inicio).
+  pestañas, búsqueda, mini reproductor, selector de listas abierto sobre el
+  reproductor completo, ausencia de volumen y de etiquetas en las acciones
+  secundarias, hoja de letra y el enrutado de `window.__stefaniAndroidBack`
+  (reproductor → hoja → búsqueda → Inicio). El segundo test abre el hub de
+  Ajustes, entra en Apariencia y Letras, comprueba que no hay «Guardar cambios»
+  y que los cambios (tema, interruptor de pronunciación) se aplican al tocar.
 - `SettingsView.test.tsx` verifica que en Android se oculta «Conectar» con el
   aviso de cuenta no disponible y que no se muestra el efecto de ventana.
 - La prueba manual en TinyDroid (APK debug arm64) está descrita en

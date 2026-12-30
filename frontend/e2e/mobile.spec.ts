@@ -15,12 +15,15 @@ test.describe("STEFANI mobile shell", () => {
     await page.goto("/?mobile=1");
     await expect(page.getByRole("heading", { name: "Inicio", exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Navegación principal" })).toBeVisible();
-    // The desktop title bar and its hamburger must not appear.
+    // The desktop title bar and its hamburger must not appear. The mobile header
+    // is just the screen title: no logo mark, no favourites heart, no divider.
     await expect(page.getByRole("button", { name: "Abrir navegación" })).toHaveCount(0);
+    await expect(page.locator(".m-header button[aria-label='Favoritos']")).toHaveCount(0);
+    await expect(page.locator(".m-header-mark")).toHaveCount(0);
     return errors;
   }
 
-  test("tabs, search, full player and Android back route", async ({ page }) => {
+  test("tabs, search, list picker, full player and Android back route", async ({ page }) => {
     const errors = await openMobile(page);
     const tabs = page.getByRole("navigation", { name: "Navegación principal" });
 
@@ -40,6 +43,22 @@ test.describe("STEFANI mobile shell", () => {
     await expect(mini).toBeVisible();
     await mini.click();
     await expect(page.getByRole("dialog", { name: "Reproductor" })).toBeVisible();
+
+    // Volume is gone; secondary actions are icon-only, and About uses Sparkles.
+    await expect(page.getByRole("slider", { name: "Volumen" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Acerca de", exact: true })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Acerca de esta canción" }).locator("svg.lucide-sparkles"),
+    ).toHaveCount(1);
+
+    // Add to list opens above the full player instead of hiding behind it.
+    await page.getByRole("button", { name: "Agregar a una lista" }).click();
+    const picker = page.getByRole("dialog", { name: "Agregar a una lista" });
+    await expect(picker).toBeVisible();
+    await expect(picker.getByRole("searchbox", { name: "Buscar listas" })).toBeVisible();
+    await picker.getByRole("button", { name: "Listo" }).click();
+    await expect(picker).toHaveCount(0);
+
     // Android Back closes the full player first.
     expect(await page.evaluate(() => (window as unknown as { __stefaniAndroidBack?: () => boolean }).__stefaniAndroidBack?.())).toBe(true);
     await expect(page.getByRole("dialog", { name: "Reproductor" })).toHaveCount(0);
@@ -58,6 +77,45 @@ test.describe("STEFANI mobile shell", () => {
     await tabs.getByRole("button", { name: "Inicio" }).click();
     await expect(page.getByRole("heading", { name: "Inicio", exact: true })).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __stefaniAndroidBack?: () => boolean }).__stefaniAndroidBack?.())).toBe(false);
+
+    expect(errors).toEqual([]);
+  });
+
+  test("settings open as a hub of detail screens and save on touch", async ({ page }) => {
+    const errors = await openMobile(page);
+    const tabs = page.getByRole("navigation", { name: "Navegación principal" });
+
+    await tabs.getByRole("button", { name: "Ajustes" }).click();
+    await expect(page.getByRole("heading", { name: "Ajustes", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Reproductor", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conexiones", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: /^Apariencia/ }).click();
+    await expect(page.getByRole("heading", { name: "Apariencia", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
+    // Theme cards are full width and apply immediately.
+    await expect(page.locator(".theme-gallery").first()).toHaveCSS("grid-template-columns", /\d+px/);
+    await page.getByRole("button", { name: "Claro", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-stefani-theme", "papel");
+    await page.getByRole("button", { name: "Oscuro", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-stefani-theme", "stefani");
+
+    await page.getByRole("button", { name: "Volver a ajustes" }).click();
+    await page.getByRole("button", { name: /^Letras/ }).click();
+    await expect(page.getByRole("heading", { name: "Letras", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
+    const pronunciation = page.getByRole("switch", { name: "Mostrar pronunciación" });
+    const before = await pronunciation.getAttribute("aria-checked");
+    await pronunciation.click();
+    await expect(pronunciation).not.toHaveAttribute("aria-checked", before ?? "");
+    await pronunciation.click();
+
+    await page.getByRole("button", { name: "Volver a ajustes" }).click();
+    await page.getByRole("button", { name: /^Proveedor de IA/ }).click();
+    await expect(page.getByRole("heading", { name: "Proveedor de IA", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Guardar cambios" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Probar conexión" })).toBeVisible();
 
     expect(errors).toEqual([]);
   });
