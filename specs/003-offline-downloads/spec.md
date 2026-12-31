@@ -8,6 +8,12 @@
 
 **Input**: User description: "quiero agregar descarga offline de canciones tanto en la versión de Android como en la de escritorio; investiga a fondo cómo hacerlo de una manera correcta antes de empezar a planear."
 
+## Clarifications
+
+### Session 2026-12-31
+
+- Q: Al cambiar la carpeta de descargas en escritorio, ¿qué debe pasar con las descargas que ya existen? → A: Las descargas existentes se quedan en su ubicación actual; solo las nuevas van a la nueva carpeta.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Descargar una canción y escucharla sin conexión (Priority: P1)
@@ -74,7 +80,7 @@ Como oyente, quiero saber dónde se guardan las descargas y poder elegir la carp
 1. **Given** la app en escritorio, **When** el usuario elige una carpeta de descargas válida, **Then** las descargas nuevas se guardan allí y la app muestra la ubicación actual.
 2. **Given** una carpeta sin permisos de escritura o una ruta inválida en escritorio, **When** el usuario intenta usarla, **Then** la app muestra un error claro y conserva la carpeta anterior.
 3. **Given** la app en Android, **When** el usuario descarga una canción y reinicia la app, **Then** la descarga sigue disponible sin haber solicitado permiso de almacenamiento externo.
-4. **Given** una descarga completada en escritorio, **When** el usuario cambia la carpeta de descargas, **Then** las descargas existentes no se pierden y la app mantiene un registro coherente de su ubicación.
+4. **Given** una descarga completada en escritorio, **When** el usuario cambia la carpeta de descargas, **Then** la descarga existente permanece en su ubicación original y sigue disponible sin conexión, y las descargas nuevas se guardan en la nueva carpeta.
 
 ---
 
@@ -109,7 +115,7 @@ Como oyente, quiero saber dónde se guardan las descargas y poder elegir la carp
 - **FR-009**: Las descargas MUST tener un límite de trabajos simultáneos que no degrade la reproducción en curso; la cola MUST sobrevivir a reinicios y reanudar o reintentar lo que corresponda.
 - **FR-010**: La app MUST reintentar automáticamente fallos transitorios con un límite acotado y refrescar una dirección caducada cuando sea posible; los fallos permanentes MUST mostrar un error claro y no entrar en un bucle infinito.
 - **FR-011**: La app MUST mostrar el tamaño de cada descarga y el total ocupado, avisar cuando el espacio esté por agotarse y manejar errores de escritura sin dejar una descarga completa falsa.
-- **FR-012**: En escritorio, el usuario MUST poder elegir la carpeta de descargas; debe existir una carpeta por defecto, los cambios de carpeta MUST conservar el registro de descargas existentes y una ruta inválida MUST rechazarse sin perder la configuración anterior.
+- **FR-012**: En escritorio, el usuario MUST poder elegir la carpeta de descargas; debe existir una carpeta por defecto, los cambios de carpeta MUST conservar las descargas existentes en su ubicación original y disponibles, MUST enviar solo las descargas nuevas a la carpeta elegida y MUST rechazar una ruta inválida sin perder la configuración anterior.
 - **FR-013**: En Android, las descargas MUST guardarse en el almacenamiento propio de la app y sobrevivir a reinicios sin pedir permiso de almacenamiento externo; si la app deja de estar en primer plano, las descargas en curso MUST pausarse y reanudarse automáticamente al volver, sin perder progreso.
 - **FR-014**: La descarga MUST usar solo la sesión o el mecanismo de reproducción ya disponible en la plataforma; no MUST pedir una cuenta nueva ni prometer una calidad que la cuenta o la región no permitan.
 - **FR-015**: La app MUST validar la identidad de la canción, las direcciones y los nombres de archivo; MUST impedir rutas fuera de la carpeta de descargas y MUST no escribir credenciales, cookies ni direcciones firmadas en registros o archivos de la biblioteca.
@@ -124,7 +130,7 @@ Como oyente, quiero saber dónde se guardan las descargas y poder elegir la carp
 - **Descarga**: canción identificada por su origen y su identificador, estado, progreso, tamaño, referencia a la copia local, metadatos disponibles (título, artista, álbum, duración, portada y letra) y fechas de creación y finalización.
 - **Trabajo de descarga**: solicitud de una canción o de un conjunto (álbum o lista), con su estado, elementos pendientes, completados, omitidos y fallidos, y reintentos.
 - **Colección de descargas**: conjunto de descargas completadas de la biblioteca, con resumen de espacio y acciones de reproducción y eliminación; es independiente de los archivos importados localmente.
-- **Preferencias de descarga**: carpeta elegida en escritorio, límite de trabajos simultáneos y comportamiento de reanudación; en Android, ubicación propia de la app.
+- **Preferencias de descarga**: carpeta elegida en escritorio para las descargas nuevas (las descargas existentes conservan su ruta original), límite de trabajos simultáneos y comportamiento de reanudación; en Android, ubicación propia de la app.
 - **Canción**: pista del catálogo o de la biblioteca local con sus datos de origen y su disponibilidad en línea o sin conexión.
 
 ## Success Criteria *(mandatory)*
@@ -139,7 +145,7 @@ Como oyente, quiero saber dónde se guardan las descargas y poder elegir la carp
 - **SC-006**: El progreso de una descarga se actualiza al menos una vez por segundo y el resumen de espacio mostrado coincide con el tamaño real de los archivos descargados con una tolerancia del 1 %.
 - **SC-007**: En una descarga de álbum o lista de al menos diez canciones, el 100 % de las disponibles se encola, las ya descargadas se omiten y el progreso total refleja correctamente completadas, omitidas y fallidas.
 - **SC-008**: En Android, una descarga interrumpida por el paso a segundo plano o por un reinicio se reanuda o queda disponible para reintentar sin dejar un archivo corrupto ni pedir permiso de almacenamiento externo.
-- **SC-009**: En escritorio, cambiar a una carpeta válida guarda las descargas nuevas allí, y una carpeta inválida se rechaza sin perder la carpeta anterior ni las descargas existentes.
+- **SC-009**: En escritorio, cambiar a una carpeta válida guarda las descargas nuevas allí, conserva las existentes en su ubicación original y disponibles, y una carpeta inválida se rechaza sin perder la carpeta anterior ni las descargas existentes.
 - **SC-010**: Las pruebas existentes de reproducción en línea, importación local, biblioteca y búsqueda siguen pasando; no aparece ninguna credencial ni dirección firmada en registros o archivos de la biblioteca.
 
 ## Out of Scope
@@ -159,7 +165,7 @@ Como oyente, quiero saber dónde se guardan las descargas y poder elegir la carp
 - La descarga solo se ofrece para pistas que la app puede reproducir en línea en ese dispositivo; la calidad depende de la cuenta, la región y la fuente, y no se garantiza una calidad concreta.
 - Se guarda el audio en el formato que entrega la fuente, sin recodificar; la conversión a otros formatos queda fuera de alcance.
 - No se requiere una cuenta nueva de STEFANI; se reutiliza la sesión o el mecanismo de reproducción existente, y la descarga funciona para pistas accesibles sin iniciar sesión cuando la plataforma lo permita.
-- En Android, las descargas viven en el almacenamiento propio de la app y no requieren permiso de almacenamiento externo; en escritorio, la carpeta por defecto es una carpeta de música del usuario y puede cambiarse.
+- En Android, las descargas viven en el almacenamiento propio de la app y no requieren permiso de almacenamiento externo; en escritorio, la carpeta por defecto es una carpeta de música del usuario y puede cambiarse. Cambiar la carpeta de escritorio no mueve las descargas existentes: solo afecta a las descargas nuevas.
 - La biblioteca local actual de archivos importados no se modifica: las descargas son una colección separada y eliminarlas no borra archivos propios.
 - Las descargas son para uso personal; el usuario tiene derecho a guardar el contenido que descarga y la app no redistribuye ni comparte los archivos.
 - La app ya dispone de reproducción local, búsqueda dentro de una pista, metadatos, portadas y letras en caché; esta feature reutiliza esas capacidades en lugar de crear un reproductor paralelo.
