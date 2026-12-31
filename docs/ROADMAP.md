@@ -78,6 +78,8 @@ reutilizar contenido sin licencia queda descartada por diseno.
   identidad de publicador que el instalador.
 - Firma del ejecutable, del instalador y del MSIX con el certificado del
   publicador, y lista `SHA256SUMS.txt` en cada release.
+- Spec Driven Development con Spec Kit: constitución del proyecto, plantillas,
+  scripts Python, extensiones `bug` y `assess`, y guía en `docs/SPEC_KIT.md`.
 
 ## Android (en desarrollo)
 

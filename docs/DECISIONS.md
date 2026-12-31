@@ -814,3 +814,28 @@ equipo anfitrión y usa Chrome/Chromium para las páginas web.
 reproducción local y en línea, importación persistente, ajustes y panel móvil.
 Quedan para siguientes iteraciones la reproducción en segundo plano, la cuenta
 de Google, el botón Atrás y la firma/CI de release.
+
+## ADR-049: Spec Driven Development con Spec Kit
+
+**Contexto**: STEFANI ya tiene una arquitectura y convenciones estables (Go +
+Wails 3, React 19 + TypeScript + Tailwind 4, SQLite, escritorio Windows, MSIX
+y Android) y necesita que las features nuevas y los bugs se especifiquen antes
+de codificar sin perder esas reglas.
+
+**Decisión**:
+
+- Integrar Spec Kit (`specify` 1.5.1) con `specify init --here --integration
+  hermes --script py --non-interactive --force`; los scripts Python son los
+  únicos compatibles con el entorno MSYS/Python de este host.
+- Instalar las extensiones `bug` y `assess` y dejar la constitución del proyecto
+  en `.specify/memory/constitution.md` (v1.0.0), basada en las reglas reales
+  del repo, no en ideales genéricos.
+- Las features usan `speckit-specify` → `speckit-plan` → `speckit-tasks` →
+  `speckit-implement` → `speckit-converge`; los bugs usan `speckit-bug-*` y las
+  ideas `speckit-assess-*`. La guía operativa está en `docs/SPEC_KIT.md`.
+- `.specify/feature.json` es estado local de la feature activa y queda fuera de
+  git; `.specify/` (plantillas, memoria, scripts y extensiones) sí se versiona.
+
+**Consecuencia**: las especificaciones, planes, tareas y reportes de bug viven
+en el repo y cualquier plan debe comprobar la constitución antes de ejecutarse.
+No se añadió ninguna dependencia de runtime a la app.

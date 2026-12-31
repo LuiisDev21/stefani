@@ -219,6 +219,7 @@ and `SHA256SUMS.txt` with the artifacts.
 - [Licenses](docs/LICENSES.md)
 - [Decisions](docs/DECISIONS.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Spec Kit](docs/SPEC_KIT.md)
 - [Brand guidelines](brand/final/GUIA.md)
 
 The product identity is centralized in `internal/brand/brand.go`,
