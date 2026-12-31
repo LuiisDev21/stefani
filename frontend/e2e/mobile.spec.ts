@@ -36,7 +36,7 @@ test.describe("STEFANI mobile shell", () => {
     await field.fill("paper");
     const results = page.getByRole("region", { name: "Resultados" });
     await expect(results).toBeVisible();
-    const result = results.locator(".m-track").filter({ hasText: "Paper Boats" }).locator(".m-track-main").first();
+    const result = results.locator(".m-track").filter({ hasText: "Stefani Studio" }).locator(".m-track-main").first();
     await expect(result).toBeVisible();
     await result.click();
 
