@@ -128,7 +128,10 @@ jobs:
         env:
           CI: "1"
           STEFANI_E2E_HOME: ${{ runner.temp }}/stefani-e2e
-        run: pnpm exec playwright test
+          STEFANI_DISABLE_ONLINE: "1"
+        run: |
+          rm -rf "$STEFANI_E2E_HOME"
+          pnpm exec playwright test
 
       - name: Upload Playwright report
         if: failure()

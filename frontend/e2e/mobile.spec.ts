@@ -34,8 +34,9 @@ test.describe("STEFANI mobile shell", () => {
     await tabs.getByRole("button", { name: "Buscar" }).click();
     const field = page.getByRole("searchbox", { name: "Buscar canciones" });
     await field.fill("paper");
-    await expect(page.getByRole("region", { name: "Resultados" })).toBeVisible();
-    const result = page.locator(".m-track .m-track-main").first();
+    const results = page.getByRole("region", { name: "Resultados" });
+    await expect(results).toBeVisible();
+    const result = results.locator(".m-track").filter({ hasText: "Paper Boats" }).locator(".m-track-main").first();
     await expect(result).toBeVisible();
     await result.click();
 
