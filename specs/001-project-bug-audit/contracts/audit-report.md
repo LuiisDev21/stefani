@@ -32,10 +32,9 @@ orden:
 
 1. `# Auditoría integral de bugs — STEFANI`
 2. `## Resumen ejecutivo`
-   - Revisión base (`main` + hash corto), fecha y alcance en una línea.
+   - Encabezado de auditoría: id, fecha, revisión base (`main` + hash corto), estado (`draft`/`validated`/`final`) y alcance.
    - Conteo de hallazgos por severidad y por confianza.
-   - Top 5 de hallazgos más graves con ID, título, severidad y acción
-     recomendada; legible en menos de 5 minutos.
+   - Top 5 de hallazgos más graves por `priority`/`severity` con ID, título, prioridad, severidad y acción recomendada; legible en menos de 5 minutos.
 3. `## Mapa de cobertura`
    - Tabla con encabezados:
      `| Área | Rutas | Nivel | Verificación | Hallazgos | Limitaciones |`
@@ -52,7 +51,7 @@ orden:
    - Los fallos previos o intermitentes se marcan `¿Previo? = Sí` y se separan
      de los bugs nuevos.
 5. `## Hallazgos priorizados`
-   - Ordenados por severidad y prioridad; primero los confirmados más graves.
+   - Ordenados por prioridad (`P1` primero), severidad y confianza; primero los confirmados más graves.
    - Cada hallazgo usa el bloque de la sección 3 de este contrato.
    - No puede haber dos hallazgos con la misma causa raíz.
 6. `## Limitaciones`
@@ -74,16 +73,18 @@ línea, en este orden):
 - **Categoría**: funcional | seguridad | integridad | regresión | build | documentación
 - **Severidad**: crítica | alta | media | baja
 - **Confianza**: confirmado | probable | posible | no reproducible
+- **Prioridad**: P1 | P2 | P3 | P4 | P5
 - **Precondiciones**: <entorno, datos y estado necesarios>
 - **Pasos de reproducción**:
   1. <paso>
   2. <paso>
 - **Resultado esperado**: <qué debería pasar>
 - **Resultado observado**: <qué pasa realmente>
-- **Evidencia**: <resumen saneado + referencia V-NNN, archivo:línea o comando>
+- **Evidencia**: <resumen saneado + referencia V-NNN, archivo:línea o comando; si es intermitente, indicar intentos y frecuencia>
 - **Impacto**: <consecuencia concreta>
 - **Remediación sugerida**: <acción recomendada>
 - **Causa raíz / duplicados**: <root_cause_key; IDs fusionados o «ninguno»>
+- **Vigencia**: vigente | desactualizado (<motivo>)
 - **Siguiente paso**: spec | plan | hotfix | monitor
 ```
 
@@ -112,11 +113,12 @@ El informe se considera válido si cumple todo lo siguiente:
 - [ ] Todo hallazgo `Confirmado` tiene reproducción y evidencia; ninguno se basa
       solo en un hit de herramienta.
 - [ ] No hay dos hallazgos con la misma `root_cause_key`.
-- [ ] Los hallazgos están ordenados con los confirmados más graves primero.
+- [ ] Los hallazgos están ordenados por prioridad (`P1` primero), con los confirmados más graves primero.
 - [ ] El resumen ejecutivo permite identificar el top 5 y su acción en menos de
       5 minutos.
 - [ ] Toda limitación indica qué verificación falta para cerrarla.
 - [ ] Los fallos previos de pruebas están separados de los bugs nuevos.
+- [ ] El encabezado del informe refleja `AuditRun.status = final` tras la validación.
 - [ ] No aparecen secretos, tokens, cookies, correos ni rutas personales sin
       redactar.
 - [ ] Existe cero diff en archivos de producto y cero artefactos de release

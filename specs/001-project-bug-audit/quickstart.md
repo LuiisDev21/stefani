@@ -108,7 +108,8 @@ grep -c '^| COV-[0-9][0-9]' specs/001-project-bug-audit/report.md || true
 - Todo hallazgo `Confirmado` tiene pasos de reproducción y evidencia; ninguno se
   sustenta solo en la salida de una herramienta.
 - No hay dos hallazgos con la misma `root_cause_key`.
-- Los hallazgos están ordenados con los confirmados más graves primero.
+- Los hallazgos están ordenados por `priority` (`P1` primero) y después por severidad, con los confirmados más graves primero.
+- Cada hallazgo declara `Prioridad` (`P1`–`P5`) y `Vigencia` (`vigente` o `desactualizado` con motivo).
 - Las limitaciones tienen `L-NNN`, motivo y verificación necesaria.
 - Los fallos previos de las suites están marcados como previos y separados de
   los bugs nuevos.
@@ -118,6 +119,7 @@ grep -c '^| COV-[0-9][0-9]' specs/001-project-bug-audit/report.md || true
 ## 6. Comprobar que la auditoría fue de solo lectura
 
 ```bash
+git rev-parse --short HEAD
 git diff --name-only -- internal cmd frontend build .github scripts docs README.md main.go login_lifecycle.go login_window.go media_identity_other.go media_identity_windows.go platform_android.go platform_other.go
 git status --short
 sha256sum "$(cygpath -u "$APPDATA")/stefani/data/stefani.db" 2>/dev/null || true
@@ -129,6 +131,7 @@ sha256sum "$(cygpath -u "$APPDATA")/stefani/data/stefani.db" 2>/dev/null || true
 - `git status --short` solo muestra archivos bajo
   `specs/001-project-bug-audit/` (y `README.md`/`docs/` no aparecen).
 - El hash de la base local, si existía al inicio, es idéntico al del paso 2.
+- El `HEAD` actual coincide con la revisión base del paso 2; si cambió, los hallazgos afectados están marcados como `desactualizado` con el motivo.
 - No hay artefactos nuevos en `bin/` por la auditoría ni releases publicados.
 
 ## 7. Limpieza y cierre

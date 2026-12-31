@@ -98,7 +98,7 @@ specs/001-project-bug-audit/
 ### Source Code (repository root)
 
 ```text
-internal/                      # 19 paquetes de dominio, storage, medios, letras, IA, etc.
+internal/                      # 16 paquetes: dominio, storage, medios, letras, IA, etc.
 cmd/                           # fetchytdlp, stampversion
 main.go, platform*.go, ...     # Entrada de escritorio/Android y pruebas raíz
 frontend/

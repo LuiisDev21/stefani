@@ -44,9 +44,15 @@ repositorio. No queda ningún `NEEDS CLARIFICATION`.
 
 - **Decision**: usar cuatro niveles de severidad (`crítica`, `alta`, `media`,
   `baja`), cuatro de confianza (`confirmado`, `probable`, `posible`,
-  `no reproducible`) y ordenar por impacto × probabilidad × facilidad de
-  reproducción/explotación, desempatando por esfuerzo de remediación. Los
-  hallazgos de seguridad usan exactamente la misma escala y campos.
+  `no reproducible`) y un campo `Finding.priority` en escala `P1`–`P5`
+  calculado combinando impacto, probabilidad, facilidad de
+  reproducción/explotación y esfuerzo de remediación. Rúbrica: `P1` = crítico
+  confirmado o bloqueo sistémico; `P2` = alto confirmado o crítico probable;
+  `P3` = medio confirmado o alto probable/posible; `P4` = bajo confirmado o
+  medio posible/no reproducible; `P5` = cosmético/documentación o posible de
+  bajo impacto. El orden desempata por severidad, confianza y esfuerzo de
+  remediación. Los hallazgos de seguridad usan exactamente la misma escala y
+  campos.
 - **Rationale**: la constitución exige priorizar por impacto, probabilidad,
   explotabilidad y facilidad de remediación, y la spec exige una clasificación
   explícita de confianza. Una escala única evita dos criterios distintos para
