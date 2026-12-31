@@ -108,6 +108,13 @@ export function Bootstrap(): $CancellablePromise<$models.BootstrapDTO> {
 }
 
 /**
+ * CancelDownload stops an active or queued download.
+ */
+export function CancelDownload(trackID: string): $CancellablePromise<void> {
+    return $Call.ByID(2728917244, trackID);
+}
+
+/**
  * CheckAppUpdate compares the running build with the latest published tag.
  * It never fails: the panel shows "no se pudo comprobar" instead.
  */
@@ -148,10 +155,45 @@ export function CreatePlaylist(name: string): $CancellablePromise<$models.Playli
 }
 
 /**
+ * DeleteDownload removes a completed or missing download.
+ */
+export function DeleteDownload(trackID: string): $CancellablePromise<void> {
+    return $Call.ByID(1489632757, trackID);
+}
+
+/**
  * DeletePlaylist removes a playlist.
  */
 export function DeletePlaylist(id: string): $CancellablePromise<void> {
     return $Call.ByID(3456784551, id);
+}
+
+/**
+ * DownloadSettings returns the current and default download folders.
+ */
+export function DownloadSettings(): $CancellablePromise<$models.DownloadSettingsDTO> {
+    return $Call.ByID(3863797267);
+}
+
+/**
+ * DownloadTrack queues one track for offline download.
+ */
+export function DownloadTrack(trackID: string): $CancellablePromise<$models.DownloadDTO> {
+    return $Call.ByID(4094474549, trackID);
+}
+
+/**
+ * DownloadTracks queues a selection, album or playlist.
+ */
+export function DownloadTracks(trackIDs: string[] | null, batchTitle: string): $CancellablePromise<$models.DownloadBatchDTO> {
+    return $Call.ByID(1980213554, trackIDs, batchTitle);
+}
+
+/**
+ * Downloads returns the download list and storage summary.
+ */
+export function Downloads(): $CancellablePromise<$models.DownloadsDTO> {
+    return $Call.ByID(2431089711);
 }
 
 /**
@@ -299,6 +341,13 @@ export function OpenExternal(rawURL: string): $CancellablePromise<void> {
 }
 
 /**
+ * PickDownloadFolder opens the native folder picker and saves the choice.
+ */
+export function PickDownloadFolder(): $CancellablePromise<$models.DownloadSettingsDTO> {
+    return $Call.ByID(3060286319);
+}
+
+/**
  * PlayCollection resolves a collection and plays it from the first song.
  */
 export function PlayCollection(collectionID: string): $CancellablePromise<$models.TrackDTO[] | null> {
@@ -393,6 +442,13 @@ export function ResetRendererHealth(): $CancellablePromise<void> {
 }
 
 /**
+ * ResolveArtwork returns the local cover path of a completed download.
+ */
+export function ResolveArtwork(trackID: string): $CancellablePromise<string> {
+    return $Call.ByID(1196236822, trackID);
+}
+
+/**
  * ResolveAudioSource maps a media URL id to bytes: a local file for demo and
  * local tracks, or a proxied online stream when the feature is enabled.
  */
@@ -412,11 +468,26 @@ export function ResolvePlaybackURL(trackID: string, refresh: boolean): $Cancella
 }
 
 /**
+ * RetryDownload requeues a failed or missing download.
+ */
+export function RetryDownload(trackID: string): $CancellablePromise<$models.DownloadDTO> {
+    return $Call.ByID(1777743500, trackID);
+}
+
+/**
  * SaveAudioSettings stores the document after checking it is JSON we could read
  * back. A corrupt value must never reach the player, so nothing else is written.
  */
 export function SaveAudioSettings($in: $models.AudioSettingsDTO): $CancellablePromise<$models.AudioSettingsDTO> {
     return $Call.ByID(4275587562, $in);
+}
+
+/**
+ * SaveDownloadSettings validates and persists a new desktop folder. Existing
+ * downloads keep their stored file_path; only new jobs use the new folder.
+ */
+export function SaveDownloadSettings(folder: string): $CancellablePromise<$models.DownloadSettingsDTO> {
+    return $Call.ByID(3106876130, folder);
 }
 
 /**
@@ -446,6 +517,14 @@ export function SaveWindowState($in: $models.WindowStateInput): $CancellableProm
  */
 export function Search(query: string, limit: number): $CancellablePromise<$models.SearchDTO> {
     return $Call.ByID(2296388846, query, limit);
+}
+
+/**
+ * SetDownloadsForeground pauses or resumes active downloads when the Android
+ * app leaves or returns to the foreground.
+ */
+export function SetDownloadsForeground(foreground: boolean): $CancellablePromise<void> {
+    return $Call.ByID(3543225198, foreground);
 }
 
 /**

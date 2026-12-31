@@ -133,6 +133,7 @@ archivo temporal.
 | Entrega | proxy en Go con `Range`/`If-Range`; el frontend solo ve `/media/<id>` |
 | Caducidad | la URL caduca y está atada a la IP; ante un 403/410 del edge, el proxy resuelve de nuevo (yt-dlp primero) y reintenta el `Range` |
 | Disponibilidad | `YtDlp.Playable()` es cierto si hay binario o ruta InnerTube; `OnlineDTO.Playable` alimenta la UI de Ajustes (`playable`) |
+| Descargas offline | el audio resuelto se guarda como archivo local con `.part`, reanudación por rangos, reintentos y refresco de URL; la pista completada usa `tracks.audio_path` y el reproductor local existente |
 | Flag | `features.youtubeMusic`, activo por defecto; `STEFANI_DISABLE_ONLINE=1` lo fuerza apagado (CI) |
 
 Capacidades reales con esta fuente: `play`, `seek`, `rate`, `abLoop` = true,

@@ -1,20 +1,23 @@
 import { useState } from "react";
-import { Heart, LibraryBig, Search, Upload } from "lucide-react";
+import { Download, Heart, LibraryBig, Search, Upload } from "lucide-react";
 import { useApp } from "../../stores/appStore";
+import { useDownloadStore } from "../../stores/downloadStore";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { MobileTrackList } from "./MobileTrackList";
+import { DownloadsView } from "../downloads/DownloadsView";
 
-type Segment = "saved" | "favorites";
+type Segment = "saved" | "favorites" | "downloads";
 
 export function MobileLibraryView({ openSearch }: { openSearch: () => void }) {
   const library = useApp((state) => state.library);
   const favorites = useApp((state) => state.favorites);
   const importAudio = useApp((state) => state.importAudio);
+  const downloadCount = useDownloadStore((state) => state.items.length);
   const [segment, setSegment] = useState<Segment>("saved");
 
   const tracks = segment === "saved" ? library : favorites;
-  const empty = tracks.length === 0;
+  const empty = segment !== "downloads" && tracks.length === 0;
 
   return (
     <div className="m-library">
@@ -38,6 +41,16 @@ export function MobileLibraryView({ openSearch }: { openSearch: () => void }) {
             Favoritas
             <span className="m-segment-count tnum">{favorites.length}</span>
           </button>
+          <button
+            type="button"
+            aria-pressed={segment === "downloads"}
+            className="m-segment"
+            onClick={() => setSegment("downloads")}
+          >
+            <Download size={14} aria-hidden="true" />
+            Descargas
+            <span className="m-segment-count tnum">{downloadCount}</span>
+          </button>
         </div>
         <button
           type="button"
@@ -50,7 +63,11 @@ export function MobileLibraryView({ openSearch }: { openSearch: () => void }) {
         </button>
       </div>
 
-      {empty ? (
+      {segment === "downloads" ? (
+        <section className="m-section" aria-label="Descargas">
+          <DownloadsView mobile />
+        </section>
+      ) : empty ? (
         <div className="m-empty-wrap">
           {segment === "saved" ? (
             <EmptyState

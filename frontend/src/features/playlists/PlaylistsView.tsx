@@ -2,7 +2,7 @@ import { PlaylistSongButton, playlistContext } from "../../components/track/Play
 import { SelectMenu } from "../../components/ui/SelectMenu";
 import { QueueAddButton } from "../../components/track/QueueAddButton";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
-import { LoaderCircle, ArrowDown, ArrowUp, ListMusic, Pause, Play, Plus, Search, Shuffle, Trash2, UploadCloud } from "lucide-react";
+import { LoaderCircle, ArrowDown, ArrowUp, Download, ListMusic, Pause, Play, Plus, Search, Shuffle, Trash2, UploadCloud } from "lucide-react";
 import { useRef, useState } from "react";
 import { PlaylistActions } from "./PlaylistActions";
 import { preparePlaylistArtwork } from "./playlistArtwork";
@@ -11,6 +11,7 @@ import { api } from "../../lib/api";
 import { formatRelativeDate, formatTime, plural } from "../../lib/format";
 import type { Playlist, Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
+import { useDownloadStore } from "../../stores/downloadStore";
 import { usePlayer } from "../../stores/playerStore";
 import { Button } from "../../components/ui/Button";
 import { Cover } from "../../components/ui/Cover";
@@ -42,6 +43,7 @@ export function PlaylistsView() {
   const movePlaylistItem = useApp((state) => state.movePlaylistItem);
   const openTrack = useApp((state) => state.openTrack);
   const notify = useApp((state) => state.notify);
+  const downloadTracks = useDownloadStore((state) => state.downloadTracks);
 
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
@@ -127,9 +129,19 @@ export function PlaylistsView() {
           mosaic={!active.artwork ? coverSources : undefined}
           detail={listLoading ? undefined : `${plural(tracks.length, "canción", "canciones")} · ${formatTime(totalMs)}`}
           description={active.description}
-          extra={<Button variant="subtle" onClick={() => void openTrack(queue[0], queue, 0, "shuffle")} disabled={listLoading || !canShuffle}>
-            <Shuffle size={15} aria-hidden="true" /> Aleatorio
-          </Button>}
+          extra={<>
+            <Button variant="subtle" onClick={() => void openTrack(queue[0], queue, 0, "shuffle")} disabled={listLoading || !canShuffle}>
+              <Shuffle size={15} aria-hidden="true" /> Aleatorio
+            </Button>
+            <Button
+              variant="subtle"
+              icon={<Download size={15} aria-hidden="true" />}
+              onClick={() => void downloadTracks(queue.map((track) => track.id), active.name)}
+              disabled={listLoading || queue.length === 0}
+            >
+              Descargar
+            </Button>
+          </>}
           corner={<PlaylistActions onEdit={() => openRename(active)} onDelete={() => setConfirmDelete(true)} />}
           onPlay={canShuffle && !listLoading ? () => {
             const first = queue.findIndex((track) => track.playable && !track.unavailable);

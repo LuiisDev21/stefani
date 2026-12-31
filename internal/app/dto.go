@@ -69,8 +69,58 @@ type TrackDTO struct {
 	Playable        bool   `json:"playable"`
 	InLibrary       bool   `json:"inLibrary"`
 	Favorite        bool   `json:"favorite"`
+	Downloaded      bool   `json:"downloaded"`
+	DownloadStatus  string `json:"downloadStatus,omitempty"`
 	Unavailable     bool   `json:"unavailable"`
 	Note            string `json:"note"`
+}
+
+// DownloadDTO is one download row as the UI sees it.
+type DownloadDTO struct {
+	TrackID       string `json:"trackId"`
+	Title         string `json:"title"`
+	Artist        string `json:"artist"`
+	Album         string `json:"album"`
+	ArtworkURL    string `json:"artworkUrl"`
+	Status        string `json:"status"`
+	ProgressBytes int64  `json:"progressBytes"`
+	TotalBytes    int64  `json:"totalBytes"`
+	SizeBytes     int64  `json:"sizeBytes"`
+	Error         string `json:"error"`
+	BatchID       string `json:"batchId,omitempty"`
+	BatchTitle    string `json:"batchTitle,omitempty"`
+	Downloaded    bool   `json:"downloaded"`
+	CreatedAt     int64  `json:"createdAt"`
+	UpdatedAt     int64  `json:"updatedAt"`
+	CompletedAt   int64  `json:"completedAt"`
+}
+
+// DownloadsDTO is the download list plus the storage summary.
+type DownloadsDTO struct {
+	Items          []DownloadDTO `json:"items"`
+	TotalBytes     int64         `json:"totalBytes"`
+	FreeBytes      int64         `json:"freeBytes"`
+	ActiveCount    int           `json:"activeCount"`
+	CompletedCount int           `json:"completedCount"`
+	FailedCount    int           `json:"failedCount"`
+	LowSpace       bool          `json:"lowSpace"`
+	Folder         string        `json:"folder"`
+}
+
+// DownloadBatchDTO reports what happened when queueing a selection.
+type DownloadBatchDTO struct {
+	BatchID string `json:"batchId"`
+	Title   string `json:"title"`
+	Queued  int    `json:"queued"`
+	Skipped int    `json:"skipped"`
+	Failed  int    `json:"failed"`
+}
+
+// DownloadSettingsDTO exposes the download folder preference.
+type DownloadSettingsDTO struct {
+	Folder        string `json:"folder"`
+	DefaultFolder string `json:"defaultFolder"`
+	CanChoose     bool   `json:"canChoose"`
 }
 
 // PlaylistDTO is a playlist summary.

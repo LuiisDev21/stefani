@@ -178,3 +178,42 @@ type ImportedPlaylist struct {
 	Unavailable []string
 	Source      string
 }
+
+// DownloadStatus is the persisted state of an offline download.
+type DownloadStatus string
+
+const (
+	DownloadQueued      DownloadStatus = "queued"
+	DownloadDownloading DownloadStatus = "downloading"
+	DownloadPaused      DownloadStatus = "paused"
+	DownloadFailed      DownloadStatus = "failed"
+	DownloadCompleted   DownloadStatus = "completed"
+	DownloadMissing     DownloadStatus = "missing"
+)
+
+// Download is one track's offline download record. The audio bytes live on
+// disk; this row is the index and state machine the app and UI share.
+type Download struct {
+	TrackID       string
+	BatchID       string
+	Status        DownloadStatus
+	ProgressBytes int64
+	TotalBytes    int64
+	FilePath      string
+	Format        string
+	SizeBytes     int64
+	ArtworkPath   string
+	Error         string
+	Attempts      int
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	CompletedAt   time.Time
+}
+
+// DownloadBatch groups a song, album, playlist or selection download.
+type DownloadBatch struct {
+	ID        string
+	Title     string
+	Kind      string
+	CreatedAt time.Time
+}

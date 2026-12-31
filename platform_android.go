@@ -82,6 +82,11 @@ func (s *androidSecretStore) Available() bool {
 // it does not exist on Android yet.
 func accountLoginSupported() bool { return false }
 
+// defaultDownloadsRoot keeps downloads inside the app's private files tree.
+func defaultDownloadsRoot(paths config.Paths) string {
+	return filepath.Join(paths.DataDir, "downloads")
+}
+
 // Android serves /media/<id> through the WebView asset bridge for now. TinyDroid
 // runs the WebView in host Chrome and does not expose the guest loopback
 // listener to it, so a localhost media server is unreachable there; the bridge

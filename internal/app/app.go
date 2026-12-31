@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"os"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -22,6 +24,7 @@ import (
 	"github.com/LuiisDev21/stefani/internal/brand"
 	"github.com/LuiisDev21/stefani/internal/config"
 	"github.com/LuiisDev21/stefani/internal/domain"
+	"github.com/LuiisDev21/stefani/internal/downloads"
 	"github.com/LuiisDev21/stefani/internal/lyrics"
 	"github.com/LuiisDev21/stefani/internal/media"
 	"github.com/LuiisDev21/stefani/internal/music"
@@ -84,6 +87,11 @@ type Deps struct {
 	// /media/<id> route used by the desktop asset server; Android passes the
 	// loopback HTTP server URL so Range requests stay streaming.
 	MediaURL func(trackID string) string
+	// DefaultDownloadsRoot is the platform default download folder. Empty
+	// disables the download manager in tests that do not need it.
+	DefaultDownloadsRoot string
+	// PickDownloadFolder opens the native folder picker on desktop.
+	PickDownloadFolder func() (string, error)
 }
 
 // App is the bound service.
@@ -120,6 +128,10 @@ type App struct {
 	onConfigChange func(config.Config)
 	mediaURL       func(trackID string) string
 
+	downloads           *downloads.Manager
+	defaultDownloadsDir string
+	pickDownloadFolder  func() (string, error)
+
 	mu  sync.RWMutex
 	cfg config.Config
 }
@@ -131,30 +143,84 @@ func New(d Deps) *App {
 		log = slog.Default()
 	}
 	svc := &App{
-		db:             d.DB,
-		configs:        d.Configs,
-		secrets:        d.Secrets,
-		music:          d.Music,
-		lyrics:         d.Lyrics,
-		phon:           d.Phonetics,
-		about:          d.About,
-		translations:   d.Translations,
-		ai:             d.AI,
-		streamer:       d.Streamer,
-		recordingProbe: media.ProbeAudio,
-		localPhon:      d.LocalPhon,
-		log:            log,
-		picker:         d.Picker,
-		emitter:        d.Emitter,
-		opener:         d.Opener,
-		account:        d.Account,
-		openLogin:      d.OpenAccountLogin,
-		loginOpen:      d.LoginOpen,
-		cfg:            d.Config,
-		onConfigChange: d.OnConfigChange,
-		mediaURL:       d.MediaURL,
+		db:                  d.DB,
+		configs:             d.Configs,
+		secrets:             d.Secrets,
+		music:               d.Music,
+		lyrics:              d.Lyrics,
+		phon:                d.Phonetics,
+		about:               d.About,
+		translations:        d.Translations,
+		ai:                  d.AI,
+		streamer:            d.Streamer,
+		recordingProbe:      media.ProbeAudio,
+		localPhon:           d.LocalPhon,
+		log:                 log,
+		picker:              d.Picker,
+		emitter:             d.Emitter,
+		opener:              d.Opener,
+		account:             d.Account,
+		openLogin:           d.OpenAccountLogin,
+		loginOpen:           d.LoginOpen,
+		cfg:                 d.Config,
+		onConfigChange:      d.OnConfigChange,
+		mediaURL:            d.MediaURL,
+		defaultDownloadsDir: strings.TrimSpace(d.DefaultDownloadsRoot),
+		pickDownloadFolder:  d.PickDownloadFolder,
+	}
+	if d.DB != nil && svc.defaultDownloadsDir != "" {
+		svc.downloads = downloads.New(downloads.Deps{
+			DB:       d.DB,
+			Resolver: &appDownloadResolver{app: svc},
+			Root:     svc.downloadRoot,
+			Log:      log,
+			Notify: func(event downloads.Event) {
+				svc.emit("downloads:changed", event)
+			},
+			PrefetchLyrics: func(ctx context.Context, trackID string) error {
+				_, err := svc.Lyrics(trackID, false)
+				return err
+			},
+		})
+		svc.downloads.Start(context.Background())
 	}
 	return svc
+}
+
+func (a *App) downloadRoot() string {
+	cfg := a.currentConfig()
+	if folder := strings.TrimSpace(cfg.Downloads.Folder); folder != "" {
+		return folder
+	}
+	return a.defaultDownloadsDir
+}
+
+// validateDownloadFolder checks that a desktop folder is absolute, writable
+// and a directory. The probe file is removed immediately.
+func validateDownloadFolder(folder string) (string, error) {
+	folder = strings.TrimSpace(folder)
+	if folder == "" {
+		return "", errors.New("la carpeta de descargas no puede estar vacía")
+	}
+	if !filepath.IsAbs(folder) {
+		return "", errors.New("la carpeta de descargas debe ser una ruta absoluta")
+	}
+	folder = filepath.Clean(folder)
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		return "", fmt.Errorf("no se puede crear la carpeta de descargas: %w", err)
+	}
+	info, err := os.Stat(folder)
+	if err != nil || !info.IsDir() {
+		return "", errors.New("la carpeta de descargas no es un directorio válido")
+	}
+	probe, err := os.CreateTemp(folder, ".stefani-write-*")
+	if err != nil {
+		return "", errors.New("No se puede escribir en la carpeta de descargas.")
+	}
+	name := probe.Name()
+	_ = probe.Close()
+	_ = os.Remove(name)
+	return folder, nil
 }
 
 func (a *App) opCtx() (context.Context, context.CancelFunc) {
@@ -318,7 +384,16 @@ func (a *App) toTrackList(ctx context.Context, tracks []domain.Track) []TrackDTO
 // trackDTO is the only converter the service uses: it knows whether the track
 // can actually stream on this machine (local file, or online with yt-dlp).
 func (a *App) trackDTO(t domain.Track, inLibrary, favorite bool) TrackDTO {
-	return a.withAudioURL(toTrackDTO(t, inLibrary, favorite, a.streamable(t)))
+	dto := a.withAudioURL(toTrackDTO(t, inLibrary, favorite, a.streamable(t)))
+	dto.Downloaded, dto.DownloadStatus = a.downloadState(t.ID)
+	if dto.Downloaded {
+		if rec, err := a.db.Download(context.Background(), t.ID); err == nil && rec.ArtworkPath != "" {
+			if _, statErr := os.Stat(rec.ArtworkPath); statErr == nil {
+				dto.ArtworkURL = "/artwork/" + url.PathEscape(t.ID)
+			}
+		}
+	}
+	return dto
 }
 
 // withAudioURL swaps the desktop relative media path for the platform's

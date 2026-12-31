@@ -4,13 +4,13 @@
 
 | Capa | Comando | Resultado |
 |---|---|---|
-| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **295 pruebas de nivel superior + subtests pasan, 12 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta, descargas) | `go test ./internal/... -count=1` | **314 pruebas de nivel superior + subtests pasan, 17 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
 | Go (raiz) | `go test . -count=1` | **6 pruebas, main package** (flags del login ventana, render por hardware y apoyo Android); tambien en CI |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **252 pruebas, 35 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **266 pruebas, 39 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
-| E2E | `pnpm exec playwright test` | **44 pruebas, todas pasan** contra el build `server` real |
+| E2E | `pnpm exec playwright test` | **46 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
 | Humo nativo (Windows) | script `stefani-native-smoke.ps1` | ventana "STEFANI" abierta, DB y WAV creados, cierre limpio (exit 0) y geometria persistida en `config.json` |
 
@@ -31,7 +31,7 @@
   `--disable-gpu`/`--disable-gpu-compositing` con `STEFANI_SOFTWARE_WEBVIEW=1`;
   los flags de sesiones ligadas a dispositivo siguen fuera de la ventana normal.
 - **storage**: migraciones aplicadas una sola vez, claves foraneas activas, esquema
-  `user_version` = 5, upsert
+  `user_version` = 6, upsert
   de pistas, orden y reubicacion de playlists, borrado en cascada, acumulacion de
   progreso, vocabulario unico por palabra, `SaveLyrics` conserva anotaciones de
   versos sin cambios y descarta las de versos modificados.
@@ -47,6 +47,12 @@
   traversal, tipos MIME correctos. Proxy remoto: reenvia `Range` al origen,
   conserva `Content-Range`/`Content-Type`, responde 404 ante hosts ajenos,
   `http` plano o fuente vacia.
+- **downloads**: cola y dedupe, dos workers, progreso, cancelación con limpieza
+  de `.part`, reintento tras fallo, reanudación con `Range`, rechazo de hosts no
+  permitidos, nombres seguros y confinamiento a la carpeta; el repositorio de
+  descargas cubre migración 6, claim atómico, estados y borrado.
+- **media (portadas)**: `ArtworkHandler` sirve solo IDs registrados, devuelve 404
+  para desconocidos y 400 para traversal.
 - **music (yt-dlp)**: deteccion ausente, URL valida y cache (una sola invocacion),
   identificadores invalidos sin ejecutar el binario, host no permitido, rechazo
   de `http`, error con detalle saneado (sin URLs) y expiracion de la cache.
@@ -124,6 +130,10 @@
 
 ### Frontend
 
+- **downloadStore / DownloadButton / DownloadsView / DownloadSettingsSection**:
+  carga y resumen, dedupe de la cola, error del backend, cancelar/eliminar,
+  carpeta de escritorio, estados del botón, confirmación de borrado y aviso de
+  espacio bajo.
 - **useTrackOffset**: carga el desfase guardado al cambiar de pista, guarda cada
   correccion, clampa a +/-3 s, `reset` escribe cero y una lectura fallida no
   rompe el panel.
@@ -235,7 +245,9 @@ Contra `go run -tags server,production .`, con `STEFANI_HOME` y
    .lrc, Pronunciacion, Traduccion) y la barra del reproductor ofrece "Acerca de
    esta cancion";
 7. rechaza un endpoint `http` remoto antes de guardar;
-8. busca desde la barra y abre los resultados debajo.
+8. busca desde la barra y abre los resultados debajo;
+9. abre Biblioteca > Descargas y Ajustes > Descargas, y muestra el estado vacío y
+   la carpeta configurada sin depender de red.
 
 ## Verificaciones manuales con servicios reales
 

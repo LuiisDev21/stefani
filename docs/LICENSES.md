@@ -47,7 +47,7 @@ ejecucion: no se incluye ninguna grabacion de terceros.
 | Servicio | Condiciones | Uso en la app |
 |---|---|---|
 | LRCLIB | API publica con politica de uso razonable; pide User-Agent identificable | una consulta por pista, cache local |
-| YouTube Music (InnerTube) | terminos de servicio de YouTube; el cliente es no oficial | solo metadatos publicos; sin descarga de audio ni evasion de restricciones |
+| YouTube Music (InnerTube) | terminos de servicio de YouTube; el cliente es no oficial | metadatos publicos y reproduccion; descargas solo de audio accesible por el usuario, para uso personal, sin DRM ni redistribucion |
 | Proveedor de IA | depende del proveedor elegido por el usuario | el usuario aporta su clave y acepta sus terminos |
 
 ## Licencias descartadas

@@ -5,6 +5,7 @@ import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { Cover } from "../../components/ui/Cover";
 import { hiResArtwork } from "../../lib/artwork";
+import { DownloadButton } from "../../components/track/DownloadButton";
 
 interface MobileTrackListProps {
   tracks: Track[];
@@ -63,6 +64,7 @@ export function MobileTrackList({ tracks, onAdd, className }: MobileTrackListPro
                 </span>
               </span>
             </button>
+            <DownloadButton track={track} className="m-track-download" />
             <button
               type="button"
               className="m-icon-btn m-track-add"

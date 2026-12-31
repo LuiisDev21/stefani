@@ -1,10 +1,11 @@
 import { SelectMenu } from "../../components/ui/SelectMenu";
 import { ThemeGallery } from "./ThemeGallery";
 import { AudioPanel } from "./AudioPanel";
+import { DownloadSettingsSection } from "./DownloadSettingsSection";
 import { LyricSettingsSection } from "./LyricSettingsSection";
 import { LyricSourcesSection } from "./LyricSourcesSection";
 import { filterSections, SETTINGS_AREAS } from "./catalog";
-import { BookOpen, CheckCircle2, Info as InfoIcon, KeyRound, ListMusic, Palette, PlugZap, Search, SlidersHorizontal, Trash2, UserRound, X } from "lucide-react";
+import { BookOpen, CheckCircle2, Download, Info as InfoIcon, KeyRound, ListMusic, Palette, PlugZap, Search, SlidersHorizontal, Trash2, UserRound, X } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { z } from "zod";
 import { api, errorMessage } from "../../lib/api";
@@ -57,7 +58,7 @@ function endpointOrigin(value: string) {
 }
 
 const settingsIcons: Record<string, typeof Search> = {
-  apariencia: Palette, musica: SlidersHorizontal, letras: ListMusic, cuenta: UserRound,
+  apariencia: Palette, musica: SlidersHorizontal, descargas: Download, letras: ListMusic, cuenta: UserRound,
   "fuentes-letras": BookOpen, proveedor: PlugZap, acerca: InfoIcon,
 };
 
@@ -322,6 +323,7 @@ export function SettingsView() {
             ) : null}
 
             {current === "musica" ? <MusicSection /> : null}
+            {current === "descargas" ? <DownloadSettingsSection /> : null}
 
             {current === "letras" ? (
               <>

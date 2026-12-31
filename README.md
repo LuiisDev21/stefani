@@ -42,6 +42,7 @@ the Microsoft Store MSIX package and the Android APK (arm64).
   supported platforms. Developer selection includes
   [ARTPOP](frontend/public/artpop), [Joanne](frontend/public/joanne) and
   [Paradise](frontend/public/paradise), with locally bundled typefaces.
+- **Offline listening.** Download songs you can already play online as audio files for personal offline use, with progress, queue, retry, cancellation, storage management and offline artwork/lyrics where available. On desktop the folder is configurable; on Android downloads stay in the app's private storage. The app does not remove DRM, download video or redistribute content.
 - **Audio controls.** Equalizer, spatial audio, volume normalization
   (attenuation only), mono, stereo balance, output selection where supported,
   a sound test and optional crossfade between consecutive local tracks.
@@ -175,6 +176,10 @@ and the [CI workflow](.github/workflows/ci.yml).
 - The local library database is SQLite at `data/stefani.db` in the operating
   system's per-user configuration directory (on Windows, `%APPDATA%\stefani`).
 - Local audio files are referenced in place, not copied into the library.
+- Offline downloads are stored as local audio files under `Music/STEFANI` by
+  default on desktop (configurable) or inside the app's private storage on
+  Android. Downloading is for personal offline use; the app does not remove
+  DRM, download video or redistribute files.
 - Configured AI keys are stored in the operating system credential store,
   and excluded from portable settings exports.
 - YouTube Music playlist import uses the app's separate web sign-in session.
@@ -184,9 +189,12 @@ and the [CI workflow](.github/workflows/ci.yml).
 
 ## Limitations
 
-- YouTube Music integration is unofficial. Availability, online playback and
-  playlist sign-in can depend on the upstream service, region and package.
-  The application does not replace a YouTube Music subscription.
+- YouTube Music integration is unofficial. Availability, online playback,
+  offline downloads and playlist sign-in can depend on the upstream service,
+  region and package. The application does not replace a YouTube Music
+  subscription.
+- Offline downloads are limited to audio that the current device can resolve;
+  DRM-protected content, video and unavailable tracks are not downloaded.
 - Word-level highlighting requires word timings from the lyric source;
   line-timed or plain lyrics do not gain invented word timings.
 - Output device selection, effects, seeking and native window integrations

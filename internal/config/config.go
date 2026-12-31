@@ -54,13 +54,21 @@ type Window struct {
 	Valid     bool `json:"valid"`
 }
 
+// Downloads stores the folder preference for offline downloads. An empty
+// Folder means the platform default (Music/STEFANI on desktop, private app
+// storage on Android).
+type Downloads struct {
+	Folder string `json:"folder,omitempty"`
+}
+
 // Config is the whole persisted settings document.
 type Config struct {
-	Schema   int      `json:"schema"`
-	LLM      LLM      `json:"llm"`
-	Features Features `json:"features"`
-	Window   Window   `json:"window"`
-	Accent   string   `json:"accent"`
+	Schema    int       `json:"schema"`
+	LLM       LLM       `json:"llm"`
+	Features  Features  `json:"features"`
+	Downloads Downloads `json:"downloads,omitempty"`
+	Window    Window    `json:"window"`
+	Accent    string    `json:"accent"`
 	// WindowEffect is the desktop window material: solid, mica, acrylic or
 	// transparent. It is read before the main window is created, so a change
 	// lands on the next launch.
@@ -188,6 +196,7 @@ func (s *Store) Save(cfg Config) error {
 
 func (c *Config) normalize() {
 	c.WindowTransparency = ClampWindowTransparency(c.WindowTransparency)
+	c.Downloads.Folder = strings.TrimSpace(c.Downloads.Folder)
 	d := Default()
 	c.LLM.BaseURL = strings.TrimRight(strings.TrimSpace(c.LLM.BaseURL), "/")
 	if c.LLM.BaseURL == "" {
@@ -255,6 +264,15 @@ func ResolvePathsAt(root string) (Paths, error) {
 		}
 	}
 	return p, nil
+}
+
+// DefaultDownloadsFolder is the user-visible default on desktop.
+func DefaultDownloadsFolder() string {
+	home, err := os.UserHomeDir()
+	if err != nil || strings.TrimSpace(home) == "" {
+		return ""
+	}
+	return filepath.Join(home, "Music", "STEFANI")
 }
 
 // ensureClientID returns a stable, random installation id. It is used as the

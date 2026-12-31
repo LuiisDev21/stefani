@@ -24,6 +24,11 @@ func platformSecretStore(service string) secret.Store { return secret.New(servic
 
 func accountLoginSupported() bool { return true }
 
+// defaultDownloadsRoot is the user-visible desktop Music/STEFANI folder.
+func defaultDownloadsRoot(_ config.Paths) string {
+	return config.DefaultDownloadsFolder()
+}
+
 func androidMediaServer() bool { return false }
 
 // persistPickedAudio is a no-op on desktop, where the picked paths point at

@@ -4,6 +4,7 @@ import { cn } from "../../lib/cn";
 import { formatTime } from "../../lib/format";
 import type { Track } from "../../lib/types";
 import { FavoriteButton } from "./FavoriteButton";
+import { DownloadButton } from "./DownloadButton";
 import { QueueAddButton } from "./QueueAddButton";
 import { Cover } from "../ui/Cover";
 import { IconButton } from "../ui/IconButton";
@@ -111,6 +112,7 @@ export function TrackRow({
           {track.durationMs > 0 ? formatTime(track.durationMs) : "-"}
         </span>
         {queueAction ? <QueueAddButton track={track} /> : null}
+        <DownloadButton track={track} />
         {onAdd && track.id && <PlaylistSongButton track={track} onOpen={onAdd} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />}
         {onExternal && track.externalUrl ? (
           <IconButton label="Abrir en la app oficial" size="sm" onClick={onExternal} className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">

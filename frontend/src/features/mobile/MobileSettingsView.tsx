@@ -1,19 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  BookOpen,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Info,
-  KeyRound,
-  ListMusic,
-  Palette,
-  PlugZap,
-  SlidersHorizontal,
-  Sparkles,
-  Trash2,
-  UserRound,
-} from "lucide-react";
+import { Download, BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Info, KeyRound, ListMusic, Palette, PlugZap, SlidersHorizontal, Sparkles, Trash2, UserRound } from "lucide-react";
 import { useApp } from "../../stores/appStore";
 import { useThemeStore } from "../../stores/themeStore";
 import { useLyricPrefs } from "../../lib/lyricPrefs";
@@ -26,6 +12,7 @@ import {
 } from "../../lib/theme";
 import type { LLMSettings, Settings, SettingsInput, TestOutcome } from "../../lib/types";
 import { ThemeGallery } from "../settings/ThemeGallery";
+import { DownloadSettingsSection } from "../settings/DownloadSettingsSection";
 import { LyricSettingsSection } from "../settings/LyricSettingsSection";
 import { LyricSourcesSection } from "../settings/LyricSourcesSection";
 import { SelectMenu } from "../../components/ui/SelectMenu";
@@ -35,6 +22,7 @@ import { Button } from "../../components/ui/Button";
 type SectionId =
   | "apariencia"
   | "audio"
+  | "descargas"
   | "letras"
   | "fuentes-letras"
   | "cuenta"
@@ -51,6 +39,7 @@ interface Row {
 const SECTION_TITLES: Record<SectionId, string> = {
   apariencia: "Apariencia",
   audio: "Audio",
+  descargas: "Descargas",
   letras: "Letras",
   "fuentes-letras": "Fuentes de letras",
   cuenta: "Cuenta",
@@ -122,6 +111,12 @@ export function MobileSettingsView() {
           title: "Audio",
           summary: "Audio nativo del dispositivo",
           icon: SlidersHorizontal,
+        },
+        {
+          id: "descargas",
+          title: "Descargas",
+          summary: "Almacenamiento de la app",
+          icon: Download,
         },
         {
           id: "letras",
@@ -226,6 +221,7 @@ export function MobileSettingsView() {
 
         {section === "apariencia" ? <MobileAppearanceSection /> : null}
         {section === "audio" ? <MobileAudioSection /> : null}
+        {section === "descargas" ? <DownloadSettingsSection /> : null}
         {section === "letras" && settings ? (
           <div className="m-settings-detail">
             <LyricSettingsSection />

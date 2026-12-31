@@ -28,6 +28,7 @@ import { isAndroidPlatform } from "./lib/platform";
 import { useApp } from "./stores/appStore";
 import { usePlayer } from "./stores/playerStore";
 import { useThemeStore } from "./stores/themeStore";
+import { initDownloads } from "./stores/downloadStore";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
 import { api } from "./lib/api";
 import "./features/mobile/mobile.css";
@@ -83,6 +84,7 @@ export default function App() {
 
   useEffect(() => {
     void init();
+    initDownloads();
   }, [init]);
 
   useEffect(() => {

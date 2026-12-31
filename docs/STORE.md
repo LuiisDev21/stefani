@@ -133,7 +133,7 @@ Descripción larga sugerida:
 > Incluye ecualizador de diez bandas, audio espacial, listas propias e importadas
 > y modo inmersivo para leer sin distracciones.
 >
-> Funciona sin conexión con tus archivos; la cuenta de YouTube Music es opcional.
+> Funciona sin conexión con tus archivos y con las canciones que descargues para uso personal; la cuenta de YouTube Music es opcional.
 
 ## 6. Notas para el revisor
 
@@ -147,8 +147,9 @@ por "no se pudo evaluar" si el revisor no sabe qué mirar:
 - La traducción con IA requiere una clave del usuario; sin ella la función
   aparece desactivada y no bloquea nada.
 - No se piden permisos de administrador.
-- Toda la música es del usuario; la app no incluye catálogo ni descarga
-  contenido con derechos de terceros.
+- Toda la música es del usuario; la app no incluye catálogo. Las descargas
+  offline son de uso personal, solo de audio accesible, sin DRM, sin video y
+  sin redistribución; el usuario puede eliminarlas y gestionar su carpeta.
 
 ## 7. Rechazos típicos
 

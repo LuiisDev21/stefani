@@ -1,5 +1,6 @@
-import { Shuffle } from "lucide-react";
+import { Download, Shuffle } from "lucide-react";
 import { useApp } from "../../stores/appStore";
+import { useDownloadStore } from "../../stores/downloadStore";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ShelfRow } from "../../components/home/ShelfRow";
@@ -17,6 +18,7 @@ export function CollectionView() {
   const loading = useApp((state) => state.collectionLoading);
   const openTrack = useApp((state) => state.openTrack);
   const openCollection = useApp((state) => state.openCollection);
+  const downloadTracks = useDownloadStore((state) => state.downloadTracks);
 
   if (loading) {
     return (
@@ -75,11 +77,22 @@ export function CollectionView() {
         variant={isLadyGagaProfile(collection) ? "lady-gaga" : undefined}
         onPlay={collection.tracks.length ? () => playAll(false) : undefined}
         extra={
-          <button type="button" onClick={() => playAll(true)} disabled={!collection.tracks.length}
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-card px-4 text-[12.5px] text-body transition-colors hover:text-ink disabled:opacity-40">
-            <Shuffle size={15} strokeWidth={2} />
-            Aleatorio
-          </button>
+          <>
+            <button type="button" onClick={() => playAll(true)} disabled={!collection.tracks.length}
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-card px-4 text-[12.5px] text-body transition-colors hover:text-ink disabled:opacity-40">
+              <Shuffle size={15} strokeWidth={2} />
+              Aleatorio
+            </button>
+            <button
+              type="button"
+              onClick={() => void downloadTracks(collection.tracks.map((track) => track.id), collection.title)}
+              disabled={!collection.tracks.length}
+              className="inline-flex h-9 items-center gap-2 rounded-full bg-card px-4 text-[12.5px] text-body transition-colors hover:text-ink disabled:opacity-40"
+            >
+              <Download size={15} strokeWidth={2} />
+              Descargar
+            </button>
+          </>
         }
       />
       <div className="stage-content pb-24">

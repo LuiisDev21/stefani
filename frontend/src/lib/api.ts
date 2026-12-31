@@ -21,6 +21,10 @@ import type {
   AccountPlaylist,
   AnnotateOutcome,
   Bootstrap,
+  Download,
+  DownloadBatch,
+  DownloadSettings,
+  DownloadsState,
   HistoryEntry,
   ImportResult,
   Info,
@@ -74,6 +78,19 @@ export const api = {
   importAccountPlaylist: (id: string, name: string) =>
     as<ImportResult>(App.ImportAccountPlaylist(id, name)),
   bootstrap: () => as<Bootstrap>(App.Bootstrap()),
+
+  downloads: () => as<DownloadsState>(App.Downloads()),
+  downloadTrack: (trackId: string) => as<Download>(App.DownloadTrack(trackId)),
+  downloadTracks: (trackIds: string[], batchTitle: string) =>
+    as<DownloadBatch>(App.DownloadTracks(trackIds, batchTitle)),
+  cancelDownload: (trackId: string) => as<void>(App.CancelDownload(trackId)),
+  retryDownload: (trackId: string) => as<Download>(App.RetryDownload(trackId)),
+  deleteDownload: (trackId: string) => as<void>(App.DeleteDownload(trackId)),
+  downloadSettings: () => as<DownloadSettings>(App.DownloadSettings()),
+  saveDownloadSettings: (folder: string) => as<DownloadSettings>(App.SaveDownloadSettings(folder)),
+  pickDownloadFolder: () => as<DownloadSettings>(App.PickDownloadFolder()),
+  setDownloadsForeground: (foreground: boolean) =>
+    as<void>(App.SetDownloadsForeground(foreground)),
 
   search: (query: string, limit = 25) => as<SearchResult>(App.Search(query, limit)),
   track: (id: string) => as<Track>(App.Track(id)),

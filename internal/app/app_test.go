@@ -74,20 +74,24 @@ func newTestEnvFull(t *testing.T, cfg config.Config, streamer *music.YtDlp, cata
 	}
 
 	svc := New(Deps{
-		DB:           db,
-		Configs:      cfgStore,
-		Config:       cfg,
-		Secrets:      secrets,
-		Music:        music.NewService(db, catalog, logger, func() bool { return cfg.Features.YouTubeMusic }),
-		Lyrics:       lyrics.NewService(db, nil, logger),
-		Phonetics:    phonetics.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
-		About:        about.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
-		Translations: translator.New(nil),
-		AI:           ai.New(time.Second),
-		Streamer:     streamer,
-		LocalPhon:    phonetics.NewLocal(),
-		Log:          logger,
+		DB:                   db,
+		Configs:              cfgStore,
+		Config:               cfg,
+		Secrets:              secrets,
+		Music:                music.NewService(db, catalog, logger, func() bool { return cfg.Features.YouTubeMusic }),
+		Lyrics:               lyrics.NewService(db, nil, logger),
+		Phonetics:            phonetics.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
+		About:                about.NewService(db, ai.New(time.Second), phoneticsCfg, logger),
+		Translations:         translator.New(nil),
+		AI:                   ai.New(time.Second),
+		Streamer:             streamer,
+		LocalPhon:            phonetics.NewLocal(),
+		Log:                  logger,
+		DefaultDownloadsRoot: filepath.Join(dir, "downloads"),
 	})
+	if svc.downloads != nil {
+		t.Cleanup(svc.downloads.Close)
+	}
 	return testEnv{app: svc, db: db, secrets: secrets, configs: cfgStore}
 }
 

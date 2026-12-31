@@ -93,6 +93,16 @@ type wailsPicker struct {
 	audioDir string
 }
 
+// PickDownloadFolder opens the native directory picker for downloads.
+func (p wailsPicker) PickDownloadFolder() (string, error) {
+	d := p.attach(application.Get().Dialog.OpenFile().
+		CanChooseFiles(false).
+		CanChooseDirectories(true).
+		CanCreateDirectories(true).
+		SetTitle("Elige carpeta de descargas"))
+	return d.PromptForSingleSelection()
+}
+
 func (p wailsPicker) attach(d *application.OpenFileDialogStruct) *application.OpenFileDialogStruct {
 	if window := application.Get().Window.Current(); window != nil {
 		d.AttachToWindow(window)
@@ -309,26 +319,29 @@ func run() error {
 
 	app.ConfigureShellIdentity(appIcon)
 	sink := &eventSink{}
+	picker := &wailsPicker{audioDir: paths.DataDir}
 	appSvc = app.New(app.Deps{
-		DB:               db,
-		Emitter:          sink,
-		Configs:          cfgStore,
-		Config:           cfg,
-		Secrets:          secrets,
-		Music:            musicSvc,
-		Lyrics:           lyricSvc,
-		Phonetics:        phonSvc,
-		About:            aboutSvc,
-		Translations:     translations,
-		AI:               aiClient,
-		Streamer:         streamer,
-		LocalPhon:        localPhon,
-		Log:              logger,
-		Opener:           wailsOpener{},
-		Picker:           &wailsPicker{audioDir: paths.DataDir},
-		MediaURL:         mediaURL,
-		Account:          accountClient,
-		OpenAccountLogin: openLogin,
+		DB:                   db,
+		Emitter:              sink,
+		Configs:              cfgStore,
+		Config:               cfg,
+		Secrets:              secrets,
+		Music:                musicSvc,
+		Lyrics:               lyricSvc,
+		Phonetics:            phonSvc,
+		About:                aboutSvc,
+		Translations:         translations,
+		AI:                   aiClient,
+		Streamer:             streamer,
+		LocalPhon:            localPhon,
+		Log:                  logger,
+		Opener:               wailsOpener{},
+		Picker:               picker,
+		MediaURL:             mediaURL,
+		DefaultDownloadsRoot: defaultDownloadsRoot(paths),
+		PickDownloadFolder:   picker.PickDownloadFolder,
+		Account:              accountClient,
+		OpenAccountLogin:     openLogin,
 		LoginOpen: func() bool {
 			loginMu.Lock()
 			defer loginMu.Unlock()
@@ -340,10 +353,20 @@ func run() error {
 	mediaHandler := media.StreamHandler(func(r *http.Request, trackID string) (media.Source, error) {
 		return appSvc.ResolveAudioSource(trackID)
 	})
+	artworkHandler := media.ArtworkHandler(func(r *http.Request, trackID string) (string, error) {
+		if appSvc == nil {
+			return "", media.ErrNoArtwork
+		}
+		return appSvc.ResolveArtwork(trackID)
+	})
 	assetMiddleware := application.Middleware(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if strings.HasPrefix(r.URL.Path, "/media/") {
 				mediaHandler.ServeHTTP(w, r)
+				return
+			}
+			if strings.HasPrefix(r.URL.Path, "/artwork/") {
+				artworkHandler.ServeHTTP(w, r)
 				return
 			}
 			// A new build ships new asset hashes; a cached index.html would

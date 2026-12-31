@@ -61,6 +61,13 @@ de compatibilidad Android para Windows que no necesita emulador.
   WAV, FLAC, OGG y Opus. El archivo se copia a una carpeta propia de la app
   (`files/stefani/data/audio/<hash>/<nombre original>`), se guarda en la
   biblioteca y se sirve por el puente de assets con su MIME detectado.
+- **Descargas offline**: las canciones en línea se guardan en
+  `files/stefani/data/downloads` (almacenamiento privado de la app) con un
+  archivo `.part` temporal, reanudación por rangos y renombrado atómico. La
+  portada lateral se sirve por `/artwork/<trackID>` y la letra queda en la caché
+  local. La cola se pausa al salir de primer plano y se reanuda al volver; no se
+  solicita permiso de almacenamiento externo. La lista y las acciones están en
+  Biblioteca > Descargas y en Ajustes > Descargas.
 - **YouTube Music en línea**: búsqueda y reproducción con la ruta InnerTube
   `VISIONOS` (sin yt-dlp). En Android el reproductor pide una URL firmada al
   backend y deja que el `WebView` descargue el audio directamente; así conserva

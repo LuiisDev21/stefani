@@ -212,6 +212,62 @@ export interface CollectionDTO {
 }
 
 /**
+ * DownloadBatchDTO reports what happened when queueing a selection.
+ */
+export interface DownloadBatchDTO {
+    "batchId": string;
+    "title": string;
+    "queued": number;
+    "skipped": number;
+    "failed": number;
+}
+
+/**
+ * DownloadDTO is one download row as the UI sees it.
+ */
+export interface DownloadDTO {
+    "trackId": string;
+    "title": string;
+    "artist": string;
+    "album": string;
+    "artworkUrl": string;
+    "status": string;
+    "progressBytes": number;
+    "totalBytes": number;
+    "sizeBytes": number;
+    "error": string;
+    "batchId"?: string;
+    "batchTitle"?: string;
+    "downloaded": boolean;
+    "createdAt": number;
+    "updatedAt": number;
+    "completedAt": number;
+}
+
+/**
+ * DownloadSettingsDTO exposes the download folder preference.
+ */
+export interface DownloadSettingsDTO {
+    "folder": string;
+    "defaultFolder": string;
+    "canChoose": boolean;
+}
+
+/**
+ * DownloadsDTO is the download list plus the storage summary.
+ */
+export interface DownloadsDTO {
+    "items": DownloadDTO[] | null;
+    "totalBytes": number;
+    "freeBytes": number;
+    "activeCount": number;
+    "completedCount": number;
+    "failedCount": number;
+    "lowSpace": boolean;
+    "folder": string;
+}
+
+/**
  * FeaturesDTO gates experimental providers.
  */
 export interface FeaturesDTO {
@@ -463,6 +519,8 @@ export interface TrackDTO {
     "playable": boolean;
     "inLibrary": boolean;
     "favorite": boolean;
+    "downloaded": boolean;
+    "downloadStatus"?: string;
     "unavailable": boolean;
     "note": string;
 }

@@ -1,0 +1,90 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Download } from "../../lib/types";
+
+const useApp = vi.hoisted(() => vi.fn());
+const usePlayer = vi.hoisted(() => vi.fn());
+vi.mock("../../stores/appStore", () => ({ useApp }));
+vi.mock("../../stores/playerStore", () => ({ usePlayer }));
+
+import { useDownloadStore } from "../../stores/downloadStore";
+import { DownloadsView } from "./DownloadsView";
+
+const base: Download = {
+  trackId: "ytmusic:abc",
+  title: "Canción",
+  artist: "Artista",
+  album: "Álbum",
+  artworkUrl: "",
+  status: "completed",
+  progressBytes: 100,
+  totalBytes: 100,
+  sizeBytes: 100,
+  error: "",
+  downloaded: true,
+  createdAt: 1,
+  updatedAt: 2,
+  completedAt: 2,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  useApp.mockImplementation((selector: (state: { openTrack: () => void; library: unknown[] }) => unknown) =>
+    selector({ openTrack: vi.fn(), library: [] }),
+  );
+  usePlayer.mockImplementation((selector: (state: { current: null }) => unknown) => selector({ current: null }));
+  useDownloadStore.setState({
+    items: [],
+    totalBytes: 0,
+    freeBytes: 0,
+    activeCount: 0,
+    completedCount: 0,
+    failedCount: 0,
+    lowSpace: false,
+    folder: "C:/Music/STEFANI",
+    error: "",
+    cancel: vi.fn(),
+    retry: vi.fn(),
+    remove: vi.fn(),
+    clearError: vi.fn(),
+  });
+});
+
+describe("DownloadsView", () => {
+  it("shows an empty state and the storage folder", () => {
+    render(<DownloadsView />);
+    expect(screen.getByText("Todavía no descargaste canciones")).toBeInTheDocument();
+    expect(screen.getByText("C:/Music/STEFANI")).toBeInTheDocument();
+  });
+
+  it("shows completed downloads and confirms deletion", () => {
+    const remove = vi.fn();
+    useDownloadStore.setState({
+      items: [base],
+      totalBytes: 100,
+      freeBytes: 500,
+      completedCount: 1,
+      remove,
+    });
+    render(<DownloadsView />);
+    expect(screen.getByText("Canción")).toBeInTheDocument();
+    expect(screen.getByText(/Disponible sin conexión/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Eliminar/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    expect(remove).toHaveBeenCalledWith(base.trackId);
+  });
+
+  it("cancels an active download and shows low space", () => {
+    const cancel = vi.fn();
+    useDownloadStore.setState({
+      items: [{ ...base, status: "downloading", downloaded: false, progressBytes: 50 }],
+      activeCount: 1,
+      lowSpace: true,
+      cancel,
+    });
+    render(<DownloadsView />);
+    expect(screen.getByText(/Queda poco espacio/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Cancelar/ }));
+    expect(cancel).toHaveBeenCalledWith(base.trackId);
+  });
+});

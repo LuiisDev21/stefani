@@ -290,6 +290,9 @@ func (a *App) SaveSettings(in SettingsInput) (SettingsDTO, error) {
 		JSONMode:       in.LLM.JSONMode,
 	}
 	cfg.Features.YouTubeMusic = in.Features.YouTubeMusic
+	if os.Getenv("STEFANI_DISABLE_ONLINE") == "1" {
+		cfg.Features.YouTubeMusic = false
+	}
 	if accent := strings.TrimSpace(in.Accent); accent != "" {
 		cfg.Accent = accent
 	}

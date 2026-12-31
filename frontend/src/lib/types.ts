@@ -52,8 +52,56 @@ export interface Track {
   playable: boolean;
   inLibrary: boolean;
   favorite: boolean;
+  downloaded?: boolean;
+  downloadStatus?: string;
   unavailable: boolean;
   note: string;
+}
+
+export type DownloadStatus = "queued" | "downloading" | "paused" | "failed" | "completed" | "missing";
+
+export interface Download {
+  trackId: string;
+  title: string;
+  artist: string;
+  album: string;
+  artworkUrl: string;
+  status: DownloadStatus;
+  progressBytes: number;
+  totalBytes: number;
+  sizeBytes: number;
+  error: string;
+  batchId?: string;
+  batchTitle?: string;
+  downloaded: boolean;
+  createdAt: number;
+  updatedAt: number;
+  completedAt: number;
+}
+
+export interface DownloadsState {
+  items: Download[];
+  totalBytes: number;
+  freeBytes: number;
+  activeCount: number;
+  completedCount: number;
+  failedCount: number;
+  lowSpace: boolean;
+  folder: string;
+}
+
+export interface DownloadBatch {
+  batchId: string;
+  title: string;
+  queued: number;
+  skipped: number;
+  failed: number;
+}
+
+export interface DownloadSettings {
+  folder: string;
+  defaultFolder: string;
+  canChoose: boolean;
 }
 
 export interface ShelfItem {
