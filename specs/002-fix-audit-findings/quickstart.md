@@ -131,8 +131,11 @@ ni se sellan versiones durante esta feature.
 | `pnpm exec playwright test` | Pasó; 44 pruebas (2.3 min). |
 | `sh ./gradlew compileDebugJavaWithJavac` en `build/android` | BUILD SUCCESSFUL; compilación Java Android sin errores. |
 | `adb devices` | Sin dispositivos/emulador conectados; F-006/F-007 quedan con verificación en dispositivo `blocked` (limitación L-001). |
+| CI en GitHub Actions (run `53001687131`) | Pasó; jobs Go Windows/Linux, Frontend y E2E (44 pruebas) en verde, incluido `go test . -count=1` en ambos sistemas. |
 | `git diff` de alcance | Sin cambios en migraciones, assets de release, `release.yml` ni `report.md` de la auditoría 001. |
 
-La verificación real del workflow de CI en GitHub Actions queda pendiente del
-push/PR; el paso `go test . -count=1` está presente en el job `go` y el comando
-pasa en local.
+La verificación real del workflow de CI en GitHub Actions quedó confirmada en el
+run `53001687131` sobre `a5d1079`. El E2E móvil selecciona explícitamente la
+pista demo `Paper Boats` (artista `Stefani Studio`) para no depender de resultados
+remotos cuando no hay `yt-dlp`; el workflow limpia `STEFANI_E2E_HOME` antes de
+correr Playwright.
