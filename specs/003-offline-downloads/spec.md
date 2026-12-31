@@ -44,7 +44,7 @@ Como oyente, quiero ver qué tengo descargado, cuánto ocupa, cancelar o reinten
 **Acceptance Scenarios**:
 
 1. **Given** una o más descargas, **When** el usuario abre la sección de descargas, **Then** ve cada canción con su estado, tamaño y acciones disponibles, y un resumen del espacio ocupado.
-2. **Given** una descarga en curso, **When** el usuario la cancela, **Then** se detiene, desaparece de la lista de descargas completadas y libera el espacio parcial.
+2. **Given** una descarga en curso, **When** el usuario la cancela, **Then** se detiene, desaparece de la lista de descargas y libera el espacio parcial; la acción de cancelar se refleja de inmediato en la lista.
 3. **Given** una descarga fallida, **When** el usuario reintenta y la red está disponible, **Then** la descarga se reanuda o se repite y, al completarse, queda reproducible sin conexión.
 4. **Given** una descarga completada, **When** el usuario la elimina y confirma, **Then** se borra la copia local y su registro de descarga, se libera su espacio y no se borran los archivos importados localmente ni las listas del usuario.
 5. **Given** el espacio de almacenamiento está por agotarse, **When** el usuario inicia una descarga, **Then** la app avisa antes de fallar y, si falla la escritura, no deja una descarga marcada como completa ni un archivo corrupto.
@@ -106,7 +106,7 @@ Como oyente, quiero saber dónde se guardan las descargas y poder elegir la carp
 
 - **FR-001**: El usuario MUST poder descargar cualquier canción que la app pueda reproducir en línea en ese dispositivo, desde la canción o desde una lista, y la descarga MUST limitarse al audio.
 - **FR-002**: La disponibilidad para descargar MUST coincidir con la disponibilidad real de reproducción en línea; si la canción no se puede obtener, la app MUST informar el motivo y no marcarla como descargada.
-- **FR-003**: Cada descarga MUST mostrar al menos los estados en cola, descargando, pausada, completada, fallida y cancelada, con progreso visible y acciones de cancelar y reintentar cuando correspondan.
+- **FR-003**: Cada descarga MUST mostrar al menos los estados en cola, descargando, pausada, completada y fallida, con progreso visible y acciones de cancelar y reintentar cuando correspondan. Cancelar MUST retirar el trabajo de la lista y borrar sus datos parciales de inmediato.
 - **FR-004**: Los archivos parciales MUST NOT contarse como descargados, MUST NOT reproducirse como si estuvieran completos y MUST escribirse de forma que una interrupción no deje un archivo final corrupto.
 - **FR-005**: Una canción descargada MUST reproducirse sin conexión desde su copia local, con pausa, reanudación, búsqueda dentro de la pista y cola, y MUST aparecer en una sección de descargas accesible desde la biblioteca.
 - **FR-006**: Una descarga completada MUST conservar título, artista, álbum, duración, portada y letra disponible para mostrarlos sin conexión; si la letra no está disponible, la reproducción MUST seguir funcionando y la ausencia MUST ser visible.

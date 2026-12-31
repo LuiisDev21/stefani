@@ -45,7 +45,7 @@ Representa el estado de descarga de una pista y, cuando está completada, su arc
 - **Descarga activa**: fila con estado `queued`, `downloading` o `paused`.
 - **Descarga completada**: fila con estado `completed` y archivo existente; `tracks.audio_path` apunta a `file_path`.
 - **Descarga perdida**: fila `missing` cuando el archivo ya no existe o su tamaño no coincide; la pista deja de estar disponible sin conexión.
-- **Resumen**: total de filas completadas, bytes ocupados, cantidad activa y cantidad fallida.
+- **Resumen**: total de filas completadas, bytes ocupados, cantidad activa, cantidad fallida, espacio libre de la raíz (`freeBytes`) y aviso `lowSpace` cuando el espacio libre está por debajo del umbral.
 
 ## Estados y transiciones
 

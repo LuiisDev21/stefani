@@ -19,7 +19,7 @@ SetDownloadsForeground(foreground bool) -> void
 
 ### Reglas de los métodos
 
-- `Downloads` devuelve todas las descargas visibles (activas, completadas, fallidas y perdidas) y el resumen de espacio; las canceladas no se incluyen.
+- `Downloads` devuelve todas las descargas visibles (activas, completadas, fallidas y perdidas) y el resumen de espacio, incluido el espacio libre (`freeBytes`) y el aviso de espacio bajo (`lowSpace`); las canceladas no se incluyen.
 - `DownloadTrack` encola una pista; si ya está completada devuelve su descarga sin duplicar; si ya está en cola devuelve el trabajo existente; si la pista no existe, es local o no es reproducible, devuelve error en español.
 - `DownloadTracks` encola las pistas no descargadas y omite las ya completadas; crea un `batch` con `batchTitle` y devuelve el resumen del lote con `queued`, `skipped`, `failed` y `batchId`.
 - `CancelDownload` detiene el trabajo, borra el `.part` y elimina la fila; si la descarga ya estaba completada, devuelve error y no borra el archivo.
@@ -71,9 +71,14 @@ SetDownloadsForeground(foreground bool) -> void
   "activeCount": 1,
   "completedCount": 3,
   "failedCount": 0,
+  "freeBytes": 123456789,
+  "lowSpace": false,
   "folder": "C:\\Users\\Luis\\Music\\STEFANI"
 }
 ```
+
+- `freeBytes`: espacio libre actual en la raíz de descargas, en bytes.
+- `lowSpace`: verdadero cuando el espacio libre está por debajo del umbral configurado (por defecto 250 MB o 5 % del volumen); la UI muestra un aviso antes de iniciar una descarga.
 
 ### `DownloadBatchDTO`
 

@@ -85,15 +85,15 @@
 
 ### Tests for User Story 2
 
-- [ ] T021 [P] [US2] Escribir pruebas Go de cancelación, reintento, eliminación, resumen de espacio, archivos perdidos y reconciliación al arrancar en `internal/downloads/manager_test.go` y `internal/app/downloads_test.go`
-- [ ] T022 [P] [US2] Escribir pruebas de frontend para la lista de descargas, estados, acciones y anuncios accesibles en `frontend/src/features/downloads/DownloadsView.test.tsx` y `frontend/src/stores/downloadStore.test.ts`
+- [ ] T021 [P] [US2] Escribir pruebas Go de cancelación, reintento, eliminación, resumen de espacio, archivos perdidos y reconciliación al arrancar en `internal/downloads/manager_test.go` y `internal/app/downloads_test.go`, incluyendo que cancelar/eliminar libera espacio en ≤ 5 segundos, la tasa de éxito en red simulada estable es ≥ 95 % y el aviso de espacio insuficiente
+- [ ] T022 [P] [US2] Escribir pruebas de frontend para la lista de descargas, estados, acciones y anuncios accesibles en `frontend/src/features/downloads/DownloadsView.test.tsx` y `frontend/src/stores/downloadStore.test.ts`, incluyendo que cancelar retira el trabajo de la lista de inmediato
 
 ### Implementation for User Story 2
 
 - [ ] T023 [US2] Implementar cancelar, reintentar, eliminar y reconciliación al arrancar en `internal/downloads/manager.go` y `internal/storage/repo_downloads.go`, citando `data-model.md → downloads.status`, `data-model.md → downloads.error`, `data-model.md → downloads.attempts`, `data-model.md → downloads.progress_bytes`, `data-model.md → downloads.file_path`, `data-model.md → downloads.artwork_path`, `data-model.md → downloads.completed_at` y `data-model.md → tracks.audio_path`
-- [ ] T024 [US2] Implementar `Downloads`, `CancelDownload`, `RetryDownload`, `DeleteDownload` y el resumen de almacenamiento en `internal/app/downloads.go` y `internal/app/dto.go`, citando `data-model.md → downloads.batch_id`, `data-model.md → downloads.size_bytes`, `data-model.md → downloads.total_bytes` y `data-model.md → downloads.updated_at`
-- [ ] T025 [US2] Crear `frontend/src/features/downloads/DownloadsView.tsx` con lista, progreso, tamaño, error, estado vacío, confirmación de borrado y anuncios `aria-live`; integrarla en `frontend/src/features/library/LibraryView.tsx` y `frontend/src/features/mobile/MobileLibraryView.tsx`
-- [ ] T026 [US2] Implementar las acciones de cancelar/reintentar/eliminar y la actualización de resumen/espacio en `frontend/src/stores/downloadStore.ts` y `frontend/src/features/downloads/DownloadsView.tsx`
+- [ ] T024 [US2] Implementar `Downloads`, `CancelDownload`, `RetryDownload`, `DeleteDownload`, el resumen de almacenamiento y el cálculo de espacio libre (`freeBytes`) y `lowSpace` para `DownloadsDTO` en `internal/app/downloads.go` y `internal/app/dto.go`, citando `data-model.md → downloads.batch_id`, `data-model.md → downloads.size_bytes`, `data-model.md → downloads.total_bytes` y `data-model.md → downloads.updated_at`
+- [ ] T025 [US2] Crear `frontend/src/features/downloads/DownloadsView.tsx` con lista, progreso, tamaño, error, aviso de espacio bajo antes de descargar, manejo del error de espacio agotado, estado vacío, confirmación de borrado y anuncios `aria-live`; integrarla en `frontend/src/features/library/LibraryView.tsx` y `frontend/src/features/mobile/MobileLibraryView.tsx`
+- [ ] T026 [US2] Implementar las acciones de cancelar/reintentar/eliminar, la actualización de resumen/espacio y el aviso de espacio bajo (`lowSpace`) en `frontend/src/stores/downloadStore.ts` y `frontend/src/features/downloads/DownloadsView.tsx`
 
 **Checkpoint**: US1 y US2 funcionan; las descargas se pueden gestionar y eliminar sin tocar archivos locales importados.
 
@@ -107,7 +107,7 @@
 
 ### Tests for User Story 3
 
-- [ ] T027 [P] [US3] Escribir pruebas Go de lotes, deduplicación, omisión de completadas, progreso agregado y fallos parciales en `internal/downloads/manager_test.go` y `internal/app/downloads_test.go`
+- [ ] T027 [P] [US3] Escribir pruebas Go de lotes, deduplicación, omisión de completadas, progreso agregado y fallos parciales en `internal/downloads/manager_test.go` y `internal/app/downloads_test.go`, incluyendo tasa de éxito ≥ 95 % en lote y reintentos acotados
 - [ ] T028 [P] [US3] Escribir pruebas de frontend para la acción de descarga masiva y el progreso del lote en `frontend/src/features/downloads/DownloadsView.test.tsx` y `frontend/src/components/layout/CollectionHeader.test.tsx`
 
 ### Implementation for User Story 3
@@ -151,8 +151,8 @@
 - [ ] T040 [P] Actualizar la documentación afectada: `README.md`, `docs/ANDROID.md`, `docs/TESTING.md`, `docs/PROVIDERS.md`, `docs/LICENSES.md` y `docs/STORE.md`, reflejando las descargas de uso personal y sus límites
 - [ ] T041 [P] Añadir pruebas de seguridad y robustez en `internal/downloads/security_test.go`: hosts no permitidos, redirecciones, path traversal, nombres reservados de Windows, URLs firmadas fuera de logs/DB y archivos parciales
 - [ ] T042 [P] Añadir pruebas E2E de descargas, Biblioteca y Ajustes en `frontend/e2e/downloads.spec.ts`, ejecutándolas contra el build `server` con un fixture local sin red externa
-- [ ] T043 Ejecutar la validación completa: `go test ./internal/... -count=1`, `go vet ./...`, `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm build` y `pnpm exec playwright test`; corregir cualquier regresión en `internal/` y `frontend/`
-- [ ] T044 Compilar e instalar el APK actualizado en TinyDroid/dispositivo con `wails3 task android:build ARCH=arm64` y `wails3 task android:assemble:apk`, validar descarga, reproducción local, pausa/reanudación y ausencia de permiso de almacenamiento externo según `specs/003-offline-downloads/quickstart.md`; registrar limitaciones observadas
+- [ ] T043 Ejecutar la validación completa: `go test ./internal/... -count=1`, `go test ./cmd/stampversion -count=1`, `go test . -count=1`, `go vet ./...`, `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm build` y `pnpm exec playwright test`; corregir cualquier regresión en `internal/` y `frontend/`
+- [ ] T044 Validar manualmente escritorio y Android según `specs/003-offline-downloads/quickstart.md`: en escritorio, cinco canciones descargadas, reproducción con `STEFANI_DISABLE_ONLINE=1`, cambio de carpeta y rechazo de ruta inválida; en Android, compilar e instalar el APK con `wails3 task android:build ARCH=arm64` y `wails3 task android:assemble:apk`, descargar, reproducir desde almacenamiento privado, comprobar pausa/reanudación y ausencia de permiso de almacenamiento externo; registrar limitaciones observadas
 - [ ] T045 Revisar accesibilidad y textos en `frontend/src/components/track/DownloadButton.tsx`, `frontend/src/features/downloads/DownloadsView.tsx` y `frontend/src/features/settings/DownloadSettingsSection.tsx`; limpiar temporales y verificar `git status` sin artefactos de prueba
 
 ---

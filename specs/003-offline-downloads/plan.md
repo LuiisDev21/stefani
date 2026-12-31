@@ -120,6 +120,7 @@ frontend/src/
 - La descarga hace GET al URL resuelto con cliente HTTP sin timeout total, timeout de cabeceras y contexto cancelable; acepta rangos para reanudar un `.part`. Un 403/410 refresca la URL con `Recover` y reintenta desde el byte actual; 429/5xx reintentan con backoff acotado; 4xx permanentes fallan con mensaje claro.
 - Se guardan los bytes originales sin recodificar. La extensión se deriva del `Content-Type`/URL (`m4a`, `webm`, `ogg`, `opus`, `mp3`); el servidor de medios existente ya reconoce esos tipos. No se convierte a MP3.
 - Se escriben `.part` en la carpeta de destino y se renombran de forma atómica al completar. Un `.part` nunca se marca como descargado; al cancelar se borra; al reiniciar se reanuda si el servidor soporta rangos o se reinicia el archivo de forma segura.
+- Antes de encolar y antes de escribir el archivo final, el manager consulta el espacio libre de la raíz de descargas. Si el espacio libre está por debajo del umbral configurado (por defecto 250 MB o 5 % del volumen), marca `lowSpace` y la UI muestra un aviso; si no cabe el archivo, rechaza el trabajo con el error de espacio suficiente. El umbral se documenta en `quickstart.md`.
 
 ### 2. Persistencia y estado
 
@@ -148,7 +149,7 @@ frontend/src/
 ### 6. Interfaz
 
 - `DownloadButton` con estados disponibles (descargar, en cola, descargando, completada, fallida, reintentar) y etiquetas accesibles; se integra en `TrackRow` y `MobileTrackList`, y en la cabecera de colecciones/listas para el lote.
-- `DownloadsView` muestra la lista de descargas, estado, progreso, tamaño, error y acciones; resumen de espacio ocupado; estado vacío; se abre desde Biblioteca en escritorio y Android.
+- `DownloadsView` muestra la lista de descargas, estado, progreso, tamaño, error y acciones; resumen de espacio ocupado y aviso de espacio bajo (`lowSpace`); estado vacío; se abre desde Biblioteca en escritorio y Android.
 - `DownloadSettingsSection` en Ajustes (sección Descargas) permite ver/elegir carpeta en escritorio y muestra la ubicación privada en Android; `catalog.ts` incluye términos de búsqueda.
 - El store `downloadStore` mantiene los elementos, el resumen y el estado de carga; las acciones llaman a la API y actualizan el estado tras cada evento. Los textos y estados se anuncian con `aria-live` cuando corresponda.
 

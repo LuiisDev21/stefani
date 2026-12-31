@@ -15,6 +15,8 @@ Guía de validación de la feature `003-offline-downloads`. No contiene implemen
 cd C:/Users/Luis/Desktop/stefani
 go test ./internal/downloads ./internal/storage ./internal/app ./internal/media -count=1
 go test ./internal/... -count=1
+go test ./cmd/stampversion -count=1
+go test . -count=1
 go vet ./...
 
 cd frontend
@@ -24,6 +26,8 @@ pnpm build
 ```
 
 Resultado esperado: todos los paquetes y pruebas en verde; los casos de descarga cubren cola, dedupe, progreso, cancelación, reintento, rangos, 403/410, nombres seguros y recuperación al reiniciar.
+
+Umbral de espacio bajo: por defecto la app avisa cuando quedan menos de 250 MB libres o menos del 5 % del volumen de la carpeta de descargas; si el archivo no cabe, rechaza el trabajo con el error de espacio suficiente.
 
 Para la integración de UI:
 
