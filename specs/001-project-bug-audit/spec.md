@@ -8,6 +8,8 @@
 
 **Input**: User description: "analiza todo el proyecto en busca de bugs"
 
+**Informe**: [report.md](./report.md) — auditoría ejecutada el 2026-12-31 sobre la revisión `9616867`.
+
 ## Clarifications
 
 ### Session 2026-12-31
