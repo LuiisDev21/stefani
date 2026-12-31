@@ -61,7 +61,7 @@
 ### Tests for User Story 1
 
 - [x] T013 [P] [US1] Añadir pruebas unitarias de `MobileNavRail` y de la selección tab/rail en `frontend/src/features/mobile/MobileNavRail.test.tsx` (5 destinos, `aria-current`, foco, objetivo ≥48 px).
-- [ ] T014 [P] [US1] Añadir pruebas de `MobileShell` para `data-layout`, alternancia tab/rail, preservación de ruta/scroll y cierre de capas con Atrás en `frontend/src/features/mobile/MobileShell.test.tsx`.
+- [x] T014 [P] [US1] Añadir pruebas de `MobileShell` para `data-layout`, alternancia tab/rail, preservación de ruta/scroll y cierre de capas con Atrás en `frontend/src/features/mobile/MobileShell.test.tsx`.
 - [x] T015 [P] [US1] Crear `frontend/e2e/mobile-adaptive.spec.ts` con viewports compacto/mediano/expandido, vertical/horizontal, `data-layout`, tab/rail, dos paneles y ausencia de overflow horizontal; ejecutarlo contra `?mobile=1`.
 
 ### Implementation for User Story 1
@@ -69,11 +69,11 @@
 - [x] T016 [P] [US1] Implementar `MobileNavRail` en `frontend/src/features/mobile/MobileNavRail.tsx` reutilizando los destinos y el contrato de accesibilidad de `MobileTabBar`, con indicador activo, etiquetas y objetivos ≥48 px.
 - [x] T017 [US1] Integrar `useAdaptiveLayout` en `frontend/src/features/mobile/MobileShell.tsx`: `data-layout`/`data-orientation`, render de `MobileNavRail` en mediano/expandido y `MobileTabBar` en compacto, reubicación del dock/mini reproductor y conservación del enrutado Atrás (depende de T006, T016).
 - [x] T018 [P] [US1] Adaptar `MobileLibraryView.tsx` y `MobileTrackList.tsx` a una columna en compacto y dos paneles en mediano/expandido (lista/segmentos + cola actual en el panel derecho) usando `MobileSplitPane`; añadir pruebas en `frontend/src/features/mobile/MobileLibraryView.test.tsx`.
-- [ ] T019 [P] [US1] Adaptar `PlaylistsView.tsx` y `CollectionView.tsx` dentro de `.mobile-shell` a dos paneles en mediano/expandido y una columna en compacto; los cambios de presentación viven solo en `.mobile-shell`/props móviles, no alteran el comportamiento por defecto de escritorio y ejecutan `frontend/e2e/app.spec.ts` como regresión; añadir pruebas en `frontend/src/features/mobile/MobileCollectionsLayout.test.tsx`.
-- [ ] T020 [P] [US1] Adaptar `MobileNowPlaying.tsx`, `MobileSheet.tsx` y `MobileMiniPlayer.tsx` a layout de una o dos columnas, alturas relativas y sin superposición con dock/insets; añadir pruebas en `frontend/src/features/mobile/MobileNowPlaying.test.tsx`.
+- [x] T019 [P] [US1] Adaptar `PlaylistsView.tsx` y `CollectionView.tsx` dentro de `.mobile-shell` a dos paneles en mediano/expandido y una columna en compacto; los cambios de presentación viven solo en `.mobile-shell`/props móviles, no alteran el comportamiento por defecto de escritorio y ejecutan `frontend/e2e/app.spec.ts` como regresión; añadir pruebas en `frontend/src/features/mobile/MobileCollectionsLayout.test.tsx`.
+- [x] T020 [P] [US1] Adaptar `MobileNowPlaying.tsx`, `MobileSheet.tsx` y `MobileMiniPlayer.tsx` a layout de una o dos columnas, alturas relativas y sin superposición con dock/insets; añadir pruebas en `frontend/src/features/mobile/MobileNowPlaying.test.tsx`.
 - [x] T021 [US1] Refactorizar `frontend/src/features/mobile/mobile.css` para tipografía relativa/clamp, wrapping de textos esenciales, filas que crecen, scroll propio por superficie, container queries y eliminación de dimensiones rígidas; añadir pruebas de layout/overflow en `frontend/src/features/mobile/mobileLayout.test.tsx`.
 - [x] T022 [US1] Auditar y completar edge-to-edge/insets/IME en `build/android/app/src/main/java/com/wails/app/MainActivity.java` y en `MobileShell.tsx`/`MobileSheetFrame.tsx`: barras, cutout, gesto de navegación, teclado y alturas de dock; verificar que el campo enfocado y la acción principal quedan visibles.
-- [ ] T023 [US1] Garantizar que rotación, redimensionado, pantalla dividida y cambio de postura conservan ruta, selección, scroll y reproducción en `MobileShell.tsx`/`appStore.ts`; añadir pruebas en `frontend/src/features/mobile/MobileShell.test.tsx`.
+- [x] T023 [US1] Garantizar que rotación, redimensionado, pantalla dividida y cambio de postura conservan ruta, selección, scroll y reproducción en `MobileShell.tsx`/`appStore.ts`; añadir pruebas en `frontend/src/features/mobile/MobileShell.test.tsx`.
 - [ ] T024 [US1] Ejecutar la verificación Android/TinyDroid de insets, rotación, IME, scroll, `font_scale` 100/130/200 % y al menos dos densidades en `build/android` y registrar resultados/limitaciones en `specs/004-android-ui-ux-refinement/audit.md`.
 
 **Checkpoint**: US1 funcional y verificable de forma independiente; la shell se adapta sin romper la navegación ni la reproducción.
@@ -116,13 +116,13 @@
 
 - [x] T035 [P] [US3] Añadir pruebas de Inicio (hero, recientes, estados vacío/restaurado) en `frontend/src/features/mobile/MobileHome.test.tsx`.
 - [x] T036 [P] [US3] Añadir pruebas de Biblioteca/Descargas (segmentos, filas, estados de descarga, acciones) en `frontend/src/features/mobile/MobileLibraryView.test.tsx` y `frontend/src/features/downloads/DownloadsView.test.tsx`.
-- [ ] T037 [P] [US3] Añadir pruebas de Ajustes (hub/detalles, tema móvil, guardado inmediato, campos con IME) en `frontend/src/features/mobile/MobileSettingsView.test.tsx`.
-- [ ] T038 [P] [US3] Añadir pruebas de mini reproductor, reproductor inmersivo y letras sincronizadas en `frontend/src/features/mobile/MobileNowPlaying.test.tsx` y `frontend/src/features/mobile/MobileSheet.test.tsx`.
+- [x] T037 [P] [US3] Añadir pruebas de Ajustes (hub/detalles, tema móvil, guardado inmediato, campos con IME) en `frontend/src/features/mobile/MobileSettingsView.test.tsx`.
+- [x] T038 [P] [US3] Añadir pruebas de mini reproductor, reproductor inmersivo y letras sincronizadas en `frontend/src/features/mobile/MobileNowPlaying.test.tsx` y `frontend/src/features/mobile/MobileSheet.test.tsx`.
 - [ ] T039 [P] [US3] Actualizar `frontend/e2e/mobile.spec.ts` y `frontend/e2e/downloads.spec.ts` con los flujos pulidos y estados vacío/error/offline.
 
 ### Implementation for User Story 3
 
-- [ ] T040 [P] [US3] Pulir `MobileHome.tsx` (jerarquía, hero «seguir escuchando», rail, estados vacío/restaurado) usando primitivas móviles y tokens; mantener acciones reales de importar/buscar.
+- [x] T040 [P] [US3] Pulir `MobileHome.tsx` (jerarquía, hero «seguir escuchando», rail, estados vacío/restaurado) usando primitivas móviles y tokens; mantener acciones reales de importar/buscar.
 - [x] T041 [P] [US3] Pulir `MobileLibraryView.tsx`, `MobileTrackList.tsx` y `DownloadsView.tsx` (segmentos, filas que envuelven acciones, resumen/estado de descargas, avisos de espacio, sin recortes) en móvil.
 - [x] T042 [P] [US3] Pulir `MobileSettingsView.tsx` (hub/detalle, resúmenes reales, galería móvil, guardado inmediato, campos/IME) con primitivas y tokens.
 - [x] T043 [P] [US3] Pulir `MobileMiniPlayer.tsx` (portada, título/artista, progreso, controles, accesibilidad) y su relación con el dock/rail.
@@ -146,7 +146,7 @@
 - [x] T048 [P] [US4] Añadir pruebas de `useSwipeGesture`/mini reproductor para expandir/contraer, umbral, cancelación y no conflicto con scroll en `frontend/src/features/mobile/useSwipeGesture.test.ts` y `frontend/src/features/mobile/MobileMiniPlayer.test.tsx`.
 - [x] T049 [P] [US4] Añadir pruebas de gesto de cierre de hojas/reproductor y de reducción de movimiento en `frontend/src/features/mobile/MobileSheet.test.tsx` y `frontend/src/features/mobile/useReducedMotion.test.ts`.
 - [x] T050 [P] [US4] Añadir pruebas de háptica en acciones clave (play/pausa, seek, tab/rail, hoja, eliminar) y no-op fuera de Android en `frontend/src/lib/haptics.test.ts` y `frontend/src/features/mobile/mobileHaptics.test.tsx`.
-- [ ] T051 [P] [US4] Añadir una prueba/medición de fluidez de scroll y transiciones en `frontend/e2e/mobile-perf.spec.ts` (o script de medición documentado) y registrar la evidencia en `specs/004-android-ui-ux-refinement/audit.md`.
+- [x] T051 [P] [US4] Añadir una prueba/medición de fluidez de scroll y transiciones en `frontend/e2e/mobile-perf.spec.ts` (o script de medición documentado) y registrar la evidencia en `specs/004-android-ui-ux-refinement/audit.md`.
 
 ### Implementation for User Story 4
 
@@ -154,9 +154,9 @@
 - [x] T053 [P] [US4] Implementar gesto de arrastre del mini reproductor para abrir/cerrar el reproductor en `frontend/src/features/mobile/MobileMiniPlayer.tsx` usando `useSwipeGesture`, con estado de reproducción intacto.
 - [x] T054 [P] [US4] Implementar arrastre para cerrar hojas y reproductor en `frontend/src/features/mobile/MobileSheet.tsx` y `MobileNowPlaying.tsx`, cancelable y respetuoso con `prefers-reduced-motion`.
 - [x] T055 [US4] Conectar `haptic()` en `MobileNowPlaying.tsx`, `MobileMiniPlayer.tsx`, `MobileTabBar.tsx`, `MobileNavRail.tsx`, `MobileSheet.tsx` y `DownloadsView.tsx` para las acciones clave con throttle, sin añadir ajuste en Ajustes.
-- [ ] T056 [US4] Verificar en Android el puente `stefaniHaptic` y la preferencia del sistema (`HAPTIC_FEEDBACK_ENABLED`, `hasVibrator`) en `build/android/app/src/main/java/com/wails/app/WailsBridge.java`/`WailsJSBridge.java`; documentar en `docs/ANDROID.md` y registrar la limitación si TinyDroid no permite probar vibración.
-- [ ] T057 [US4] Auditar y optimizar el rendimiento de scroll/transiciones en `frontend/src/features/mobile/mobile.css` y componentes móviles (evitar reflows, listas pesadas, animaciones no compuestas) y registrar evidencia FPS en `specs/004-android-ui-ux-refinement/audit.md`.
-- [ ] T058 [US4] Verificar con «Reducir movimiento» activado que CSS/JS/gestos eliminan o acortan animaciones no esenciales en `MobileShell.tsx`, `MobileSheet.tsx`, `MobileNowPlaying.tsx` y `WavyProgress.tsx`; añadir pruebas de regresión.
+- [x] T056 [US4] Verificar en Android el puente `stefaniHaptic` y la preferencia del sistema (`HAPTIC_FEEDBACK_ENABLED`, `hasVibrator`) en `build/android/app/src/main/java/com/wails/app/WailsBridge.java`/`WailsJSBridge.java`; documentar en `docs/ANDROID.md` y registrar la limitación si TinyDroid no permite probar vibración.
+- [x] T057 [US4] Auditar y optimizar el rendimiento de scroll/transiciones en `frontend/src/features/mobile/mobile.css` y componentes móviles (evitar reflows, listas pesadas, animaciones no compuestas) y registrar evidencia FPS en `specs/004-android-ui-ux-refinement/audit.md`.
+- [x] T058 [US4] Verificar con «Reducir movimiento» activado que CSS/JS/gestos eliminan o acortan animaciones no esenciales en `MobileShell.tsx`, `MobileSheet.tsx`, `MobileNowPlaying.tsx` y `WavyProgress.tsx`; añadir pruebas de regresión.
 
 **Checkpoint**: US4 funcional; movimiento, gestos y háptica se sienten nativos sin degradar accesibilidad ni rendimiento.
 
