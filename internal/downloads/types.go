@@ -41,10 +41,12 @@ type Deps struct {
 	PrefetchLyrics func(ctx context.Context, trackID string) error
 	Workers        int
 	Now            func() time.Time
-	// HTTPClient and AllowedStreamHost are test seams. Production leaves both
-	// nil so only Google's HTTPS media hosts are accepted.
+	// HTTPClient, AllowedStreamHost and FreeSpace are test seams. Production
+	// leaves them nil so only Google's HTTPS media hosts are accepted and the
+	// real filesystem is queried.
 	HTTPClient        *http.Client
 	AllowedStreamHost func(host string) bool
+	FreeSpace         func(path string) (int64, int64, error)
 }
 
 // Errors returned by the manager for predictable user-facing conditions.
@@ -54,6 +56,7 @@ var (
 	ErrNotDownloaded  = errors.New("la descarga no existe")
 	ErrAlreadyDone    = errors.New("la canción ya está descargada")
 	ErrNoRoot         = errors.New("no hay una carpeta de descargas disponible")
+	ErrNoSpace        = errors.New("no hay espacio suficiente para guardar la descarga")
 	ErrNotRetryable   = errors.New("esta descarga no se puede reintentar")
 	ErrNotCancellable = errors.New("esta descarga no se puede cancelar")
 )

@@ -119,7 +119,13 @@ export function PlaylistsView() {
     const coverSources = listLoading ? active.coverSources : [...new Set(tracks.map((track) => track.artworkUrl).filter(Boolean))].slice(0, 4);
     const canShuffle = queue.some((track) => track.playable && !track.unavailable);
     const totalMs = tracks.reduce((sum, track) => sum + track.durationMs, 0);
-    return (
+      const downloadPlaylist = async () => {
+        const result = await downloadTracks(queue.map((track) => track.id), active.name);
+        if (!result) return;
+        const summary = `Lote "${result.title}": ${result.queued} en cola, ${result.skipped} omitidas, ${result.failed} fallidas`;
+        notify(result.queued > 0 ? "ok" : "info", summary);
+      };
+      return (
       <div className="min-h-0">
         <CollectionHeader
           key={active.id}
@@ -136,7 +142,7 @@ export function PlaylistsView() {
             <Button
               variant="subtle"
               icon={<Download size={15} aria-hidden="true" />}
-              onClick={() => void downloadTracks(queue.map((track) => track.id), active.name)}
+              onClick={() => void downloadPlaylist()}
               disabled={listLoading || queue.length === 0}
             >
               Descargar

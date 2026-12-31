@@ -3,6 +3,7 @@ import type { Download, DownloadsState } from "../lib/types";
 
 const downloadsMock = vi.hoisted(() => vi.fn());
 const downloadTrackMock = vi.hoisted(() => vi.fn());
+const downloadTracksMock = vi.hoisted(() => vi.fn());
 const cancelMock = vi.hoisted(() => vi.fn());
 const deleteMock = vi.hoisted(() => vi.fn());
 const settingsMock = vi.hoisted(() => vi.fn());
@@ -13,7 +14,7 @@ vi.mock("../lib/api", () => ({
   api: {
     downloads: downloadsMock,
     downloadTrack: downloadTrackMock,
-    downloadTracks: vi.fn(),
+    downloadTracks: downloadTracksMock,
     cancelDownload: cancelMock,
     retryDownload: vi.fn(),
     deleteDownload: deleteMock,
@@ -68,6 +69,7 @@ beforeEach(() => {
     lowSpace: false,
     folder: "",
     settings: null,
+    lastBatch: null,
     loading: false,
     loaded: false,
     error: "",
@@ -91,6 +93,16 @@ describe("downloadStore", () => {
     expect(downloadTrackMock).toHaveBeenCalledWith(item.trackId);
     expect(result?.trackId).toBe(item.trackId);
     expect(useDownloadStore.getState().items).toHaveLength(1);
+  });
+
+  it("stores the last batch result after queueing a collection", async () => {
+    const batch = { batchId: "b1", title: "Mi lista", queued: 2, skipped: 1, failed: 0 };
+    downloadTracksMock.mockResolvedValue(batch);
+    downloadsMock.mockResolvedValue(state);
+    const result = await useDownloadStore.getState().downloadTracks(["a", "b"], "Mi lista");
+    expect(downloadTracksMock).toHaveBeenCalledWith(["a", "b"], "Mi lista");
+    expect(result).toEqual(batch);
+    expect(useDownloadStore.getState().lastBatch).toEqual(batch);
   });
 
   it("surfaces a backend error and clears it", async () => {

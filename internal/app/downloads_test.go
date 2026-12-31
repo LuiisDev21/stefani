@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/LuiisDev21/stefani/internal/domain"
+	"github.com/LuiisDev21/stefani/internal/downloads"
 )
 
 func TestDownloadsEmptyAndSettings(t *testing.T) {
@@ -44,6 +45,29 @@ func TestDownloadsEmptyAndSettings(t *testing.T) {
 	after, _ := env.app.DownloadSettings()
 	if after.Folder != saved.Folder {
 		t.Fatalf("invalid save changed folder to %q", after.Folder)
+	}
+}
+
+func TestDownloadTrackReportsNoSpace(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := context.Background()
+	id, err := env.db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "abcdefghijk", Title: "Song"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.app.downloads.Close()
+	mgr := downloads.New(downloads.Deps{
+		DB:   env.db,
+		Root: env.app.downloadRoot,
+		FreeSpace: func(string) (int64, int64, error) {
+			return 0, 1000, nil
+		},
+	})
+	mgr.Start(ctx)
+	t.Cleanup(mgr.Close)
+	env.app.downloads = mgr
+	if _, err := env.app.DownloadTrack(id); err == nil || !strings.Contains(err.Error(), "No hay espacio suficiente para guardar la descarga.") {
+		t.Fatalf("err = %v, want no-space error", err)
 	}
 }
 

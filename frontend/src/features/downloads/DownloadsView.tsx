@@ -36,6 +36,7 @@ export function DownloadsView({ mobile = false, onBack }: DownloadsViewProps) {
   const freeBytes = useDownloadStore((state) => state.freeBytes);
   const lowSpace = useDownloadStore((state) => state.lowSpace);
   const folder = useDownloadStore((state) => state.folder);
+  const lastBatch = useDownloadStore((state) => state.lastBatch);
   const error = useDownloadStore((state) => state.error);
   const cancel = useDownloadStore((state) => state.cancel);
   const retry = useDownloadStore((state) => state.retry);
@@ -45,6 +46,23 @@ export function DownloadsView({ mobile = false, onBack }: DownloadsViewProps) {
   const library = useApp((state) => state.library);
   const current = usePlayer((state) => state.current);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const batchItems = lastBatch ? items.filter((item) => item.batchId === lastBatch.batchId) : [];
+  const batchCompleted = batchItems.filter((item) => item.status === "completed").length;
+  const batchTotalBytes = batchItems.reduce(
+    (sum, item) => sum + (item.totalBytes > 0 ? item.totalBytes : item.sizeBytes),
+    0,
+  );
+  const batchDoneBytes = batchItems.reduce(
+    (sum, item) => sum + (item.status === "completed" ? item.sizeBytes || item.totalBytes : item.progressBytes),
+    0,
+  );
+  const batchPercent = lastBatch
+    ? batchTotalBytes > 0
+      ? Math.min(100, Math.round((batchDoneBytes / batchTotalBytes) * 100))
+      : lastBatch.queued > 0
+        ? Math.min(100, Math.round((batchCompleted / lastBatch.queued) * 100))
+        : 100
+    : 0;
 
   const play = async (item: DownloadItem) => {
     let track = library.find((row) => row.id === item.trackId);
@@ -78,6 +96,33 @@ export function DownloadsView({ mobile = false, onBack }: DownloadsViewProps) {
         {folder ? <p className="max-w-full truncate text-[11.5px] text-faint" title={folder}>{folder}</p> : null}
       </div>
 
+      {lastBatch ? (
+        <div
+          className="mb-4 rounded-[8px] border border-line bg-surface px-3 py-2.5"
+          role="status"
+          aria-label={`Resumen del lote ${lastBatch.title}`}
+        >
+          <p className="text-[12.5px] text-body">
+            Lote &ldquo;{lastBatch.title}&rdquo;: {batchCompleted}{" "}
+            {batchCompleted === 1 ? "completada" : "completadas"} · {lastBatch.skipped}{" "}
+            {lastBatch.skipped === 1 ? "omitida" : "omitidas"} · {lastBatch.failed}{" "}
+            {lastBatch.failed === 1 ? "fallida" : "fallidas"} · {lastBatch.queued} en cola
+          </p>
+          <div className="mt-2 flex items-center gap-2">
+            <div
+              className="h-1 flex-1 overflow-hidden rounded-full bg-card"
+              role="progressbar"
+              aria-label={`Progreso total del lote ${lastBatch.title}`}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={batchPercent}
+            >
+              <div className="h-full bg-accent transition-[width]" style={{ width: `${batchPercent}%` }} />
+            </div>
+            <span className="text-[11px] text-faint">{batchPercent} %</span>
+          </div>
+        </div>
+      ) : null}
       {lowSpace ? (
         <p className="mb-4 rounded-[8px] border border-line bg-surface px-3 py-2 text-[12.5px] text-body" role="status">
           Queda poco espacio en la carpeta de descargas. Libera espacio antes de descargar más canciones.

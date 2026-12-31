@@ -18,6 +18,7 @@ export function CollectionView() {
   const loading = useApp((state) => state.collectionLoading);
   const openTrack = useApp((state) => state.openTrack);
   const openCollection = useApp((state) => state.openCollection);
+  const notify = useApp((state) => state.notify);
   const downloadTracks = useDownloadStore((state) => state.downloadTracks);
 
   if (loading) {
@@ -49,6 +50,13 @@ export function CollectionView() {
       ? [...collection.tracks].sort(() => Math.random() - 0.5)
       : collection.tracks;
     void openTrack(queue[0], queue);
+  };
+
+  const downloadCollection = async () => {
+    const result = await downloadTracks(collection.tracks.map((track) => track.id), collection.title);
+    if (!result) return;
+    const summary = `Lote "${result.title}": ${result.queued} en cola, ${result.skipped} omitidas, ${result.failed} fallidas`;
+    notify(result.queued > 0 ? "ok" : "info", summary);
   };
 
   const kindLabel =
@@ -85,7 +93,7 @@ export function CollectionView() {
             </button>
             <button
               type="button"
-              onClick={() => void downloadTracks(collection.tracks.map((track) => track.id), collection.title)}
+              onClick={() => void downloadCollection()}
               disabled={!collection.tracks.length}
               className="inline-flex h-9 items-center gap-2 rounded-full bg-card px-4 text-[12.5px] text-body transition-colors hover:text-ink disabled:opacity-40"
             >

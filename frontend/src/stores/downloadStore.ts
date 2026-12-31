@@ -13,6 +13,7 @@ interface DownloadStore {
   lowSpace: boolean;
   folder: string;
   settings: DownloadSettings | null;
+  lastBatch: DownloadBatch | null;
   loading: boolean;
   loaded: boolean;
   error: string;
@@ -61,6 +62,7 @@ function applyState(state: DownloadsState) {
 export const useDownloadStore = create<DownloadStore>((set, get) => ({
   ...emptyState,
   settings: null,
+  lastBatch: null,
   loading: false,
   loaded: false,
   error: "",
@@ -109,7 +111,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => ({
   downloadTrack: async (trackId) => {
     try {
       const item = await api.downloadTrack(trackId);
-      set({ error: "" });
+      set({ error: "", lastBatch: null });
       await get().refresh();
       return item;
     } catch (error) {
@@ -121,7 +123,7 @@ export const useDownloadStore = create<DownloadStore>((set, get) => ({
   downloadTracks: async (trackIds, batchTitle) => {
     try {
       const result = await api.downloadTracks(trackIds, batchTitle);
-      set({ error: "" });
+      set({ error: "", lastBatch: result });
       await get().refresh();
       return result;
     } catch (error) {
@@ -177,21 +179,55 @@ function scheduleRefresh() {
   }, 250);
 }
 
+function applyForeground(foreground: boolean) {
+  void api.setDownloadsForeground(foreground).catch(() => undefined);
+  if (foreground) scheduleRefresh();
+}
+
+declare global {
+  interface Window {
+    __stefaniDownloadsForeground?: (foreground: boolean) => void;
+  }
+}
+
+function foregroundFromEvent(event: unknown): boolean {
+  const data = (event as { data?: unknown } | null)?.data;
+  if (typeof data === "string") {
+    try {
+      return Boolean((JSON.parse(data) as { foreground?: boolean }).foreground);
+    } catch {
+      return true;
+    }
+  }
+  if (data && typeof data === "object") {
+    return Boolean((data as { foreground?: boolean }).foreground);
+  }
+  return true;
+}
+
 /** Loads downloads and subscribes to backend changes. Safe in a plain browser. */
 export function initDownloads() {
   if (subscribed) return;
   subscribed = true;
   try {
     Events.On("downloads:changed", () => scheduleRefresh());
+    // Android WebView does not reliably fire visibilitychange when the
+    // activity is paused, so the native lifecycle emits this event instead.
+    Events.On("android:ForegroundChanged", (event: unknown) => {
+      applyForeground(foregroundFromEvent(event));
+    });
   } catch {
     // Wails runtime unavailable in browser tests; the store still refreshes.
   }
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => {
-      void api.setDownloadsForeground(!document.hidden).catch(() => undefined);
-      if (!document.hidden) scheduleRefresh();
+      applyForeground(!document.hidden);
     });
   }
+  if (typeof window !== "undefined") {
+    window.__stefaniDownloadsForeground = (foreground: boolean) => applyForeground(Boolean(foreground));
+  }
+  void api.setDownloadsForeground(true).catch(() => undefined);
   void useDownloadStore.getState().refresh();
   void useDownloadStore.getState().loadSettings();
 }

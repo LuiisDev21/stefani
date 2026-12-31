@@ -42,6 +42,7 @@ beforeEach(() => {
     failedCount: 0,
     lowSpace: false,
     folder: "C:/Music/STEFANI",
+    lastBatch: null,
     error: "",
     cancel: vi.fn(),
     retry: vi.fn(),
@@ -86,5 +87,34 @@ describe("DownloadsView", () => {
     expect(screen.getByText(/Queda poco espacio/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Cancelar/ }));
     expect(cancel).toHaveBeenCalledWith(base.trackId);
+  });
+
+  it("shows the aggregate progress and counts of the last batch", () => {
+    useDownloadStore.setState({
+      items: [
+        { ...base, batchId: "b1", batchTitle: "Mi lista" },
+        {
+          ...base,
+          trackId: "ytmusic:def",
+          title: "Otra canción",
+          batchId: "b1",
+          batchTitle: "Mi lista",
+          status: "downloading",
+          downloaded: false,
+          progressBytes: 50,
+          totalBytes: 100,
+          sizeBytes: 0,
+        },
+      ],
+      lastBatch: { batchId: "b1", title: "Mi lista", queued: 2, skipped: 1, failed: 1 },
+    });
+    render(<DownloadsView />);
+    const summary = screen.getByRole("status", { name: "Resumen del lote Mi lista" });
+    expect(summary).toHaveTextContent(/Lote .*Mi lista.*1 completada.*1 omitida.*1 fallida.*2 en cola/);
+    expect(screen.getByRole("progressbar", { name: "Progreso total del lote Mi lista" })).toHaveAttribute(
+      "aria-valuenow",
+      "75",
+    );
+    expect(screen.getByText("75 %")).toBeInTheDocument();
   });
 });

@@ -66,7 +66,10 @@ de compatibilidad Android para Windows que no necesita emulador.
   archivo `.part` temporal, reanudación por rangos y renombrado atómico. La
   portada lateral se sirve por `/artwork/<trackID>` y la letra queda en la caché
   local. La cola se pausa al salir de primer plano y se reanuda al volver; no se
-  solicita permiso de almacenamiento externo. La lista y las acciones están en
+  solicita permiso de almacenamiento externo. La actividad emite
+  `android:ForegroundChanged` y llama a `window.__stefaniDownloadsForeground`
+  desde `onPause`/`onResume`, porque el `WebView` no siempre dispara
+  `visibilitychange` al pasar a segundo plano. La lista y las acciones están en
   Biblioteca > Descargas y en Ajustes > Descargas.
 - **YouTube Music en línea**: búsqueda y reproducción con la ruta InnerTube
   `VISIONOS` (sin yt-dlp). En Android el reproductor pide una URL firmada al

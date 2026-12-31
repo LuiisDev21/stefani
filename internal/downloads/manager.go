@@ -135,6 +135,12 @@ func (m *Manager) SetForeground(foreground bool) {
 	m.mu.Lock()
 	if m.foreground == foreground {
 		m.mu.Unlock()
+		if foreground {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			_ = m.deps.DB.ResumePausedDownloads(ctx)
+			cancel()
+			m.wakeWorkers()
+		}
 		return
 	}
 	m.foreground = foreground
@@ -246,6 +252,30 @@ func (m *Manager) root() (string, error) {
 	return root, nil
 }
 
+func (m *Manager) freeSpace(root string) (int64, int64, error) {
+	fn := m.deps.FreeSpace
+	if fn == nil {
+		fn = FreeSpace
+	}
+	return fn(root)
+}
+
+func isLowSpace(free, total int64) bool {
+	return free < lowSpaceBytes || (total > 0 && float64(free)/float64(total) < lowSpacePercent)
+}
+
+func (m *Manager) ensureSpace(root string) error {
+	free, _, err := m.freeSpace(root)
+	if err != nil {
+		// The transfer checks the concrete Content-Length before writing.
+		return nil
+	}
+	if free <= 0 {
+		return ErrNoSpace
+	}
+	return nil
+}
+
 // QueueTrack queues one online track. An existing completed download is
 // returned unchanged; an active job is reused; failed/missing jobs are retried.
 func (m *Manager) QueueTrack(ctx context.Context, trackID string) (domain.Download, error) {
@@ -289,6 +319,13 @@ func (m *Manager) QueueTrack(ctx context.Context, trackID string) (domain.Downlo
 	if track.Provider != domain.ProviderYTMusic || strings.TrimSpace(track.AudioPath) != "" {
 		return domain.Download{}, ErrNotOnline
 	}
+	root, err := m.root()
+	if err != nil {
+		return domain.Download{}, err
+	}
+	if err := m.ensureSpace(root); err != nil {
+		return domain.Download{}, err
+	}
 	now := m.deps.Now().UTC()
 	batchID := newID("b")
 	if err := m.deps.DB.SaveDownloadBatch(ctx, domain.DownloadBatch{
@@ -314,7 +351,8 @@ func (m *Manager) QueueTrack(ctx context.Context, trackID string) (domain.Downlo
 // QueueTracks queues a selection, album or playlist, skipping completed and
 // active tracks and reporting invalid ones as failed.
 func (m *Manager) QueueTracks(ctx context.Context, trackIDs []string, batchTitle string) (BatchResult, error) {
-	if _, err := m.root(); err != nil {
+	root, err := m.root()
+	if err != nil {
 		return BatchResult{}, err
 	}
 	title := strings.TrimSpace(batchTitle)
@@ -355,6 +393,9 @@ func (m *Manager) QueueTracks(ctx context.Context, trackIDs []string, batchTitle
 	}
 	if len(valid) == 0 {
 		return BatchResult{Title: title, Skipped: skipped, Failed: failed}, nil
+	}
+	if err := m.ensureSpace(root); err != nil {
+		return BatchResult{}, err
 	}
 	now := m.deps.Now().UTC()
 	batchID := newID("b")
@@ -429,6 +470,11 @@ func (m *Manager) Retry(ctx context.Context, trackID string) (domain.Download, e
 	if rec.Status != domain.DownloadFailed && rec.Status != domain.DownloadMissing {
 		return domain.Download{}, ErrNotRetryable
 	}
+	if root, rootErr := m.root(); rootErr == nil {
+		if err := m.ensureSpace(root); err != nil {
+			return domain.Download{}, err
+		}
+	}
 	rec.Status = domain.DownloadQueued
 	rec.Error = ""
 	rec.UpdatedAt = m.deps.Now().UTC()
@@ -493,11 +539,9 @@ func (m *Manager) Summary(ctx context.Context) (Summary, error) {
 		}
 	}
 	if root, rootErr := m.root(); rootErr == nil {
-		if free, total, spaceErr := FreeSpace(root); spaceErr == nil {
+		if free, total, spaceErr := m.freeSpace(root); spaceErr == nil {
 			sum.FreeBytes = free
-			if free < lowSpaceBytes || (total > 0 && float64(free)/float64(total) < lowSpacePercent) {
-				sum.LowSpace = true
-			}
+			sum.LowSpace = isLowSpace(free, total)
 		}
 	}
 	return sum, nil

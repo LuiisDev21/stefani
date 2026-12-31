@@ -239,6 +239,66 @@ func TestRangeResumeKeepsExistingBytes(t *testing.T) {
 	}
 }
 
+func TestQueueRejectsWhenNoSpace(t *testing.T) {
+	env := newDLEvn(t, &fakeResolver{url: "https://example.invalid/song"}, http.DefaultClient, false)
+	env.mgr.deps.FreeSpace = func(string) (int64, int64, error) {
+		return 0, 1000, nil
+	}
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); !errors.Is(err, ErrNoSpace) {
+		t.Fatalf("queue track error = %v, want ErrNoSpace", err)
+	}
+	if rows := mustDownloads(t, env.db); len(rows) != 0 {
+		t.Fatalf("downloads after no-space queue = %d, want 0", len(rows))
+	}
+	if _, err := env.mgr.QueueTracks(context.Background(), []string{env.trackID}, "Lista"); !errors.Is(err, ErrNoSpace) {
+		t.Fatalf("queue tracks error = %v, want ErrNoSpace", err)
+	}
+}
+
+func TestSummaryReportsLowSpace(t *testing.T) {
+	env := newDLEvn(t, &fakeResolver{}, http.DefaultClient, false)
+	env.mgr.deps.FreeSpace = func(string) (int64, int64, error) {
+		return 100 << 20, 100 << 30, nil
+	}
+	sum, err := env.mgr.Summary(context.Background())
+	if err != nil {
+		t.Fatalf("summary: %v", err)
+	}
+	if !sum.LowSpace || sum.FreeBytes != 100<<20 {
+		t.Fatalf("summary = %+v, want lowSpace=true free=100MiB", sum)
+	}
+	env.mgr.deps.FreeSpace = func(string) (int64, int64, error) {
+		return 10 << 30, 100 << 30, nil
+	}
+	sum, err = env.mgr.Summary(context.Background())
+	if err != nil {
+		t.Fatalf("summary: %v", err)
+	}
+	if sum.LowSpace {
+		t.Fatalf("summary = %+v, want lowSpace=false at 10%% free", sum)
+	}
+}
+
+func TestSetForegroundResumesPausedOnFreshManager(t *testing.T) {
+	env := newDLEvn(t, &fakeResolver{url: "https://example.invalid/song"}, http.DefaultClient, false)
+	ctx := context.Background()
+	if err := env.db.SaveDownload(ctx, domain.Download{
+		TrackID: env.trackID, Status: domain.DownloadPaused, ProgressBytes: 10, CreatedAt: time.Now(), UpdatedAt: time.Now(),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	env.mgr.SetForeground(true)
+	deadline := time.Now().Add(3 * time.Second)
+	for time.Now().Before(deadline) {
+		rec, err := env.db.Download(ctx, env.trackID)
+		if err == nil && rec.Status != domain.DownloadPaused {
+			return
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
+	t.Fatal("paused download stayed paused after SetForeground(true)")
+}
+
 func TestRejectsDisallowedHost(t *testing.T) {
 	env := newDLEvn(t, &fakeResolver{url: "https://evil.example/audio"}, http.DefaultClient, false)
 	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {

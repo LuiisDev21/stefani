@@ -97,6 +97,8 @@ func downloadError(err error) error {
 		return errors.New("No se puede descargar una pista local.")
 	case errors.Is(err, downloads.ErrNoRoot):
 		return errors.New("No se puede escribir en la carpeta de descargas.")
+	case errors.Is(err, downloads.ErrNoSpace):
+		return errors.New("No hay espacio suficiente para guardar la descarga.")
 	case errors.Is(err, downloads.ErrNotCancellable):
 		return errors.New("Esta descarga no se puede cancelar.")
 	case errors.Is(err, downloads.ErrNotRetryable):

@@ -998,13 +998,23 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (bridge != null) {
             bridge.onResume();
+            bridge.emitEvent("android:ForegroundChanged", "{\"foreground\":true}");
+        }
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "window.__stefaniDownloadsForeground&&window.__stefaniDownloadsForeground(true)", null);
         }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        if (webView != null) {
+            webView.evaluateJavascript(
+                    "window.__stefaniDownloadsForeground&&window.__stefaniDownloadsForeground(false)", null);
+        }
         if (bridge != null) {
+            bridge.emitEvent("android:ForegroundChanged", "{\"foreground\":false}");
             bridge.onPause();
         }
     }
