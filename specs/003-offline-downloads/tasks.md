@@ -227,3 +227,11 @@
 5. Ejecutar Polish, documentación, E2E y validación manual en TinyDroid/dispositivo.
 
 **MVP sugerido**: US1 (fases 1–3). Entrega descarga individual y reproducción offline; US2–US4 añaden gestión, lotes y configuración de carpeta.
+
+---
+
+## Phase 8: Convergence
+
+- [ ] T046 Mostrar en `frontend/src/features/downloads/DownloadsView.tsx` el resumen agregado del lote (completadas, omitidas, fallidas y progreso total) y usar el resultado de `DownloadTracks` en `CollectionView.tsx`/`PlaylistsView.tsx`; añadir la prueba de frontend del lote en `frontend/src/features/downloads/DownloadsView.test.tsx` per `US3/AC2` (`partial`)
+- [ ] T047 Completar la validación manual pendiente de `specs/003-offline-downloads/quickstart.md`: cinco canciones en escritorio, reproducción con `STEFANI_DISABLE_ONLINE=1`, cambio de carpeta y rechazo de ruta inválida; confirmar en Android la pausa/reanudación al pasar a segundo plano y registrar el resultado per `T044` (`missing`)
+- [ ] T048 Consultar el espacio libre antes de encolar en `internal/downloads/manager.go` (`QueueTrack`/`QueueTracks`), exponer el aviso o rechazo correspondiente en `internal/app/downloads.go` y cubrirlo con pruebas en `internal/downloads/manager_test.go` y `internal/app/downloads_test.go` per `plan: low-space check` (`partial`)
