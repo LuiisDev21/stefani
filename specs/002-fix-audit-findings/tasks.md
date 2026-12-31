@@ -224,3 +224,9 @@ Con más de un desarrollador, tras T003: US1 y US2 pueden avanzar en paralelo (a
 - Las pruebas de regresión deben fallar antes del cambio y pasar después; no se aceptan como evidencia los resultados de dispositivo no ejecutados.
 - No se modifican `specs/001-project-bug-audit/report.md`, migraciones, assets de release ni versionado.
 - Los archivos de evidencia y comandos están en `specs/002-fix-audit-findings/quickstart.md` y `specs/002-fix-audit-findings/contracts/fix-regression.md`.
+
+---
+
+## Phase 9: Convergence
+
+- [ ] T025 Actualizar los conteos de pruebas en `docs/TESTING.md` (Go interno: 295 pruebas de nivel superior; frontend: 252 pruebas Vitest en 35 archivos) para que coincidan con las suites actuales per FR-011 (partial)
