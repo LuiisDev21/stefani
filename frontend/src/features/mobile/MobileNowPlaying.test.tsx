@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MobileNowPlaying } from "./MobileNowPlaying";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
@@ -39,6 +39,12 @@ describe("MobileNowPlaying", () => {
     render(<MobileNowPlaying />);
     expect(screen.getByRole("dialog", { name: "Reproductor" })).toBeInTheDocument();
     expect(screen.getAllByText("Green Hills").length).toBeGreaterThan(0);
+    const secondary = screen.getByRole("group", { name: "Más opciones" });
+    expect(within(secondary).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Letra",
+      "Acerca de esta canción",
+      "Cola",
+    ]);
     fireEvent.click(screen.getByRole("button", { name: "Progreso" }));
     expect(seekMs).toHaveBeenCalledWith(60000);
     fireEvent.click(screen.getByRole("button", { name: /Pausar Green Hills/ }));

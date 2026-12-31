@@ -215,20 +215,20 @@ export function MobileNowPlaying() {
           <button
             type="button"
             className="m-now-ctl"
-            aria-label="Cola"
-            aria-pressed={panelOpen && sidePanel === "queue"}
-            onClick={() => openSheet("queue")}
-          >
-            <ListMusic size={20} aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="m-now-ctl"
             aria-label="Acerca de esta canción"
             aria-pressed={panelOpen && sidePanel === "about"}
             onClick={() => openSheet("about")}
           >
             <Sparkles size={20} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="m-now-ctl"
+            aria-label="Cola"
+            aria-pressed={panelOpen && sidePanel === "queue"}
+            onClick={() => openSheet("queue")}
+          >
+            <ListMusic size={20} aria-hidden="true" />
           </button>
         </div>
       </div>

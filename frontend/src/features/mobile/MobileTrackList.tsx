@@ -1,4 +1,4 @@
-import { ListPlus, Pause, Play } from "lucide-react";
+import { Pause, Play, Plus } from "lucide-react";
 import type { Track } from "../../lib/types";
 import { cn } from "../../lib/cn";
 import { useApp } from "../../stores/appStore";
@@ -73,7 +73,7 @@ export function MobileTrackList({ tracks, onAdd, className }: MobileTrackListPro
               onClick={() => (onAdd ?? openPicker)(track)}
               disabled={disabled}
             >
-              <ListPlus size={19} aria-hidden="true" />
+              <Plus size={19} aria-hidden="true" />
             </button>
           </li>
         );
