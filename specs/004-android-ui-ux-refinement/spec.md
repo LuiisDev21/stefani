@@ -188,7 +188,7 @@ Como oyente, quiero transiciones naturales, gestos predecibles y una respuesta h
 - **SC-007**: Con «Reducir movimiento» activado, el 100 % de las animaciones no esenciales desaparece o se acorta drásticamente sin pérdida de información; la respuesta háptica funciona en acciones clave cuando el dispositivo la permite y no es requisito para completar ninguna tarea.
 - **SC-008**: El 100 % de los hallazgos críticos, altos y medios de la auditoría queda resuelto con evidencia antes y después; los hallazgos bajos se documentan como mejoras futuras; la matriz de nueve temas por tamaños de pantalla está documentada y todas las pruebas existentes de Android, frontend y escritorio siguen pasando.
 - **SC-009**: No se añaden permisos, telemetría, cuentas ni dependencias de interfaz no justificadas; todas las preferencias y funcionalidades existentes —incluidas las descargas offline, la reproducción, la importación y los ajustes— siguen funcionando igual o mejor.
-- **SC-010**: La experiencia móvil se percibe como una app nativa de Android y no como la interfaz de escritorio encogida ni como una plantilla genérica de Material Design: la portada sigue siendo protagonista, la acción primaria es única y el marco visual de STEFANI se conserva en los nueve temas.
+- **SC-010**: En una revisión guiada de los nueve temas, el 100 % de las superficies cumple la rúbrica de identidad STEFANI: portada protagonista, una sola acción primaria por vista, marco visual y tipografía conservados, ausencia de patrones genéricos de Material Design y cero hallazgos críticos o altos de identidad.
 
 ## Out of Scope
 

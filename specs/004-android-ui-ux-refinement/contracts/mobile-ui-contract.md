@@ -17,6 +17,7 @@ Contrato de interfaz para la shell móvil Android. Aplica solo a `features/mobil
 - `MobileShell` expone `data-layout="compact|medium|expanded"` y `data-orientation="portrait|landscape"`.
 - Cambiar de clase, orientación o postura conserva ruta, reproducción, selección y posición de scroll.
 - En dos paneles, el panel principal conserva el scroll; el secundario es independiente y se colapsa/oculta en compacto.
+- En Biblioteca (mediano/expandido), el panel izquierdo contiene segmentos + lista y el panel derecho la cola actual (`QueuePanel`); en compacto la cola sigue disponible desde la hoja de Cola. En Listas/Colección el panel derecho muestra el detalle de la lista/álbum; en Reproductor muestra letra/cola.
 - Todo control interactivo mide ≥48 px en sus dimensiones táctiles; el contenido reserva espacio para dock/rail, barras del sistema, cutout e IME.
 - No hay scroll horizontal no intencional; los textos esenciales hacen wrap y las etiquetas secundarias pueden usar elipsis solo con nombre accesible completo.
 

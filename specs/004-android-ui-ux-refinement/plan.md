@@ -141,7 +141,7 @@ docs/
 - **Contexto**: `useAdaptiveLayout` combina `matchMedia`/`ResizeObserver` y orientación para clasificar la ventana en `compact` (<600 CSS px), `medium` (600–839) y `expanded` (≥840), y expone `windowClass`, `orientation`, `isTwoPane` y `fontScale` (si el sistema lo expone). `MobileShell` escribe `data-layout` en `.mobile-shell`.
 - **Navegación**: en compacto se conserva `MobileTabBar` con 5 destinos; en mediano/expandido se renderiza `MobileNavRail` con los mismos destinos y el mismo contrato de accesibilidad. El dock mantiene el mini reproductor por encima de la navegación; en rail el mini reproductor se ancla al borde inferior del rail/área de contenido según layout.
 - **Dos paneles**: `MobileSplitPane` define dos slots con proporciones adaptables y colapso a una columna en compacto. Se aplica en:
-  - Biblioteca: lista/segmentos a la izquierda y detalle/cola o reproductor contextual a la derecha cuando el ancho lo permite.
+  - Biblioteca: segmentos + lista a la izquierda y la cola actual (`QueuePanel`) en el panel derecho cuando el ancho lo permite; en compacto la cola sigue disponible desde la hoja de Cola.
   - Listas/Colección: navegación de listas/álbum y detalle de pistas a la derecha; reutiliza las vistas existentes dentro de `.mobile-shell`.
   - Reproductor inmersivo: portada/metadatos/controles y letra/cola en dos columnas en expandido; una columna con scroll en compacto.
 - **Tipografía y densidad**: sustituir tamaños fijos por unidades relativas/`clamp` en las superficies móviles; las filas crecen con la escala de texto, los textos esenciales hacen wrap y las etiquetas secundarias usan elipsis con nombre accesible completo. El scroll de cada superficie conserva su posición; el contenido reserva espacio para dock/rail/insets.
