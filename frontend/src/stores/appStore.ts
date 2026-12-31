@@ -160,6 +160,8 @@ interface AppState {
 
 let pickerReturnFocus: HTMLElement | null = null;
 let toastId = 0;
+let toastTimer: number | null = null;
+let searchRequest = 0;
 let accountRead = 0;
 let libraryRequest = 0;
 let updateRequest: Promise<void> | null = null;
@@ -411,20 +413,27 @@ export const useApp = create<AppState>((set, get) => ({
   search: async (query) => {
     const trimmed = query.trim();
     if (!trimmed) {
+      searchRequest += 1;
       set({ searchQuery: "", searchResult: null, searching: false });
       return;
     }
+    const request = ++searchRequest;
     set({ searchQuery: query, searching: true });
     try {
       const result = await api.search(trimmed, 30);
+      if (request !== searchRequest) return;
       set({ searchResult: result, searching: false });
     } catch (error) {
+      if (request !== searchRequest) return;
       set({ searching: false });
       get().notify("error", errorMessage(error));
     }
   },
 
-  clearSearch: () => set({ searchQuery: "", searchResult: null }),
+  clearSearch: () => {
+    searchRequest += 1;
+    set({ searchQuery: "", searchResult: null, searching: false });
+  },
   focusSearch: () => set((state) => ({ searchFocus: state.searchFocus + 1 })),
 
   importAudio: async () => {
@@ -734,13 +743,22 @@ export const useApp = create<AppState>((set, get) => ({
 
   notify: (kind, message) => {
     toastId += 1;
-    set({ toast: { id: toastId, kind, message } });
-    window.setTimeout(() => {
-      if (get().toast?.id === toastId) set({ toast: null });
+    const id = toastId;
+    if (toastTimer !== null) window.clearTimeout(toastTimer);
+    set({ toast: { id, kind, message } });
+    toastTimer = window.setTimeout(() => {
+      toastTimer = null;
+      if (get().toast?.id === id) set({ toast: null });
     }, 5200);
   },
 
-  dismissToast: () => set({ toast: null }),
+  dismissToast: () => {
+    if (toastTimer !== null) {
+      window.clearTimeout(toastTimer);
+      toastTimer = null;
+    }
+    set({ toast: null });
+  },
 
   setImmersive: (value) => set({ immersive: value }),
 

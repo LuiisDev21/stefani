@@ -102,6 +102,7 @@ public class WailsBridge {
     private boolean proximityWanted = false;
     private boolean torchOn = false;
     private boolean pendingLocationRequest = false;
+    private boolean notificationPermissionRequested = false;
 
     // Native methods - implemented in Go
     private static native void nativeInit(WailsBridge bridge);
@@ -183,8 +184,12 @@ public class WailsBridge {
             try {
                 JSONObject o = new JSONObject(json);
                 String state = o.optString("state", "paused");
-                if (Build.VERSION.SDK_INT >= 33 && activity.checkSelfPermission(
-                        "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                if (Build.VERSION.SDK_INT >= 33
+                        && "playing".equals(state)
+                        && !notificationPermissionRequested
+                        && activity.checkSelfPermission(
+                                "android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                    notificationPermissionRequested = true;
                     activity.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1004);
                 }
                 Intent i = new Intent(activity, PlaybackService.class);

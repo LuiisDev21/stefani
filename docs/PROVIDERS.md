@@ -13,7 +13,7 @@ motor educativo no depende de ninguno en particular.
 | Stream público de letras | — | — | — | — | Better Lyrics, BiniLyrics, QQ Music (Portato) y KuGou (Legato) | verificado en vivo |
 | Unison | — | — | — | — | TTML, LRC richsync o plano | verificado contra la API real (404 = sin letra) |
 | NetEase Cloud Music | — | — | — | — | YRC por palabra y LRC por línea/plana | verificado contra la API real |
-| YouTube Music (experimental) | si | si | si | **no** | no | busqueda verificada en vivo |
+| YouTube Music (experimental) | si | si | si | **si**, con yt-dlp o InnerTube | no | busqueda y reproduccion en linea verificadas |
 | IA (OpenAI-compatible) | — | — | — | — | IPA, aproximacion, traduccion, diccionario | verificado con un stub local |
 | Wikipedia (REST + Action API) | — | — | — | — | — | **Acerca de esta cancion**: entradilla, apartados y fotos; la IA resume | verificado contra la API real |
 | Wikimedia Commons | — | — | — | — | — | **Acerca de esta cancion**: galería de fotos del artista con licencia y crédito | verificado contra la API real |
@@ -81,10 +81,10 @@ disponibles. El orden y los interruptores se guardan en `stefani.lyricSources`
   refresca una vez si el servicio la rechaza.
 - Operaciones: búsqueda (`/youtubei/v1/search`) y lectura de playlists públicas
   (`/youtubei/v1/browse` con `browseId=VL...`).
-- **No** extrae audio, **no** usa cookies ni cuenta, **no** evade restricciones y
-  **no** promete reproducción: los resultados se marcan `Playable=false` y se
-  abren en la página oficial. La reproducción en línea se resuelve aparte, en la
-  sección siguiente.
+- **No** extrae audio por sí mismo: los resultados se marcan `Playable=false`
+  cuando no hay resolvedor disponible y el copy de estado/importación lo indica.
+  La reproducción en línea se resuelve aparte, en la sección siguiente, y la app
+  la ofrece cuando el resolvedor está operativo.
 - Detras de un flag (`features.youtubeMusic`). Si falla, la busqueda local sigue
   funcionando y se registra un aviso.
 

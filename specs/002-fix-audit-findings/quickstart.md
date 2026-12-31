@@ -117,3 +117,22 @@ Actualizar `specs/002-fix-audit-findings/tasks.md` marcando las tareas
 completadas; registrar en la evidencia final los comandos ejecutados, sus
 resultados y las limitaciones Android si aplican. No se publica ningún release
 ni se sellan versiones durante esta feature.
+
+## Resultados de la ejecución (2026-12-31)
+
+| Verificación | Resultado |
+|---|---|
+| `go vet ./...` | Pasó, sin hallazgos. |
+| `go test ./internal/... -count=1` | Pasó; 12 paquetes con pruebas, 4 sin archivos de prueba; `Live` omitidas. |
+| `go test ./cmd/stampversion -count=1` | Pasó. |
+| `go test . -count=1` | Pasó; 6 pruebas de raíz. |
+| `pnpm test` | Pasó; 35 archivos, 252 pruebas. |
+| `pnpm exec tsc --noEmit` | Pasó, sin errores. |
+| `pnpm exec playwright test` | Pasó; 44 pruebas (2.3 min). |
+| `sh ./gradlew compileDebugJavaWithJavac` en `build/android` | BUILD SUCCESSFUL; compilación Java Android sin errores. |
+| `adb devices` | Sin dispositivos/emulador conectados; F-006/F-007 quedan con verificación en dispositivo `blocked` (limitación L-001). |
+| `git diff` de alcance | Sin cambios en migraciones, assets de release, `release.yml` ni `report.md` de la auditoría 001. |
+
+La verificación real del workflow de CI en GitHub Actions queda pendiente del
+push/PR; el paso `go test . -count=1` está presente en el job `go` y el comando
+pasa en local.

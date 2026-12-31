@@ -6,7 +6,7 @@
 |---|---|---|
 | Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta) | `go test ./internal/... -count=1` | **284 pruebas de nivel superior + subtests pasan, 12 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
-| Go (raiz) | `go test . -count=1` | **6 pruebas, main package** (flags del login ventana, render por hardware y apoyo Android) |
+| Go (raiz) | `go test . -count=1` | **6 pruebas, main package** (flags del login ventana, render por hardware y apoyo Android); tambien en CI |
 | Go estatico | `go vet ./...` | sin hallazgos |
 | Frontend unitario | `pnpm test` (Vitest + Testing Library) | **247 pruebas, 34 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
@@ -259,6 +259,13 @@ Contra `go run -tags server,production .`, con `STEFANI_HOME` y
   (capturas durante el desarrollo).
 - **Linux y macOS**: el codigo no usa APIs exclusivas de Windows y la CI compila
   en Ubuntu, pero no se ejecuto la app nativa en esos sistemas.
+
+## Verificación continua
+
+El job `go` de `.github/workflows/ci.yml` ejecuta `go vet ./...`,
+`go test ./internal/... -count=1`, `go test ./cmd/stampversion -count=1`,
+`go test . -count=1` (las 6 pruebas de raiz) y `go build` en Windows y Linux.
+No anade jobs, plataformas ni assets de release nuevos.
 
 ## Como reproducir
 

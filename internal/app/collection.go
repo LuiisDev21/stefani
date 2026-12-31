@@ -87,12 +87,18 @@ func (a *App) HomeFeed() ([]ShelfDTO, error) {
 // so every row can be streamed straight away.
 func (a *App) OpenCollection(id string) (CollectionDTO, error) {
 	id = strings.TrimSpace(id)
-	if id == "" || a.account == nil || !a.account.Available() {
+	if id == "" || (a.collectionLoader == nil && (a.account == nil || !a.account.Available())) {
 		return CollectionDTO{}, errors.New("no hay nada que abrir")
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
-	col, err := a.account.Collection(ctx, id)
+	var col ytaccount.Collection
+	var err error
+	if a.collectionLoader != nil {
+		col, err = a.collectionLoader(ctx, id)
+	} else {
+		col, err = a.account.Collection(ctx, id)
+	}
 	if noAccount(err) {
 		return CollectionDTO{}, errors.New("no hay una cuenta conectada")
 	}
@@ -117,7 +123,7 @@ func (a *App) OpenCollection(id string) (CollectionDTO, error) {
 			continue
 		}
 		track.ID = savedID
-		dto.Tracks = append(dto.Tracks, a.withAudioURL(toTrackDTO(track, false, false, track.ProviderID != "")))
+		dto.Tracks = append(dto.Tracks, a.withAudioURL(toTrackDTO(track, false, false, a.streamable(track))))
 	}
 	for _, shelf := range col.Shelves {
 		row := ShelfDTO{Title: shelf.Title, Items: make([]ShelfItemDTO, 0, len(shelf.Items))}
@@ -182,7 +188,7 @@ func (a *App) PlayShelfItem(videoID, title, artist, cover string) (TrackDTO, err
 		return TrackDTO{}, err
 	}
 	track.ID = id
-	return a.withAudioURL(toTrackDTO(track, false, false, true)), nil
+	return a.withAudioURL(toTrackDTO(track, false, false, a.streamable(track))), nil
 }
 
 // PlayCollection resolves a collection and plays it from the first song.

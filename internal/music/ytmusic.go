@@ -231,7 +231,7 @@ func (y *YTMusic) searchRequest(ctx context.Context, query string, filtered bool
 			},
 			ProviderName: "YouTube Music",
 			Playable:     false,
-			Note:         "Catalogo solamente: abre la pista en YouTube Music para escucharla",
+			Note:         "Catalogo de YouTube Music; la reproduccion en linea no esta disponible en este momento",
 		})
 	}
 	return out, nil

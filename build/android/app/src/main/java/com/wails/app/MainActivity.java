@@ -645,7 +645,7 @@ public class MainActivity extends AppCompatActivity {
             }
             if (results == null) {
                 // Fallback for pickers that report the result differently.
-                results = FileChooserParams.parseResult(resultCode, data);
+                results = filterSafeFileChooserUris(FileChooserParams.parseResult(resultCode, data));
             }
             webViewFileChooserCallback.onReceiveValue(results);
             webViewFileChooserCallback = null;
@@ -698,6 +698,20 @@ public class MainActivity extends AppCompatActivity {
         // Also reject anything else (null scheme, unknown schemes).
         if (DEBUG) Log.w(TAG, "Rejected unsafe file-chooser URI: " + uri);
         return false;
+    }
+
+    /**
+     * Keep only file-chooser URIs that pass the same safety check on every path,
+     * including the fallback result from FileChooserParams.parseResult.
+     */
+    @Nullable
+    private Uri[] filterSafeFileChooserUris(@Nullable Uri[] candidates) {
+        if (candidates == null) return null;
+        List<Uri> safe = new ArrayList<>(candidates.length);
+        for (Uri uri : candidates) {
+            if (isFileChooserUriSafe(uri)) safe.add(uri);
+        }
+        return safe.isEmpty() ? null : safe.toArray(new Uri[0]);
     }
 
     /**

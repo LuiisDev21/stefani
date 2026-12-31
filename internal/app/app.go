@@ -104,9 +104,11 @@ type App struct {
 	emitter      Emitter
 	opener       Opener
 	account      *ytaccount.Client
-	health       healthState
-	openLogin    func(url string) error
-	loginOpen    func() bool
+	// collectionLoader, when set, replaces the account client for collection reads.
+	collectionLoader func(context.Context, string) (ytaccount.Collection, error)
+	health           healthState
+	openLogin        func(url string) error
+	loginOpen        func() bool
 
 	recordingProbe func(context.Context, string) error
 	recordings     sync.Map // track ID -> *playbackRecording, pinned for this session
@@ -272,7 +274,11 @@ func (a *App) providerStates(ctx context.Context) []ProviderStateDTO {
 	ytDetail := "Activa el catalogo experimental en Ajustes"
 	if cfg.Features.YouTubeMusic {
 		ytState = "enabled"
-		ytDetail = "Busqueda de catalogo activa. La reproduccion queda en la app oficial."
+		if a.onlinePlaybackAvailable() {
+			ytDetail = "Busqueda y reproduccion en linea disponibles en la app."
+		} else {
+			ytDetail = "Busqueda de catalogo activa. La reproduccion en linea no esta disponible en este momento."
+		}
 	}
 	return []ProviderStateDTO{
 		{Name: "Biblioteca local", State: "ready", Detail: "Archivos de audio importados por ti"},
@@ -324,6 +330,11 @@ func (a *App) withAudioURL(dto TrackDTO) TrackDTO {
 	return dto
 }
 
+// onlinePlaybackAvailable reports whether YouTube Music can stream in-app.
+func (a *App) onlinePlaybackAvailable() bool {
+	return a.currentConfig().Features.YouTubeMusic && a.streamer != nil && a.streamer.Playable()
+}
+
 // streamable answers "can this track play right now?". Online tracks need the
 // feature enabled and a working yt-dlp; there is no optimistic true.
 func (a *App) streamable(t domain.Track) bool {
@@ -333,10 +344,14 @@ func (a *App) streamable(t domain.Track) bool {
 	if t.Provider != domain.ProviderYTMusic {
 		return false
 	}
-	if !a.currentConfig().Features.YouTubeMusic {
-		return false
+	return a.onlinePlaybackAvailable()
+}
+
+func (a *App) onlinePlaybackStatusText() string {
+	if a.onlinePlaybackAvailable() {
+		return "La reproduccion en linea esta disponible en la app."
 	}
-	return a.streamer.Playable()
+	return "La reproduccion en linea no esta disponible en este momento."
 }
 
 // Track returns one track by id.
@@ -748,7 +763,7 @@ func (a *App) importPlaylist(ctx context.Context, playlistID, name string) (Impo
 		return ImportDTO{}, err
 	}
 	dto := toPlaylistDTO(updated)
-	notice := fmt.Sprintf("Importadas %d pistas como metadatos. La reproduccion sigue en la app oficial.", len(saved))
+	notice := fmt.Sprintf("Importadas %d pistas como metadatos. %s", len(saved), a.onlinePlaybackStatusText())
 	if unavailable > 0 {
 		notice = fmt.Sprintf("Importadas %d pistas. %d no estan disponibles en YouTube Music y quedaron en gris.",
 			len(saved), unavailable)
@@ -769,8 +784,12 @@ func parsePlaylistURL(raw string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("esa URL no es valida")
 	}
-	host := strings.ToLower(parsed.Hostname())
-	if !strings.Contains(host, "youtube.com") && !strings.Contains(host, "youtu.be") {
+	scheme := strings.ToLower(parsed.Scheme)
+	if scheme != "http" && scheme != "https" {
+		return "", fmt.Errorf("pega una URL de YouTube Music")
+	}
+	host := strings.ToLower(strings.TrimSuffix(parsed.Hostname(), "."))
+	if !isYouTubeHost(host) {
 		return "", fmt.Errorf("pega una URL de YouTube Music")
 	}
 	id := parsed.Query().Get("list")
@@ -778,6 +797,10 @@ func parsePlaylistURL(raw string) (string, error) {
 		return "", fmt.Errorf("la URL no contiene el identificador de una lista (parametro list)")
 	}
 	return id, nil
+}
+
+func isYouTubeHost(host string) bool {
+	return host == "youtube.com" || host == "youtu.be" || strings.HasSuffix(host, ".youtube.com")
 }
 
 // OpenExternal opens a link in the system browser after validating the scheme.

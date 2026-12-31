@@ -49,6 +49,9 @@ jobs:
       - name: go test (build version stamp)
         run: go test ./cmd/stampversion -count=1
 
+      - name: go test (root package)
+        run: go test . -count=1
+
       - name: go build (application)
         run: go build -o bin/stefani${{ runner.os == 'Windows' && '.exe' || '' }} .
 

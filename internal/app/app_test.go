@@ -280,16 +280,46 @@ func TestImportDroppedFilesSkipsNonAudio(t *testing.T) {
 }
 
 func TestParsePlaylistURL(t *testing.T) {
-	good := "https://music.youtube.com/playlist?list=OLAK5uy_abcdefghijk"
-	id, err := parsePlaylistURL(good)
-	if err != nil || id != "OLAK5uy_abcdefghijk" {
-		t.Fatalf("parse %q = %q, %v", good, id, err)
+	valid := []struct {
+		name string
+		raw  string
+		want string
+	}{
+		{name: "music subdomain", raw: "https://music.youtube.com/playlist?list=OLAK5uy_abcdefghijk", want: "OLAK5uy_abcdefghijk"},
+		{name: "bare domain", raw: "https://youtube.com/playlist?list=PL1234567890", want: "PL1234567890"},
+		{name: "www", raw: "https://www.youtube.com/playlist?list=PL1234567890", want: "PL1234567890"},
+		{name: "mobile", raw: "https://m.youtube.com/playlist?list=PL1234567890", want: "PL1234567890"},
+		{name: "short host", raw: "https://youtu.be/playlist?list=PL1234567890", want: "PL1234567890"},
+		{name: "uppercase host", raw: "HTTPS://MUSIC.YOUTUBE.COM/playlist?list=PL1234567890", want: "PL1234567890"},
+		{name: "trailing dot", raw: "https://music.youtube.com./playlist?list=PL1234567890", want: "PL1234567890"},
+		{name: "short id", raw: "OLAK5uy_abcdefghijk", want: "OLAK5uy_abcdefghijk"},
 	}
-	if _, err := parsePlaylistURL("https://example.com/playlist?list=x"); err == nil {
-		t.Fatal("expected a rejection for a non-YouTube host")
+	for _, tc := range valid {
+		t.Run("valid/"+tc.name, func(t *testing.T) {
+			id, err := parsePlaylistURL(tc.raw)
+			if err != nil || id != tc.want {
+				t.Fatalf("parsePlaylistURL(%q) = %q, %v; want %q", tc.raw, id, err, tc.want)
+			}
+		})
 	}
-	if _, err := parsePlaylistURL("https://music.youtube.com/watch?v=abc"); err == nil {
-		t.Fatal("expected a rejection when the list parameter is missing")
+
+	invalid := []struct {
+		name string
+		raw  string
+	}{
+		{name: "other host", raw: "https://example.com/playlist?list=PL1234567890"},
+		{name: "lookalike suffix", raw: "https://youtube.com.evil.test/playlist?list=PL1234567890"},
+		{name: "lookalike prefix", raw: "https://notyoutube.com/playlist?list=PL1234567890"},
+		{name: "short lookalike", raw: "https://youtu.be.evil.test/playlist?list=PL1234567890"},
+		{name: "non-web scheme", raw: "ftp://music.youtube.com/playlist?list=PL1234567890"},
+		{name: "missing list", raw: "https://music.youtube.com/watch?v=abc"},
+	}
+	for _, tc := range invalid {
+		t.Run("invalid/"+tc.name, func(t *testing.T) {
+			if id, err := parsePlaylistURL(tc.raw); err == nil {
+				t.Fatalf("parsePlaylistURL(%q) = %q, nil; want an error", tc.raw, id)
+			}
+		})
 	}
 }
 
@@ -443,15 +473,16 @@ func TestLocalTracksKeepStreamingWithoutOnline(t *testing.T) {
 
 // fakeCatalog returns canned remote results and records the call.
 type fakeCatalog struct {
-	results []domain.SearchResult
-	calls   int
-	fail    bool
+	results  []domain.SearchResult
+	playlist []domain.Track
+	calls    int
+	fail     bool
 }
 
 func (f *fakeCatalog) Name() string { return "fake" }
 
 func (f *fakeCatalog) BrowsePlaylist(ctx context.Context, playlistID string, limit int) ([]domain.Track, error) {
-	return nil, nil
+	return f.playlist, nil
 }
 
 func (f *fakeCatalog) Search(ctx context.Context, query string, limit int) ([]domain.SearchResult, error) {
@@ -723,6 +754,70 @@ func TestSaveSettingsKeepsOpenCodeSessionWiring(t *testing.T) {
 	}
 	if gotSession != "client-abc-ping" {
 		t.Fatalf("x-opencode-session = %q, want the installation id plus the scope", gotSession)
+	}
+}
+
+func TestProviderStatesReflectOnlinePlaybackAvailability(t *testing.T) {
+	findYT := func(t *testing.T, states []ProviderStateDTO) ProviderStateDTO {
+		t.Helper()
+		for _, state := range states {
+			if state.Name == "YouTube Music" {
+				return state
+			}
+		}
+		t.Fatal("YouTube Music provider state not found")
+		return ProviderStateDTO{}
+	}
+
+	cfg := config.Default()
+	cfg.Features.YouTubeMusic = true
+	available := newTestEnvWith(t, cfg, fakeStreamer(t))
+	state := findYT(t, available.app.providerStates(context.Background()))
+	if !strings.Contains(state.Detail, "disponibles en la app") || strings.Contains(state.Detail, "app oficial") {
+		t.Fatalf("available copy = %q", state.Detail)
+	}
+
+	unavailable := newTestEnvWith(t, cfg, music.NewYtDlpWithRunner("", nil, nil, 0))
+	state = findYT(t, unavailable.app.providerStates(context.Background()))
+	if !strings.Contains(state.Detail, "no esta disponible") || strings.Contains(state.Detail, "app oficial") {
+		t.Fatalf("unavailable copy = %q", state.Detail)
+	}
+
+	disabledCfg := config.Default()
+	disabledCfg.Features.YouTubeMusic = false
+	disabled := newTestEnvWith(t, disabledCfg, fakeStreamer(t))
+	state = findYT(t, disabled.app.providerStates(context.Background()))
+	if !strings.Contains(state.Detail, "Activa el catalogo") || strings.Contains(state.Detail, "app oficial") {
+		t.Fatalf("disabled copy = %q", state.Detail)
+	}
+}
+
+func TestImportPlaylistNoticeReflectsOnlinePlaybackAvailability(t *testing.T) {
+	cfg := config.Default()
+	cfg.Features.YouTubeMusic = true
+	track := domain.Track{
+		Provider:   domain.ProviderYTMusic,
+		ProviderID: "dQw4w9WgXcQ",
+		Title:      "Song",
+		Artist:     "Artist",
+	}
+
+	available := newTestEnvFull(t, cfg, fakeStreamer(t), &fakeCatalog{playlist: []domain.Track{track}})
+	result, err := available.app.ImportPlaylist("https://music.youtube.com/playlist?list=OLAK5uy_abcdefghijk")
+	if err != nil {
+		t.Fatalf("ImportPlaylist: %v", err)
+	}
+	if !strings.Contains(result.Notice, "disponible en la app") || strings.Contains(result.Notice, "app oficial") {
+		t.Fatalf("available import notice = %q", result.Notice)
+	}
+
+	unavailable := newTestEnvFull(t, cfg, music.NewYtDlpWithRunner("", nil, nil, 0), &fakeCatalog{playlist: []domain.Track{track}})
+	result, err = unavailable.app.ImportPlaylist("https://music.youtube.com/playlist?list=OLAK5uy_abcdefghijk")
+	if err != nil {
+		t.Fatalf("ImportPlaylist without resolver: %v", err)
+	}
+	if !strings.Contains(result.Notice, "no esta disponible") || strings.Contains(result.Notice, "app oficial") {
+		t.Fatalf("unavailable import notice = %q", result.Notice)
 	}
 }
 
