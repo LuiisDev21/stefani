@@ -15,9 +15,12 @@ tarea o cambio de código.
 - Las claves de IA, cookies y credenciales se guardan solo en el almacén del
   sistema operativo: `go-keyring` en escritorio y `EncryptedSharedPreferences`
   en Android. Nunca se escriben en SQLite, `config.json`, logs ni en la UI.
-- El proyecto no descarga audio de plataformas externas, no evade DRM y no
-  sustituye una suscripción de YouTube Music. Cualquier propuesta que cruce esa
-  línea se rechaza en la especificación, no en la implementación.
+- El proyecto puede guardar audio para uso personal sin conexión desde las
+  fuentes en línea que el usuario ya puede reproducir, siempre que no se evada
+  DRM, no se redistribuya el contenido y no se sustituya una suscripción de
+  YouTube Music. Las descargas se limitan a pistas accesibles mediante la
+  sesión o el resolvedor existente; cualquier propuesta de evasión de DRM o
+  redistribución se rechaza en la especificación, no en la implementación.
 - Las claves y tokens nunca se imprimen en logs; los errores de proveedores se
   sanean antes de mostrarse.
 
@@ -152,4 +155,4 @@ tarea o cambio de código.
   plataforma o se modifique el pipeline de release; si una regla queda obsoleta,
   se enmienda con evidencia, no se deja como excepción informal.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31
+**Version**: 2.0.0 | **Ratified**: 2026-12-31 | **Last Amended**: 2026-12-31

@@ -839,3 +839,40 @@ de codificar sin perder esas reglas.
 **Consecuencia**: las especificaciones, planes, tareas y reportes de bug viven
 en el repo y cualquier plan debe comprobar la constitución antes de ejecutarse.
 No se añadió ninguna dependencia de runtime a la app.
+
+## ADR-050: descargas offline de audio para uso personal
+
+**Contexto**: STEFANI ya reproduce audio en línea de YouTube Music y tiene
+importación local persistente en Android, pero la constitución v1.0.0 prohibía
+descargar audio de plataformas externas. El usuario pidió paridad con un
+reproductor de escritorio de código abierto que guarda el stream de audio de
+YouTube etiquetado en disco para escucharlo sin conexión. Ese proyecto es un
+cliente de escritorio no oficial, GPL-3.0, y no resuelve las obligaciones de
+términos de servicio; STEFANI necesita una decisión explícita para su propio
+alcance.
+
+**Decisión**:
+
+- Enmendar la constitución a v2.0.0 para permitir descargas offline de audio
+  desde las fuentes en línea que el usuario ya puede reproducir, solo para uso
+  personal, sin evadir DRM, sin redistribuir contenido y sin sustituir una
+  suscripción de YouTube Music.
+- Mantener la prohibición de evasión de DRM, redistribución y descarga de video;
+  las descargas se limitan al audio accesible por la sesión o el resolvedor
+  existente en cada plataforma.
+- Tratar las descargas como una feature nueva (`003-offline-downloads`) que
+  cubre escritorio y Android, con archivos parciales que nunca cuentan como
+  descarga, metadatos/portada/letra disponibles sin red, gestión de espacio y
+  reproducción offline.
+- No copiar código del proyecto de referencia: su licencia GPL-3.0 impondría
+  obligaciones al proyecto; se estudia su comportamiento y se implementa desde
+  la arquitectura de STEFANI.
+- Actualizar `LICENSES.md`, `STORE.md`, `README.md` y la documentación de
+  plataforma cuando la feature se implemente, para no anunciar antes de que
+  exista.
+
+**Consecuencia**: la descarga offline deja de estar prohibida por constitución,
+pero sigue siendo una decisión de producto con riesgo de términos de servicio y
+de certificación de la Microsoft Store; el plan y las tareas deben incluir esa
+revisión. La importación local existente no cambia y sigue siendo la vía
+compatible para audio propio.

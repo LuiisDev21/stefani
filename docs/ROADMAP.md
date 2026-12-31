@@ -29,6 +29,8 @@
 - [ ] Tienda de temas instalables desde archivo o URL.
 - [ ] Paleta de comandos (Ctrl+K).
 - [ ] Letter wave y scroll con easing escalonado.
+- [ ] Descargas offline de canciones en escritorio y Android, con cola,
+      gestión de almacenamiento y reproducción sin conexión.
 
 ## Ideas registradas, fuera de alcance
 
@@ -36,10 +38,10 @@
 - Reconocimiento de voz para puntuar pronunciacion
 - Sincronizacion entre dispositivos
 - Gamificacion compleja
-- Descargas de audio de plataformas externas
 
-Cualquier propuesta que implique descargar audio de terceros, evadir DRM o
-reutilizar contenido sin licencia queda descartada por diseno.
+La descarga de audio de plataformas externas está permitida solo para uso
+personal y desde las fuentes que el usuario ya puede reproducir; no se admite
+evadir DRM, redistribuir contenido ni sustituir una suscripción.
 
 ## Completado despues del MVP inicial
 

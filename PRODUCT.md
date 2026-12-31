@@ -18,7 +18,7 @@ Musical, intimate, precise. Album artwork gives the listening room its character
 
 ## Anti-references
 
-Avoid generic dashboard cards, AI-style decorative badges, unrelated gradients, gratuitous blur, duplicate headings and controls that look clickable but are not. The existing playback bar and its animated progress wave are Stefani's own identity, not a template to replace. YTM-RS is a reference for fluidity and composition, not an interface to clone.
+Avoid generic dashboard cards, AI-style decorative badges, unrelated gradients, gratuitous blur, duplicate headings and controls that look clickable but are not. The existing playback bar and its animated progress wave are Stefani's own identity, not a template to replace. A third-party desktop music player is a reference for fluidity and composition, not an interface to clone.
 
 ## Design Principles
 
