@@ -8,6 +8,12 @@
 
 **Input**: User description: "analiza todo el proyecto en busca de bugs"
 
+## Clarifications
+
+### Session 2026-12-31
+
+- Q: ¿La auditoría debe incluir vulnerabilidades de seguridad dentro del mismo informe de bugs o limitarse a defectos funcionales y de estabilidad? → A: A — incluir bugs funcionales y riesgos de seguridad directamente observables en lo revisado, sin pentest formal.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Cobertura completa del proyecto (Priority: P1)
@@ -102,6 +108,11 @@ identificar los hallazgos más graves en el resumen inicial.
 4. **Given** el informe final, **When** se consulta la sección de próximos
    pasos, **Then** cada hallazgo priorizado tiene una acción recomendada y una
    indicación de si requiere spec, plan o corrección directa.
+5. **Given** un riesgo de seguridad observable en el código o los flujos
+   revisados (por ejemplo, un secreto expuesto o una validación faltante),
+   **When** se confirma de forma segura y reproducible, **Then** se reporta con
+   la misma evidencia, confianza e impacto que un bug funcional, sin ejecutar
+   ataques destructivos ni comprometer datos.
 
 ### Edge Cases
 
@@ -175,6 +186,11 @@ identificar los hallazgos más graves en el resumen inicial.
 - **FR-015**: La auditoría DEBE detenerse y avisar si una verificación requiere
   acceso, datos o una acción destructiva que no están disponibles, en lugar de
   simular o inventar resultados.
+- **FR-016**: La auditoría DEBE incluir los riesgos de seguridad directamente
+  observables en el código y los flujos revisados (como secretos expuestos,
+  validación de entradas ausente o permisos excesivos), reportados con la misma
+  evidencia y confianza que los bugs funcionales; no incluye pentest formal ni
+  explotación destructiva.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -240,6 +256,9 @@ identificar los hallazgos más graves en el resumen inicial.
 - No se consideran bugs de producto los fallos provocados por servicios
   externos caídos, falta de red o cambios de una API de terceros; si afectan la
   experiencia, se reportan como riesgos con evidencia y confianza adecuadas.
-- La auditoría no reemplaza una revisión de seguridad formal ni una prueba de
-  penetración; se limita a buscar defectos de funcionamiento, integridad y
-  regresiones en el alcance declarado.
+- La auditoría incluye bugs funcionales y riesgos de seguridad directamente
+  observables en el código y los flujos revisados (por ejemplo, secretos
+  expuestos, validación de entradas faltante o permisos excesivos), pero no es
+  una revisión de seguridad formal ni una prueba de penetración completa; los
+  hallazgos de seguridad siguen las mismas reglas de evidencia y confianza que
+  los bugs funcionales.
