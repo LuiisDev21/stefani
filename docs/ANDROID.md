@@ -231,6 +231,11 @@ se compila con `ARCH=arm64`).
   `specs/004-android-ui-ux-refinement/audit.md` recogen la matriz de temas,
   viewports, escalas y la verificación en un Infinix X6881 (Android 14, API 34,
   1080×2436, 480 dpi) por ADB inalámbrico: escalas 100/130/200 %, densidades
-  480/288/160 dpi, rotación horizontal, IME, TalkBack, FPS y háptica. TinyDroid
-  queda como emulador de regresión; sus limitaciones de barras/vibración no
-  aplican al dispositivo físico.
+  480/288/160 dpi, rotación horizontal, IME, TalkBack, FPS y háptica. El gesto
+  descendente del reproductor usa un fallback táctil porque el WebView cancela
+  los eventos pointer al reclamar el scroll; `allowStart` evita cerrar el
+  reproductor cuando `.m-now-body` está desplazado. Las descargas reales se
+  verificaron en su estado de error/eliminación/vacío; la descarga completada no
+  se pudo comprobar porque el audio de YouTube caducó y el reintento no lo
+  refrescó. TinyDroid queda como emulador de regresión; sus limitaciones de
+  barras/vibración no aplican al dispositivo físico.

@@ -53,6 +53,12 @@ function NowProgress() {
   );
 }
 
+function canStartSwipe(target: EventTarget | null) {
+  const element = target instanceof Element ? target : null;
+  const body = element?.closest(".m-now-body") as HTMLElement | null;
+  return !body || body.scrollTop <= 0;
+}
+
 export function MobileNowPlaying() {
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
@@ -87,6 +93,7 @@ export function MobileNowPlaying() {
     openPanel(panel);
   };
   const swipe = useSwipeGesture({
+    allowStart: canStartSwipe,
     onSwipe: (direction) => {
       if (direction === "down") {
         haptic("selection");

@@ -69,4 +69,25 @@ describe("MobileNowPlaying", () => {
     fireEvent.pointerUp(dialog, { clientY: 220, pointerId: 1 });
     expect(setImmersive).toHaveBeenCalledWith(false);
   });
+
+  it("closes on a downward touch swipe when WebView cancels pointer events", () => {
+    const setImmersive = vi.fn();
+    usePlayer.setState({
+      current: track as never, playing: false, loading: false, shuffleOrder: null,
+      repeat: "off", seekMs: vi.fn(), toggle: vi.fn(), next: vi.fn(), previous: vi.fn(),
+      toggleShuffle: vi.fn(), setRepeat: vi.fn(),
+    } as never);
+    useApp.setState({
+      setImmersive, openArtist: vi.fn(), sidePanel: "lyrics", panelOpen: false,
+      setSidePanel: vi.fn(), openPanel: vi.fn(),
+    } as never);
+    render(<MobileNowPlaying />);
+    const dialog = screen.getByRole("dialog", { name: "Reproductor" });
+    fireEvent.pointerDown(dialog, { clientY: 100, pointerId: 1 });
+    fireEvent.touchStart(dialog, { touches: [{ clientY: 100 }] });
+    fireEvent.pointerCancel(dialog, { pointerId: 1 });
+    fireEvent.touchMove(dialog, { touches: [{ clientY: 260 }] });
+    fireEvent.touchEnd(dialog, { changedTouches: [{ clientY: 260 }] });
+    expect(setImmersive).toHaveBeenCalledWith(false);
+  });
 });

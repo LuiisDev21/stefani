@@ -51,21 +51,27 @@ Leyenda: **A** = automatizado (Vitest/E2E), **M** = manual (TinyDroid/emulador),
 - **FPS en dispositivo real**: `dumpsys gfxinfo app.stefani.mobile` tras 8 swipes en Apariencia: **787 fotogramas, 4 janky (0.51 %), percentil 50 = 10 ms, p95 = 15 ms, p99 = 19 ms, 0 missed vsync**. En Chromium headless: 56 frames, p95 16.7–16.8 ms.
 - **Reproductor**: controles principales movidos al tercio inferior con `margin-top:auto`; captura `player_after.png` y bounds `Anterior [240,1782][384,1926]`, `Siguiente [696,1782][840,1926]`.
 
+## Verificación final en dispositivo real (31 dic 2026)
+
+- **Atrás**: con el reproductor inmersivo abierto, `adb shell input keyevent 4` cerró el reproductor y volvió a Inicio manteniendo la reproducción en el mini reproductor (captura `after_back.png`).
+- **Gesto descendente**: la primera prueba en el Infinix falló. Con WebView DevTools se comprobó que Chromium emite `pointerdown`/`pointermove` y después `pointercancel` al reclamar el scroll `.m-now-body`, por lo que `useSwipeGesture` nunca recibía `pointerup`. Se añadió un fallback de eventos táctiles (`touchstart/move/end/cancel`) con `allowStart` para no robar el scroll cuando `.m-now-body` está desplazado; prueba unitaria añadida. APK reconstruido e instalado; el gesto descendente cierra el reproductor y deja Inicio con mini reproductor (captura `swipe_fixed.png`).
+- **Descargas con datos reales**: búsqueda de «Lana Del Rey» en el dispositivo devolvió pistas de YouTube Music con botón de descarga; al descargar «Sad Girl» y «Cinnamon Girl» la app mostró `Fallida · el audio caducó y se refrescó` (0 MB, 165.9 GB libres), con acciones `Reintentar` y `Eliminar`. El reintento devolvió el mismo error. `Eliminar → Confirmar` borró ambas entradas y dejó el estado vacío `Todavía no descargaste canciones`. La ruta de descarga completada **no pudo verificarse** porque el backend no logró refrescar el audio de YouTube en esta sesión; queda registrada como limitación real, no como fallo de la UI.
+- **E2E de estados**: `mobile.spec.ts` cubre búsqueda sin resultados, error/offline con `Reintentar` y recuperación; `downloads.spec.ts` cubre error/offline de descargas y estado vacío en móvil. `CI=1 pnpm exec playwright test e2e/mobile.spec.ts e2e/downloads.spec.ts` → **7 passed**.
+
 ## Comandos ejecutados
 
 ```text
 pnpm exec tsc --noEmit                         → sin errores
-pnpm test                                      → 61 archivos, 319 pruebas aprobadas
+pnpm test                                      → 63 archivos, 322 pruebas aprobadas
 pnpm build                                     → build de producción correcto
-CI=1 pnpm exec playwright test                 → 53 pruebas aprobadas (suite completa)
+CI=1 pnpm exec playwright test                 → 55 pruebas aprobadas (suite completa, 2.5m)
 ./gradlew :app:testDebugUnitTest               → BUILD SUCCESSFUL (MainActivityRangeTest + ThemeAppearanceTest)
 wails3 task android:build ARCH=arm64           → compilación Android correcta
 wails3 task android:assemble:apk               → APK generado
 adb install -r bin/stefani.apk                 → Success
 ```
 
-## Pendientes para cerrar la auditoría
+## Cierre de la auditoría
 
-- Verificar en dispositivo físico el gesto de navegación Atrás y el cierre del reproductor por gesto descendente (la sesión quedó bloqueada por el keyguard al final de la verificación; el botón Atrás del sistema ya está cubierto por `MobileShell.test.tsx` y E2E web).
-- Revisar estados de Descargas en ancho compacto con datos reales de descarga en curso/fallida (requiere descargar una pista en el dispositivo).
-- Cerrar T039/T072 (E2E de estados vacío/error/offline) y T063/T076 (revisión final de constitución y artefactos).
+- Verificación manual en dispositivo **completa** (Atrás, gesto descendente, descargas con datos reales en estado de error/eliminación/vacío). Limitación registrada: la ruta de descarga completada no se pudo comprobar porque el audio de YouTube caducó y el reintento no lo refrescó.
+- **T063/T076**: revisión final completada; `git status` limpio tras el commit, sin dependencias nuevas ni temporales; único permiso añadido `VIBRATE`, justificado en `docs/ANDROID.md` y en AUD-010. Los cambios compartidos se limitan al icono global de añadir a lista pedido; el comportamiento de escritorio no cambió.

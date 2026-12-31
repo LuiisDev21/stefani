@@ -82,6 +82,39 @@ test.describe("STEFANI mobile shell", () => {
     expect(errors).toEqual([]);
   });
 
+  test("shows empty and offline search states and retries", async ({ page }) => {
+    const errors = await openMobile(page);
+    const tabs = page.getByRole("navigation", { name: "Navegación principal" });
+    await tabs.getByRole("button", { name: "Buscar" }).click();
+    const field = page.getByRole("searchbox", { name: "Buscar canciones" });
+
+    await field.fill("zzzz sin coincidencias");
+    await expect(page.getByText("Sin resultados para «zzzz sin coincidencias»")).toBeVisible();
+    await expect(page.getByText("Revisa la ortografía o prueba con otro título o artista.")).toBeVisible();
+
+    let offline = true;
+    await page.route("**/wails/runtime*", async (route) => {
+      const body = route.request().postData() ?? "";
+      if (offline && body.includes("2296388846")) {
+        await route.fulfill({ status: 503, contentType: "text/plain", body: "Sin conexión" });
+      } else {
+        await route.continue();
+      }
+    });
+
+    await field.fill("paper");
+    await expect(page.getByText("No se pudo buscar")).toBeVisible();
+    await expect(page.getByText("Revisa la conexión e inténtalo de nuevo.")).toBeVisible();
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.getByText("No se pudo buscar")).toBeVisible();
+
+    offline = false;
+    await page.getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.getByRole("region", { name: "Resultados" })).toBeVisible();
+
+    expect(errors.filter((text) => !/503|Failed to load resource/i.test(text))).toEqual([]);
+  });
+
   test("settings open as a hub of detail screens and save on touch", async ({ page }) => {
     const errors = await openMobile(page);
     const tabs = page.getByRole("navigation", { name: "Navegación principal" });
