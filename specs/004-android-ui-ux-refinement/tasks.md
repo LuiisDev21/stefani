@@ -249,3 +249,23 @@ T020 NowPlaying/Sheet/MiniPlayer layout
 - Respetar `data-model.md` como fuente de campos/restricciones; no introducir entidades persistidas ni cambios de esquema.
 - No modificar la interfaz de escritorio; cualquier cambio compartido debe conservar el comportamiento por defecto y pasar `e2e/app.spec.ts`.
 - Registrar evidencia antes/después en `audit.md` y no declarar verificada una comprobación que el entorno no permitió ejecutar.
+
+---
+
+## Phase 8: Convergence
+
+**Purpose**: Cerrar brechas detectadas entre el estado actual del código, la especificación, el plan y las tareas pendientes de la Fase 7. Cada tarea es trazable a su fuente; no se reescriben tareas anteriores.
+
+- [ ] T064 Implementar los dos paneles de `PlaylistsView`/`CollectionView` dentro de `.mobile-shell` en mediano/expandido (una columna en compacto), con aislamiento de escritorio y regresión de `frontend/e2e/app.spec.ts`, y añadir `frontend/src/features/mobile/MobileCollectionsLayout.test.tsx` per FR-002 (missing).
+- [ ] T065 Añadir `frontend/src/features/mobile/MobileShell.test.tsx` y cubrir `data-layout`, alternancia tab/rail, cierre de capas con Atrás y preservación de ruta/selección/scroll/reproducción al rotar, redimensionar o cambiar de postura per FR-005, FR-007 (missing).
+- [ ] T066 Ejecutar y registrar en `specs/004-android-ui-ux-refinement/audit.md` la verificación Android de `font_scale` 100/130/200 %, dos densidades, rotación, IME, insets y scroll; documentar las limitaciones de TinyDroid per FR-003, SC-001 (partial).
+- [ ] T067 Añadir `frontend/e2e/mobile-perf.spec.ts` (o script documentado) para medir fluidez de scroll/transiciones, optimizar reflows/animaciones en `frontend/src/features/mobile/mobile.css` y componentes móviles, y registrar la evidencia FPS en `audit.md` per SC-005 (missing).
+- [ ] T068 Completar la matriz de `specs/004-android-ui-ux-refinement/audit.md` para los nueve temas × compacto/mediano/expandido × vertical/horizontal × 100/130/200 %, cerrar hallazgos críticos/altos/medios y verificar con TalkBack nombres, foco y anuncios de estado per SC-001, SC-008 (partial).
+- [ ] T069 Reconstruir e instalar el APK en TinyDroid/emulador y verificar edge-to-edge, Atrás, gestos, temas, descargas, reproducción, escalas de texto y densidad; registrar limitaciones reales en `docs/ANDROID.md` y `audit.md` per SC-006, SC-008 (partial).
+- [ ] T070 Añadir `frontend/src/features/mobile/MobileNowPlaying.test.tsx` y cubrir el layout de una/dos columnas de `MobileNowPlaying`, `MobileSheet` y `MobileMiniPlayer`, alturas relativas y ausencia de superposición con dock/insets per FR-021, FR-022, FR-023 (partial).
+- [ ] T071 Añadir `frontend/src/features/mobile/MobileSettingsView.test.tsx` con hub/detalles, tema móvil, guardado inmediato y campos con IME per FR-019 (missing).
+- [ ] T072 Actualizar `frontend/e2e/mobile.spec.ts` y `frontend/e2e/downloads.spec.ts` con los flujos pulidos y estados vacío/error/sin conexión per FR-024, SC-004 (partial).
+- [ ] T073 Migrar `MobileHome.tsx` a las primitivas móviles y tokens, manteniendo hero, rail, estados vacío/restaurado y acciones reales de importar/buscar per FR-016 (partial).
+- [ ] T074 Verificar en Android el puente `stefaniHaptic` y la preferencia del sistema (`HAPTIC_FEEDBACK_ENABLED`, `hasVibrator`) en `WailsBridge.java`/`WailsJSBridge.java`; registrar en `docs/ANDROID.md` la limitación de TinyDroid si no permite probar vibración per FR-026, SC-007 (partial).
+- [ ] T075 Añadir pruebas de regresión de «Reducir movimiento» en `MobileShell.tsx`, `MobileSheet.tsx`, `MobileNowPlaying.tsx` y `WavyProgress.tsx`, verificando que CSS/JS/gestos eliminan o acortan animaciones no esenciales per FR-027, SC-007 (partial).
+- [ ] T076 Revisar el cumplimiento final de la constitución y de los criterios de aceptación en `specs/004-android-ui-ux-refinement/audit.md`; comprobar ausencia de cambios de escritorio, dependencias no justificadas, permisos nuevos, temporales y artefactos sin limpiar (`git status`) per plan: cierre de feature (missing).
