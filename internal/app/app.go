@@ -175,7 +175,7 @@ func New(d Deps) *App {
 			Root:     svc.downloadRoot,
 			Log:      log,
 			Notify: func(event downloads.Event) {
-				svc.emit("downloads:changed", event)
+				svc.notifyDownloadEvent(event)
 			},
 			PrefetchLyrics: func(ctx context.Context, trackID string) error {
 				_, err := svc.Lyrics(trackID, false)

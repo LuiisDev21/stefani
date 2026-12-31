@@ -92,7 +92,7 @@ func (m *Manager) Start(parent context.Context) {
 	m.mu.Unlock()
 
 	_ = m.deps.DB.ResetDownloadingDownloads(m.ctx)
-	m.verifyCompleted(m.ctx)
+	m.Reconcile(m.ctx)
 	for i := 0; i < workers; i++ {
 		m.wg.Add(1)
 		go func() {
@@ -202,6 +202,13 @@ func (m *Manager) wait() {
 	case <-m.wake:
 	case <-timer.C:
 	}
+}
+
+// Reconcile marks completed downloads whose files are missing or truncated as
+// missing, clearing the local audio path without touching the rest of the
+// library. It runs at startup and before listing downloads.
+func (m *Manager) Reconcile(ctx context.Context) {
+	m.verifyCompleted(ctx)
 }
 
 func (m *Manager) verifyCompleted(ctx context.Context) {
@@ -375,10 +382,14 @@ func (m *Manager) QueueTracks(ctx context.Context, trackIDs []string, batchTitle
 		}
 		if existing, err := m.deps.DB.Download(ctx, id); err == nil {
 			if existing.Status == domain.DownloadCompleted {
-				if info, statErr := os.Stat(existing.FilePath); statErr == nil && !info.IsDir() {
+				if info, statErr := os.Stat(existing.FilePath); statErr == nil && !info.IsDir() &&
+					(existing.SizeBytes <= 0 || info.Size() == existing.SizeBytes) {
 					skipped++
 					continue
 				}
+				_ = m.deps.DB.MarkDownloadMissing(ctx, id, "El archivo descargado ya no está disponible.")
+				_ = m.deps.DB.SetTrackAudioPath(ctx, id, "")
+				track.AudioPath = ""
 			}
 			if existing.Status == domain.DownloadQueued || existing.Status == domain.DownloadDownloading || existing.Status == domain.DownloadPaused {
 				skipped++
@@ -493,7 +504,7 @@ func (m *Manager) Delete(ctx context.Context, trackID string) (domain.Download, 
 	if err != nil {
 		return domain.Download{}, err
 	}
-	if rec.Status != domain.DownloadCompleted && rec.Status != domain.DownloadMissing {
+	if rec.Status != domain.DownloadCompleted && rec.Status != domain.DownloadMissing && rec.Status != domain.DownloadFailed {
 		return domain.Download{}, ErrNotCancellable
 	}
 	_ = Remove(rec.FilePath)
@@ -608,10 +619,19 @@ func (m *Manager) run(parent context.Context, rec domain.Download) {
 		fail(err)
 		return
 	}
+	var lastProgressEvent time.Time
 	result, err := m.fetchToPart(ctx, resolved.ProviderID, stream.URL, part, func(written, total int64) {
 		bg, bgCancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer bgCancel()
-		_ = m.deps.DB.UpdateDownloadProgress(bg, rec.TrackID, written, total)
+		if err := m.deps.DB.UpdateDownloadProgress(bg, rec.TrackID, written, total); err != nil {
+			return
+		}
+		now := m.deps.Now()
+		if !lastProgressEvent.IsZero() && now.Sub(lastProgressEvent) < time.Second {
+			return
+		}
+		lastProgressEvent = now
+		m.emit(Event{TrackID: rec.TrackID, BatchID: rec.BatchID})
 	})
 	if err != nil {
 		fail(err)

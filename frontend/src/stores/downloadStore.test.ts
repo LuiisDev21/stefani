@@ -9,6 +9,7 @@ const deleteMock = vi.hoisted(() => vi.fn());
 const settingsMock = vi.hoisted(() => vi.fn());
 const saveSettingsMock = vi.hoisted(() => vi.fn());
 const pickFolderMock = vi.hoisted(() => vi.fn());
+const onMock = vi.hoisted(() => vi.fn());
 
 vi.mock("../lib/api", () => ({
   api: {
@@ -21,13 +22,13 @@ vi.mock("../lib/api", () => ({
     downloadSettings: settingsMock,
     saveDownloadSettings: saveSettingsMock,
     pickDownloadFolder: pickFolderMock,
-    setDownloadsForeground: vi.fn(),
+    setDownloadsForeground: vi.fn(async () => undefined),
   },
   errorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
 }));
-vi.mock("@wailsio/runtime", () => ({ Events: { On: vi.fn() } }));
+vi.mock("@wailsio/runtime", () => ({ Events: { On: onMock } }));
 
-import { useDownloadStore } from "./downloadStore";
+import { initDownloads, useDownloadStore } from "./downloadStore";
 
 const item: Download = {
   trackId: "ytmusic:abc",
@@ -128,5 +129,17 @@ describe("downloadStore", () => {
     expect(useDownloadStore.getState().settings?.folder).toBe("C:/A");
     expect(await useDownloadStore.getState().saveSettings("C:/C")).toBe(true);
     expect(useDownloadStore.getState().folder).toBe("C:/C");
+  });
+
+  it("refreshes when downloads:changed arrives", async () => {
+    downloadsMock.mockResolvedValue(state);
+    settingsMock.mockResolvedValue({ folder: "C:/A", defaultFolder: "C:/B", canChoose: true });
+    initDownloads();
+    await vi.waitFor(() => expect(downloadsMock).toHaveBeenCalled());
+    downloadsMock.mockClear();
+    const call = onMock.mock.calls.find(([name]) => name === "downloads:changed");
+    expect(typeof call?.[1]).toBe("function");
+    (call?.[1] as () => void)();
+    await vi.waitFor(() => expect(downloadsMock).toHaveBeenCalled());
   });
 });

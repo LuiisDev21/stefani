@@ -29,8 +29,6 @@
 - [ ] Tienda de temas instalables desde archivo o URL.
 - [ ] Paleta de comandos (Ctrl+K).
 - [ ] Letter wave y scroll con easing escalonado.
-- [ ] Descargas offline de canciones en escritorio y Android, con cola,
-      gestión de almacenamiento y reproducción sin conexión.
 
 ## Ideas registradas, fuera de alcance
 
@@ -45,6 +43,9 @@ evadir DRM, redistribuir contenido ni sustituir una suscripción.
 
 ## Completado despues del MVP inicial
 
+- Descargas offline de canciones en escritorio y Android, con cola, gestión de
+  almacenamiento y reproducción sin conexión (uso personal, sin DRM ni
+  redistribución).
 - Reproduccion en linea de YouTube Music con `yt-dlp` y proxy `Range`.
 - Persistencia de resultados remotos con id estable y deduplicacion por
   proveedor.

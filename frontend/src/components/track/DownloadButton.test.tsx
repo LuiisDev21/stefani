@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@radix-ui/react-tooltip";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Track } from "../../lib/types";
+import { useApp } from "../../stores/appStore";
 import { useDownloadStore } from "../../stores/downloadStore";
 import { DownloadButton } from "./DownloadButton";
 
@@ -32,7 +33,8 @@ function renderButton() {
 }
 
 beforeEach(() => {
-  useDownloadStore.setState({ items: [], error: "" });
+  useDownloadStore.setState({ items: [], error: "", lowSpace: false });
+  useApp.setState({ notify: vi.fn() });
 });
 
 describe("DownloadButton", () => {
@@ -41,6 +43,17 @@ describe("DownloadButton", () => {
     useDownloadStore.setState({ downloadTrack });
     renderButton();
     fireEvent.click(screen.getByRole("button", { name: /Descargar Canción/ }));
+    expect(downloadTrack).toHaveBeenCalledWith(track.id);
+  });
+
+  it("warns about low space before queueing a download", () => {
+    const downloadTrack = vi.fn().mockResolvedValue(null);
+    const notify = vi.fn();
+    useDownloadStore.setState({ downloadTrack, lowSpace: true });
+    useApp.setState({ notify });
+    renderButton();
+    fireEvent.click(screen.getByRole("button", { name: /Descargar Canción/ }));
+    expect(notify).toHaveBeenCalledWith("info", expect.stringContaining("poco espacio"));
     expect(downloadTrack).toHaveBeenCalledWith(track.id);
   });
 

@@ -20,6 +20,7 @@ export function CollectionView() {
   const openCollection = useApp((state) => state.openCollection);
   const notify = useApp((state) => state.notify);
   const downloadTracks = useDownloadStore((state) => state.downloadTracks);
+  const lowSpace = useDownloadStore((state) => state.lowSpace);
 
   if (loading) {
     return (
@@ -53,6 +54,9 @@ export function CollectionView() {
   };
 
   const downloadCollection = async () => {
+    if (lowSpace) {
+      notify("info", "Queda poco espacio en la carpeta de descargas. El lote puede fallar si no hay espacio suficiente.");
+    }
     const result = await downloadTracks(collection.tracks.map((track) => track.id), collection.title);
     if (!result) return;
     const summary = `Lote "${result.title}": ${result.queued} en cola, ${result.skipped} omitidas, ${result.failed} fallidas`;

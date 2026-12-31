@@ -138,9 +138,9 @@ func (m *Manager) fetchToPart(ctx context.Context, providerID, streamURL, partPa
 			return fetchResult{}, errors.New("respuesta parcial sin archivo previo")
 		}
 		if resp.ContentLength > 0 {
-			if free, _, spaceErr := FreeSpace(filepath.Dir(partPath)); spaceErr == nil && free < resp.ContentLength {
+			if free, _, spaceErr := m.freeSpace(filepath.Dir(partPath)); spaceErr == nil && free < resp.ContentLength {
 				resp.Body.Close()
-				return fetchResult{}, errors.New("No hay espacio suficiente para guardar la descarga.")
+				return fetchResult{}, ErrNoSpace
 			}
 		}
 		flags := os.O_CREATE | os.O_WRONLY
@@ -241,6 +241,9 @@ func isRetryable(err error) bool {
 func cleanHTTPError(err error) string {
 	if err == nil {
 		return ""
+	}
+	if errors.Is(err, ErrNoSpace) {
+		return "No hay espacio suficiente para guardar la descarga."
 	}
 	msg := strings.TrimSpace(err.Error())
 	if strings.Contains(strings.ToLower(msg), "context canceled") {

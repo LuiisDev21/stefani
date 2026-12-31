@@ -606,6 +606,25 @@
   color: var(--color-muted);
 }
 
+/* Download controls keep the same 44px touch target as the other mobile rows. */
+.mobile-shell .m-track-download,
+.mobile-shell .m-downloads button,
+.mobile-shell .m-download-settings button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.mobile-shell .m-downloads ul > li {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.mobile-shell .m-downloads ul > li > div:last-child {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 /* Library */
 .m-library-bar {
   display: flex;

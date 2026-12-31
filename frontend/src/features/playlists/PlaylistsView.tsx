@@ -44,6 +44,7 @@ export function PlaylistsView() {
   const openTrack = useApp((state) => state.openTrack);
   const notify = useApp((state) => state.notify);
   const downloadTracks = useDownloadStore((state) => state.downloadTracks);
+  const lowSpace = useDownloadStore((state) => state.lowSpace);
 
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
@@ -120,6 +121,9 @@ export function PlaylistsView() {
     const canShuffle = queue.some((track) => track.playable && !track.unavailable);
     const totalMs = tracks.reduce((sum, track) => sum + track.durationMs, 0);
       const downloadPlaylist = async () => {
+        if (lowSpace) {
+          notify("info", "Queda poco espacio en la carpeta de descargas. El lote puede fallar si no hay espacio suficiente.");
+        }
         const result = await downloadTracks(queue.map((track) => track.id), active.name);
         if (!result) return;
         const summary = `Lote "${result.title}": ${result.queued} en cola, ${result.skipped} omitidas, ${result.failed} fallidas`;

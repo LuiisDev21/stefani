@@ -25,4 +25,17 @@ test.describe("STEFANI offline downloads UI", () => {
     await expect(page.getByText("Carpeta actual")).toBeVisible();
     await expect(page.getByRole("button", { name: /Elegir carpeta/ })).toBeVisible();
   });
+
+  test("keeps download settings touch targets at least 44px on mobile", async ({ page }) => {
+    await page.setViewportSize({ width: 432, height: 768 });
+    await page.goto("/?mobile=1");
+    await expect(page.getByRole("heading", { name: "Inicio", exact: true })).toBeVisible();
+    await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("button", { name: "Ajustes" }).click();
+    await page.getByRole("button", { name: /^Descargas/ }).click();
+    const choose = page.getByRole("button", { name: /Elegir carpeta/ });
+    await expect(choose).toBeVisible();
+    const box = await choose.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  });
 });

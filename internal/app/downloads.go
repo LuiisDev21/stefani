@@ -43,7 +43,8 @@ func (a *App) downloadState(trackID string) (bool, string) {
 		return false, ""
 	}
 	if rec.Status == domain.DownloadCompleted {
-		if info, statErr := os.Stat(rec.FilePath); statErr == nil && !info.IsDir() {
+		if info, statErr := os.Stat(rec.FilePath); statErr == nil && !info.IsDir() &&
+			(rec.SizeBytes <= 0 || info.Size() == rec.SizeBytes) {
 			return true, string(rec.Status)
 		}
 		return false, string(domain.DownloadMissing)
@@ -52,6 +53,13 @@ func (a *App) downloadState(trackID string) (bool, string) {
 }
 
 func (a *App) downloadDTO(ctx context.Context, rec domain.Download) DownloadDTO {
+	if rec.Status == domain.DownloadCompleted {
+		if info, err := os.Stat(rec.FilePath); err != nil || info.IsDir() ||
+			(rec.SizeBytes > 0 && info.Size() != rec.SizeBytes) {
+			rec.Status = domain.DownloadMissing
+			rec.Error = "El archivo descargado ya no está disponible."
+		}
+	}
 	dto := DownloadDTO{
 		TrackID:       rec.TrackID,
 		Status:        string(rec.Status),
@@ -117,6 +125,7 @@ func (a *App) Downloads() (DownloadsDTO, error) {
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
+	a.downloads.Reconcile(ctx)
 	records, err := a.downloads.List(ctx)
 	if err != nil {
 		return DownloadsDTO{}, err
@@ -282,6 +291,28 @@ func (a *App) SetDownloadsForeground(foreground bool) {
 	if a.downloads != nil {
 		a.downloads.SetForeground(foreground)
 	}
+}
+
+// notifyDownloadEvent emits the stable downloads:changed payload: a refreshed
+// DownloadDTO for track changes, or the deleted id when a row is removed.
+func (a *App) notifyDownloadEvent(event downloads.Event) {
+	if event.DeletedTrackID != "" {
+		a.emit("downloads:changed", map[string]any{"deletedTrackId": event.DeletedTrackID})
+		return
+	}
+	if event.TrackID != "" && a.db != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if rec, err := a.db.Download(ctx, event.TrackID); err == nil {
+			payload := map[string]any{"download": a.downloadDTO(ctx, rec)}
+			if event.BatchID != "" {
+				payload["batchId"] = event.BatchID
+			}
+			a.emit("downloads:changed", payload)
+			return
+		}
+	}
+	a.emit("downloads:changed", event)
 }
 
 // ResolveArtwork returns the local cover path of a completed download.

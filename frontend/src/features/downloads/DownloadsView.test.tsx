@@ -75,6 +75,19 @@ describe("DownloadsView", () => {
     expect(remove).toHaveBeenCalledWith(base.trackId);
   });
 
+  it("deletes a failed download after confirmation", () => {
+    const remove = vi.fn();
+    useDownloadStore.setState({
+      items: [{ ...base, status: "failed", downloaded: false, error: "sin red" }],
+      failedCount: 1,
+      remove,
+    });
+    render(<DownloadsView />);
+    fireEvent.click(screen.getByRole("button", { name: /Eliminar/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    expect(remove).toHaveBeenCalledWith(base.trackId);
+  });
+
   it("cancels an active download and shows low space", () => {
     const cancel = vi.fn();
     useDownloadStore.setState({

@@ -42,3 +42,27 @@ Playwright y las pruebas Vitest.
   `yt-dlp` (`online="yt-dlp no disponible"`); la cola y la pausa funcionaron,
   pero la resolución de audio depende de InnerTube. `Paper` sí resolvió y se
   usó para validar la descarga completa.
+
+## Validación Android ampliada (T050)
+
+Con el APK final se completaron cinco descargas en Android y se reprodujeron
+desde Biblioteca > Descargas, cada una desde su archivo local en el
+almacenamiento privado:
+
+- `An2 - Paper` — 3 317 947 B.
+- `Jinsang - affection` — 1 974 445 B.
+- `L'Indécis - Soulful` — 4 049 935 B.
+- `Sally DeFord - There Is a Green Hill Far Away (Accompaniment Track)` —
+  4 131 116 B.
+- `Ten Towers - Green Hills` — 3 314 911 B.
+
+Las cinco filas quedaron en estado `completed`, con `tracks.audio_path`
+apuntando al archivo dentro de `files/stefani/data/downloads`; el mini-player
+mostró cada pista con el control de pausa activo (sonando) al pulsar
+Reproducir. No se pidió permiso de almacenamiento externo. Limitación del
+entorno: TinyDroid no permite apagar la red del emulador (`svc wifi/data`
+responden que la red pertenece al host y `cmd connectivity` no existe), así que
+la reproducción se verificó directamente desde los archivos locales y no con
+la red del emulador apagada. Las pistas que fallaron antes (`Shape of You`,
+`Jazz Cafe...`, etc.) siguen fallando al resolver InnerTube; las cinco
+anteriores sí resolvieron y completaron.

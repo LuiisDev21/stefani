@@ -1,5 +1,6 @@
 import { Check, Download, LoaderCircle, RefreshCw } from "lucide-react";
 import type { Track } from "../../lib/types";
+import { useApp } from "../../stores/appStore";
 import { useDownloadStore } from "../../stores/downloadStore";
 import { IconButton } from "../ui/IconButton";
 
@@ -13,6 +14,13 @@ export function DownloadButton({ track, className }: DownloadButtonProps) {
   const item = useDownloadStore((state) => state.items.find((row) => row.trackId === track.id));
   const downloadTrack = useDownloadStore((state) => state.downloadTrack);
   const retry = useDownloadStore((state) => state.retry);
+  const lowSpace = useDownloadStore((state) => state.lowSpace);
+  const notify = useApp((state) => state.notify);
+  const warnLowSpace = () => {
+    if (lowSpace) {
+      notify("info", "Queda poco espacio en la carpeta de descargas. La descarga puede fallar si no hay espacio suficiente.");
+    }
+  };
 
   if (track.provider !== "ytmusic") return null;
   const status = item?.status ?? track.downloadStatus ?? "";
@@ -52,7 +60,10 @@ export function DownloadButton({ track, className }: DownloadButtonProps) {
         label={`Reintentar descarga de ${track.title}`}
         size="sm"
         className={className}
-        onClick={() => void retry(track.id)}
+        onClick={() => {
+          warnLowSpace();
+          void retry(track.id);
+        }}
       >
         <RefreshCw size={15} aria-hidden="true" />
       </IconButton>
@@ -64,7 +75,10 @@ export function DownloadButton({ track, className }: DownloadButtonProps) {
       size="sm"
       className={className}
       disabled={!track.playable || track.unavailable}
-      onClick={() => void downloadTrack(track.id)}
+      onClick={() => {
+        warnLowSpace();
+        void downloadTrack(track.id);
+      }}
     >
       <Download size={15} aria-hidden="true" />
     </IconButton>

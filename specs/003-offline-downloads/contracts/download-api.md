@@ -24,7 +24,7 @@ SetDownloadsForeground(foreground bool) -> void
 - `DownloadTracks` encola las pistas no descargadas y omite las ya completadas; crea un `batch` con `batchTitle` y devuelve el resumen del lote con `queued`, `skipped`, `failed` y `batchId`.
 - `CancelDownload` detiene el trabajo, borra el `.part` y elimina la fila; si la descarga ya estaba completada, devuelve error y no borra el archivo.
 - `RetryDownload` solo acepta trabajos `failed` o `missing`; los devuelve a `queued` y conserva el `batch_id`.
-- `DeleteDownload` solo actúa sobre una descarga completada o perdida; borra audio, portada, fila y limpia `tracks.audio_path` si coincide; no borra la pista, sus listas ni importaciones locales.
+- `DeleteDownload` solo actúa sobre una descarga completada, perdida o fallida; borra audio, portada, fila y limpia `tracks.audio_path` si coincide; no borra la pista, sus listas ni importaciones locales.
 - `DownloadSettings` devuelve la carpeta actual, la carpeta por defecto y si se puede elegir (`canChoose` es falso en Android).
 - `SaveDownloadSettings` valida la carpeta; una ruta inválida devuelve error y no cambia la configuración; una carpeta vacía restaura la carpeta por defecto. Solo afecta a descargas nuevas.
 - `PickDownloadFolder` abre el diálogo nativo en escritorio; en Android devuelve error de operación no disponible.

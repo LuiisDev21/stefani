@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -335,6 +336,241 @@ func TestSanitizeNameAndFinalPath(t *testing.T) {
 	if _, err := ArtworkPath(root, track.ID, ".png"); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestProgressEmitsEventsDuringDownload(t *testing.T) {
+	payload := []byte("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/webm")
+		w.Header().Set("Content-Length", fmt.Sprintf("%d", len(payload)))
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(payload[:16])
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		time.Sleep(1200 * time.Millisecond)
+		_, _ = w.Write(payload[16:])
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	events := make(chan Event, 32)
+	env.mgr.deps.Notify = func(event Event) { events <- event }
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(4 * time.Second)
+	sawProgress := false
+	for time.Now().Before(deadline) && !sawProgress {
+		select {
+		case event := <-events:
+			if event.TrackID != env.trackID {
+				continue
+			}
+			rec, err := env.db.Download(context.Background(), env.trackID)
+			if err == nil && rec.Status == domain.DownloadDownloading && rec.ProgressBytes > 0 {
+				sawProgress = true
+			}
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+	if !sawProgress {
+		t.Fatal("no progress event was emitted while downloading")
+	}
+	waitForStatus(t, env.db, env.trackID, domain.DownloadCompleted)
+}
+
+func TestDeleteFailedRemovesRecord(t *testing.T) {
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.NotFound(w, r)
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	waitForStatus(t, env.db, env.trackID, domain.DownloadFailed)
+	if _, err := env.mgr.Delete(context.Background(), env.trackID); err != nil {
+		t.Fatalf("delete failed download: %v", err)
+	}
+	if _, err := env.db.Download(context.Background(), env.trackID); !errors.Is(err, storage.ErrNotFound) {
+		t.Fatalf("failed download still present: %v", err)
+	}
+}
+
+func TestReconcileMarksTruncatedCompletedMissing(t *testing.T) {
+	payload := []byte("complete audio bytes")
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/webm")
+		http.ServeContent(w, r, "song.webm", time.Now(), bytes.NewReader(payload))
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	done := waitForStatus(t, env.db, env.trackID, domain.DownloadCompleted)
+	if err := os.Truncate(done.FilePath, 4); err != nil {
+		t.Fatal(err)
+	}
+	env.mgr.Reconcile(context.Background())
+	rec, err := env.db.Download(context.Background(), env.trackID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rec.Status != domain.DownloadMissing || rec.Error == "" {
+		t.Fatalf("record = %+v, want missing with error", rec)
+	}
+	track, err := env.db.Track(context.Background(), env.trackID)
+	if err != nil || track.AudioPath != "" {
+		t.Fatalf("audio_path = %q, want empty (err=%v)", track.AudioPath, err)
+	}
+}
+
+func TestQueueTracksRequeuesTruncatedCompleted(t *testing.T) {
+	payload := []byte("complete audio bytes")
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/webm")
+		http.ServeContent(w, r, "song.webm", time.Now(), bytes.NewReader(payload))
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	done := waitForStatus(t, env.db, env.trackID, domain.DownloadCompleted)
+	if err := os.Truncate(done.FilePath, 4); err != nil {
+		t.Fatal(err)
+	}
+	res, err := env.mgr.QueueTracks(context.Background(), []string{env.trackID}, "Lista")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Queued != 1 || res.Skipped != 0 {
+		t.Fatalf("batch result = %+v, want queued=1 skipped=0", res)
+	}
+	again := waitForStatus(t, env.db, env.trackID, domain.DownloadCompleted)
+	if again.SizeBytes != int64(len(payload)) {
+		t.Fatalf("repaired size = %d, want %d", again.SizeBytes, len(payload))
+	}
+}
+
+func TestDeleteCompletedWithinFiveSeconds(t *testing.T) {
+	payload := []byte("delete audio")
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/webm")
+		http.ServeContent(w, r, "song.webm", time.Now(), bytes.NewReader(payload))
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	done := waitForStatus(t, env.db, env.trackID, domain.DownloadCompleted)
+	start := time.Now()
+	if _, err := env.mgr.Delete(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(start); elapsed > 5*time.Second {
+		t.Fatalf("delete took %s, want <=5s", elapsed)
+	}
+	if _, err := os.Stat(done.FilePath); !os.IsNotExist(err) {
+		t.Fatalf("file still exists: %v", err)
+	}
+}
+
+func TestQueueTracksTenTracksSkipsCompletedAndQueuesRest(t *testing.T) {
+	payload := []byte("bulk ten")
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/mp4")
+		http.ServeContent(w, r, "song.m4a", time.Now(), bytes.NewReader(payload))
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	waitForStatus(t, env.db, env.trackID, domain.DownloadCompleted)
+	ids := []string{env.trackID}
+	for i := 0; i < 9; i++ {
+		id, err := env.db.SaveTrack(context.Background(), domain.Track{
+			Provider: domain.ProviderYTMusic, ProviderID: fmt.Sprintf("abcdefgh%03d", i), Title: fmt.Sprintf("Song %d", i), Artist: "Artist",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	res, err := env.mgr.QueueTracks(context.Background(), ids, "Diez canciones")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Queued != 9 || res.Skipped != 1 || res.Failed != 0 {
+		t.Fatalf("batch result = %+v, want queued=9 skipped=1 failed=0", res)
+	}
+	deadline := time.Now().Add(10 * time.Second)
+	for time.Now().Before(deadline) {
+		rows, err := env.db.Downloads(context.Background())
+		if err == nil && len(rows) == 10 {
+			completed := 0
+			for _, rec := range rows {
+				if rec.Status == domain.DownloadCompleted {
+					completed++
+				}
+			}
+			if completed == 10 {
+				return
+			}
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("ten-track batch did not complete")
+}
+
+func TestStableConnectionSuccessRateAtLeast95Percent(t *testing.T) {
+	payload := []byte("stable audio")
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/webm")
+		http.ServeContent(w, r, "song.webm", time.Now(), bytes.NewReader(payload))
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	ids := make([]string, 0, 20)
+	for i := 0; i < 20; i++ {
+		id, err := env.db.SaveTrack(context.Background(), domain.Track{
+			Provider: domain.ProviderYTMusic, ProviderID: fmt.Sprintf("stable%05d", i), Title: fmt.Sprintf("Stable %d", i), Artist: "Artist",
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	res, err := env.mgr.QueueTracks(context.Background(), ids, "Estables")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Queued != 20 {
+		t.Fatalf("queued = %d, want 20", res.Queued)
+	}
+	deadline := time.Now().Add(15 * time.Second)
+	for time.Now().Before(deadline) {
+		rows, err := env.db.Downloads(context.Background())
+		if err == nil && len(rows) == 20 {
+			completed := 0
+			for _, rec := range rows {
+				if rec.Status == domain.DownloadCompleted {
+					completed++
+				}
+			}
+			if completed >= 19 {
+				return
+			}
+			if completed+len(rows) < 19 {
+				break
+			}
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	t.Fatal("stable connection success rate below 95%")
 }
 
 func TestQueueTracksSkipsExistingAndReportsFailed(t *testing.T) {

@@ -4,13 +4,13 @@
 
 | Capa | Comando | Resultado |
 |---|---|---|
-| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta, descargas) | `go test ./internal/... -count=1` | **318 pruebas de nivel superior + subtests pasan, 17 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
+| Go (dominio, storage, proveedores, letras, IA, demo, medios, app, traductor, cuenta, descargas) | `go test ./internal/... -count=1` | **338 pruebas de nivel superior + subtests pasan, 17 paquetes** (4 `Live` omitidas sin `STEFANI_LIVE=1`) |
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
 | Go (raiz) | `go test . -count=1` | **6 pruebas, main package** (flags del login ventana, render por hardware y apoyo Android); tambien en CI |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **268 pruebas, 39 archivos, todas pasan** |
+| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **271 pruebas, 39 archivos, todas pasan** |
 | Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
-| E2E | `pnpm exec playwright test` | **46 pruebas, todas pasan** contra el build `server` real |
+| E2E | `pnpm exec playwright test` | **47 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
 | Humo nativo (Windows) | script `stefani-native-smoke.ps1` | ventana "STEFANI" abierta, DB y WAV creados, cierre limpio (exit 0) y geometria persistida en `config.json` |
 
@@ -52,7 +52,12 @@
   permitidos, nombres seguros y confinamiento a la carpeta; el repositorio de
   descargas cubre migración 6, claim atómico, estados y borrado. `FreeSpace` es
   un seam de pruebas para el rechazo sin espacio y el resumen `lowSpace`; la
-  cola y los lotes consultan el espacio antes de encolar.
+  cola y los lotes consultan el espacio antes de encolar. `fetch_test.go` cubre
+  refresco 403/410, reintentos 5xx, 4xx permanente, redirección a host externo,
+  espacio por `Content-Length`, eventos de progreso y URLs firmadas fuera de
+  errores/logs; `files_test.go` cubre extensiones, nombres, rutas y `.part`.
+  Pruebas de aceptación: borrar fallidas, reconciliación de archivos truncados,
+  borrado ≤5 s, lote de 10 pistas y tasa ≥95 % en red estable.
 - **media (portadas)**: `ArtworkHandler` sirve solo IDs registrados, devuelve 404
   para desconocidos y 400 para traversal.
 - **music (yt-dlp)**: deteccion ausente, URL valida y cache (una sola invocacion),
@@ -135,8 +140,10 @@
 - **downloadStore / DownloadButton / DownloadsView / DownloadSettingsSection**:
   carga y resumen, dedupe de la cola, error del backend, cancelar/eliminar,
   carpeta de escritorio, estados del botón, confirmación de borrado, aviso de
-  espacio bajo y resumen agregado del último lote (completadas, omitidas,
-  fallidas y progreso total).
+  espacio bajo, aviso al iniciar una descarga y resumen agregado del último
+  lote (completadas, omitidas, fallidas y progreso total); la suscripción a
+  `downloads:changed` refresca la lista. El E2E móvil comprueba objetivos
+  táctiles de 44 px en Ajustes > Descargas.
 - **useTrackOffset**: carga el desfase guardado al cambiar de pista, guarda cada
   correccion, clampa a +/-3 s, `reset` escribe cero y una lectura fallida no
   rompe el panel.

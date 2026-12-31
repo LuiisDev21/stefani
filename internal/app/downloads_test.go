@@ -48,6 +48,114 @@ func TestDownloadsEmptyAndSettings(t *testing.T) {
 	}
 }
 
+type captureEmitter struct {
+	events []capturedEvent
+}
+
+type capturedEvent struct {
+	name string
+	data []any
+}
+
+func (e *captureEmitter) Emit(name string, data ...any) bool {
+	e.events = append(e.events, capturedEvent{name: name, data: data})
+	return true
+}
+
+func TestDownloadsReconcilesDeletedFile(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := context.Background()
+	root := env.app.downloadRoot()
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(root, "song.webm")
+	if err := os.WriteFile(file, []byte("audio"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	id, err := env.db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "abcdefghijk", Title: "Song", AudioPath: file})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.db.SaveDownload(ctx, domain.Download{TrackID: id, Status: domain.DownloadCompleted, FilePath: file, SizeBytes: 5}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(file); err != nil {
+		t.Fatal(err)
+	}
+	list, err := env.app.Downloads()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list.Items) != 1 || list.Items[0].Status != string(domain.DownloadMissing) || list.Items[0].Downloaded {
+		t.Fatalf("items = %+v, want missing and not downloaded", list.Items)
+	}
+	track, err := env.db.Track(ctx, id)
+	if err != nil || track.AudioPath != "" {
+		t.Fatalf("audio_path = %q, want empty (err=%v)", track.AudioPath, err)
+	}
+}
+
+func TestNotifyDownloadEventUsesDownloadPayload(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := context.Background()
+	root := env.app.downloadRoot()
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(root, "song.webm")
+	if err := os.WriteFile(file, []byte("audio"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	id, err := env.db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "abcdefghijk", Title: "Song", AudioPath: file})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.db.SaveDownload(ctx, domain.Download{TrackID: id, Status: domain.DownloadCompleted, FilePath: file, SizeBytes: 5}); err != nil {
+		t.Fatal(err)
+	}
+	emitter := &captureEmitter{}
+	env.app.emitter = emitter
+	env.app.notifyDownloadEvent(downloads.Event{TrackID: id, BatchID: "b1"})
+	if len(emitter.events) != 1 || emitter.events[0].name != "downloads:changed" {
+		t.Fatalf("events = %+v", emitter.events)
+	}
+	payload, ok := emitter.events[0].data[0].(map[string]any)
+	if !ok {
+		t.Fatalf("payload type = %T", emitter.events[0].data[0])
+	}
+	dto, ok := payload["download"].(DownloadDTO)
+	if !ok || dto.TrackID != id || dto.Status != string(domain.DownloadCompleted) || !dto.Downloaded {
+		t.Fatalf("download payload = %+v", payload["download"])
+	}
+	env.app.notifyDownloadEvent(downloads.Event{DeletedTrackID: id})
+	if len(emitter.events) != 2 {
+		t.Fatalf("deleted event not emitted: %+v", emitter.events)
+	}
+	deleted, ok := emitter.events[1].data[0].(map[string]any)
+	if !ok || deleted["deletedTrackId"] != id {
+		t.Fatalf("deleted payload = %+v", emitter.events[1].data)
+	}
+}
+
+func TestDeleteDownloadAllowsFailedRow(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := context.Background()
+	id, err := env.db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "abcdefghijk", Title: "Song"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.db.SaveDownload(ctx, domain.Download{TrackID: id, Status: domain.DownloadFailed, Error: "sin red"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := env.app.DeleteDownload(id); err != nil {
+		t.Fatalf("delete failed row: %v", err)
+	}
+	if _, err := env.db.Download(ctx, id); err == nil {
+		t.Fatal("failed row still present")
+	}
+}
+
 func TestDownloadTrackReportsNoSpace(t *testing.T) {
 	env := newTestEnv(t)
 	ctx := context.Background()

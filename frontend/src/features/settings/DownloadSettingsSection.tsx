@@ -17,7 +17,7 @@ export function DownloadSettingsSection() {
   }, [loadSettings]);
 
   return (
-    <section aria-label="Descargas">
+    <section aria-label="Descargas" className="m-download-settings">
       <SectionTitle title="Descargas" />
       <p className="mt-2 max-w-[620px] text-[13px] leading-[1.55] text-muted">
         Las canciones descargadas se guardan para escucharlas sin conexión. Las descargas existentes permanecen en su
