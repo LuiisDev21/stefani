@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MobileNowPlaying } from "./MobileNowPlaying";
+import { useApp } from "../../stores/appStore";
+import { usePlayer } from "../../stores/playerStore";
+
+vi.mock("../../player/clock", () => ({
+  useDuration: () => 180000,
+  usePlaybackTime: () => 30000,
+}));
+vi.mock("../../components/ui/WavyProgress", () => ({
+  WavyProgress: ({ onSeek }: { onSeek: (ms: number) => void }) => (
+    <button type="button" onClick={() => onSeek(60000)}>Progreso</button>
+  ),
+}));
+vi.mock("../../components/track/FavoriteButton", () => ({ FavoriteButton: () => null }));
+vi.mock("../../components/track/PlaylistSongButton", () => ({ PlaylistSongButton: () => null }));
+
+const track = {
+  id: "t1", title: "Green Hills", artist: "Ten Towers", album: "Green Hills",
+  artworkUrl: "", durationMs: 180000, playable: true, audioUrl: "/media/t1", provider: "local",
+};
+
+afterEach(() => cleanup());
+
+describe("MobileNowPlaying", () => {
+  it("renders the immersive controls and seeks from the progress control", () => {
+    const seekMs = vi.fn();
+    const toggle = vi.fn();
+    usePlayer.setState({
+      current: track as never, playing: true, loading: false, shuffleOrder: null,
+      repeat: "off", seekMs, toggle, next: vi.fn(), previous: vi.fn(),
+      toggleShuffle: vi.fn(), setRepeat: vi.fn(),
+    } as never);
+    useApp.setState({
+      setImmersive: vi.fn(), openArtist: vi.fn(), sidePanel: "lyrics",
+      panelOpen: false, setSidePanel: vi.fn(), openPanel: vi.fn(),
+    } as never);
+    render(<MobileNowPlaying />);
+    expect(screen.getByRole("dialog", { name: "Reproductor" })).toBeInTheDocument();
+    expect(screen.getAllByText("Green Hills").length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole("button", { name: "Progreso" }));
+    expect(seekMs).toHaveBeenCalledWith(60000);
+    fireEvent.click(screen.getByRole("button", { name: /Pausar Green Hills/ }));
+    expect(toggle).toHaveBeenCalled();
+  });
+
+  it("closes the immersive player on a downward swipe", () => {
+    const setImmersive = vi.fn();
+    usePlayer.setState({
+      current: track as never, playing: false, loading: false, shuffleOrder: null,
+      repeat: "off", seekMs: vi.fn(), toggle: vi.fn(), next: vi.fn(), previous: vi.fn(),
+      toggleShuffle: vi.fn(), setRepeat: vi.fn(),
+    } as never);
+    useApp.setState({
+      setImmersive, openArtist: vi.fn(), sidePanel: "lyrics", panelOpen: false,
+      setSidePanel: vi.fn(), openPanel: vi.fn(),
+    } as never);
+    render(<MobileNowPlaying />);
+    const dialog = screen.getByRole("dialog", { name: "Reproductor" });
+    fireEvent.pointerDown(dialog, { clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(dialog, { clientY: 220, pointerId: 1 });
+    fireEvent.pointerUp(dialog, { clientY: 220, pointerId: 1 });
+    expect(setImmersive).toHaveBeenCalledWith(false);
+  });
+});

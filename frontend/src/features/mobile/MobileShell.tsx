@@ -15,6 +15,7 @@ import { MobileLibraryView } from "./MobileLibraryView";
 import { MobileMiniPlayer } from "./MobileMiniPlayer";
 import { MobileTabBar, type MobileTab } from "./MobileTabBar";
 import { MobileNavRail } from "./MobileNavRail";
+import { MobileCollectionsLayout } from "./MobileCollectionsLayout";
 import { useAdaptiveLayout } from "./useAdaptiveLayout";
 import { MobileNowPlaying } from "./MobileNowPlaying";
 import { MobileSheet } from "./MobileSheet";
@@ -164,9 +165,13 @@ export function MobileShell() {
                 ) : view === "favorites" ? (
                   <FavoritesView />
                 ) : view === "collection" ? (
-                  <CollectionView />
+                  <MobileCollectionsLayout kind="collection">
+                    <CollectionView />
+                  </MobileCollectionsLayout>
                 ) : view === "playlists" ? (
-                  <PlaylistsView />
+                  <MobileCollectionsLayout kind="playlists">
+                    <PlaylistsView />
+                  </MobileCollectionsLayout>
                 ) : null}
               </main>
             </>

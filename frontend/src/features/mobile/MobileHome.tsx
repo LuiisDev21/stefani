@@ -8,6 +8,7 @@ import { Button } from "../../components/ui/Button";
 import { Cover } from "../../components/ui/Cover";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { ShelfRow } from "../../components/home/ShelfRow";
+import { MobileSurface } from "../../components/mobile/MobileSurface";
 import { MobileTrackList } from "./MobileTrackList";
 import { MobileMediaRail } from "./MobileMediaRail";
 
@@ -68,7 +69,12 @@ export function MobileHome({ openSearch }: { openSearch: () => void }) {
   return (
     <div className="m-home">
       {heroTrack ? (
-        <section className="m-hero" aria-label={current ? "Seguir escuchando" : heroLabel}>
+        <MobileSurface
+          variant="card"
+          className="m-hero"
+          role="region"
+          aria-label={current ? "Seguir escuchando" : heroLabel}
+        >
           <div className="m-hero-top">
             <Cover
               title={heroTrack.title}
@@ -111,7 +117,7 @@ export function MobileHome({ openSearch }: { openSearch: () => void }) {
               {current ? (playing ? "Pausar" : restored ? "Continuar escuchando" : "Reproducir") : "Reproducir"}
             </span>
           </button>
-        </section>
+        </MobileSurface>
       ) : null}
 
       {current && library.length === 0 && recently.length === 0 && feed.length === 0 ? (
@@ -119,7 +125,7 @@ export function MobileHome({ openSearch }: { openSearch: () => void }) {
           <div className="m-section-head">
             <h2>Tu biblioteca</h2>
           </div>
-          <div className="m-home-cta">
+          <MobileSurface variant="card" className="m-home-cta">
             <p>Aún no guardaste canciones.</p>
             <div className="m-home-cta-actions">
               <Button size="md" icon={<Upload size={15} />} onClick={() => void importAudio()}>
@@ -129,7 +135,7 @@ export function MobileHome({ openSearch }: { openSearch: () => void }) {
                 Buscar música
               </Button>
             </div>
-          </div>
+          </MobileSurface>
         </section>
       ) : null}
 

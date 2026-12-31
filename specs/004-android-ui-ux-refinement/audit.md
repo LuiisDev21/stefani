@@ -36,17 +36,17 @@ Leyenda: **A** = automatizado (Vitest/E2E), **M** = manual (TinyDroid/emulador),
 | Joanne | A | A | A | preview unitario |
 | Paradise | A | A | A | preview unitario |
 
-- **Escala de texto/densidad**: pendiente la matriz completa 100/130/200 % y dos densidades en Android real; la verificación web de overflow se ejecutó en compacto/mediano/expandido.
-- **Insets/IME/gestos**: capturas TinyDroid de Inicio/Ajustes/Apariencia; la verificación de cutout, gesto de navegación y háptica en dispositivo real queda **pendiente** (TinyDroid no dibuja barras reales ni vibración).
-- **FPS**: pendiente medición formal con 95 % de fotogramas ≤16,7 ms en dispositivo de gama media; no se reporta como verificado.
+- **Escala de texto/densidad**: `font_scale` 1.3 y 2.0 verificados en TinyDroid sobre Inicio (capturas `font130.png`/`font200.png`): sin recortes ni overflow horizontal visibles. La densidad no se puede cambiar en TinyDroid (`wm density` responde que se elige al iniciar) y el IME no se pudo abrir en una superficie de texto; queda pendiente en dispositivo real.
+- **Insets/IME/gestos**: capturas TinyDroid de Inicio/Ajustes/Apariencia; la rotación a horizontal se verificó con `user_rotation=1` y muestra el rail lateral. Cutout, gesto de navegación y háptica en dispositivo real quedan **pendientes** (TinyDroid no dibuja barras reales ni tiene servicio de vibración: `dumpsys vibrator_manager` no existe y `haptic_feedback_enabled=0`).
+- **FPS**: sonda `mobile-perf.spec.ts` en Chromium headless: 56 fotogramas, promedio 16,29–16,33 ms, p95 16,7–16,8 ms durante scroll de Inicio; no sustituye la medición en dispositivo de gama media (pendiente).
 
 ## Comandos ejecutados
 
 ```text
 pnpm exec tsc --noEmit                         → sin errores
-pnpm test                                      → 56 archivos, 309 pruebas aprobadas
+pnpm test                                      → 61 archivos, 319 pruebas aprobadas
 pnpm build                                     → build de producción correcto
-CI=1 pnpm exec playwright test                 → 52 pruebas aprobadas (suite completa)
+CI=1 pnpm exec playwright test                 → 53 pruebas aprobadas (suite completa)
 ./gradlew :app:testDebugUnitTest               → BUILD SUCCESSFUL (MainActivityRangeTest + ThemeAppearanceTest)
 wails3 task android:build ARCH=arm64           → compilación Android correcta
 wails3 task android:assemble:apk               → APK generado

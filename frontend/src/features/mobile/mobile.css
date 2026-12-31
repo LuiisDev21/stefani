@@ -480,6 +480,7 @@
   height: 136px;
   overflow: hidden;
   border-radius: 12px;
+  contain: paint;
   transition: transform 140ms ease;
 }
 
@@ -862,6 +863,7 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
+  contain: layout paint;
 }
 
 .m-now-bg img {
@@ -2223,6 +2225,41 @@ button.m-row:active {
   gap: 2px;
   min-height: 0;
   overflow-y: auto;
+}
+
+.m-collection-primary {
+  min-width: 0;
+  min-height: 0;
+}
+
+.m-collection-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 0;
+}
+
+.m-collection-aside-kicker {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.6875rem;
+}
+
+.m-collection-aside h2 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 1rem;
+  font-weight: 620;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.m-collection-aside-copy {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 /* Live mobile theme preview */
