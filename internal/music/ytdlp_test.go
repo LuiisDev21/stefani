@@ -320,6 +320,50 @@ func TestResolveRemovesTheCookieFileWhenYtDlpFails(t *testing.T) {
 	}
 }
 
+func TestResolvePrefersAacAudioFormat(t *testing.T) {
+	var gotArgs []string
+	runner := func(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {
+		gotArgs = append([]string(nil), args...)
+		return []byte(sampleStreamURL + "\n"), nil, nil
+	}
+	y := NewYtDlpWithRunner("yt-dlp", runner, nil, 0)
+	y.SetCookieSource(func() (string, bool) { return "", false })
+
+	if _, err := y.Resolve(context.Background(), "dQw4w9WgXcQ"); err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	for i, arg := range gotArgs {
+		if arg == "-f" && i+1 < len(gotArgs) {
+			if gotArgs[i+1] != "bestaudio[ext=m4a]/bestaudio[acodec=aac]/bestaudio" {
+				t.Fatalf("format selector = %q", gotArgs[i+1])
+			}
+			return
+		}
+	}
+	t.Fatalf("yt-dlp was not given -f: %v", gotArgs)
+}
+
+func TestLoadCacheIgnoresLegacyFormatCache(t *testing.T) {
+	dir := t.TempDir()
+	path := dir + "/streams.json"
+	legacy := `{"dQw4w9WgXcQ":{"url":"https://rr1---sn-x.googlevideo.com/videoplayback?itag=251","expiresAt":"2099-01-01T00:00:00Z"}}`
+	if err := os.WriteFile(path, []byte(legacy), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	SetCacheFile(path)
+	t.Cleanup(func() { SetCacheFile("") })
+
+	calls := atomic.Int32{}
+	y := NewYtDlpWithRunner("yt-dlp", fakeRunner(sampleStreamURL, &calls, "", nil), nil, 0)
+	y.loadCache()
+	if _, err := y.Resolve(context.Background(), "dQw4w9WgXcQ"); err != nil {
+		t.Fatalf("Resolve: %v", err)
+	}
+	if calls.Load() != 1 {
+		t.Fatalf("legacy cache was reused; runner calls = %d", calls.Load())
+	}
+}
+
 func TestResolveSkipsCookiesWhenTheSessionIsEmpty(t *testing.T) {
 	var gotArgs []string
 	runner := func(ctx context.Context, name string, args ...string) ([]byte, []byte, error) {

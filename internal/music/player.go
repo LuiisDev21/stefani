@@ -134,10 +134,13 @@ func (p *Player) Resolve(ctx context.Context, videoID string) (StreamURL, error)
 	return StreamURL{URL: raw, ExpiresAt: expiresAt, VideoID: videoID}, nil
 }
 
-// pickAudioURL chooses the best plain audio format: Opus 251, then AAC-LC
-// 140, then HE-AAC 139. A format without a url (cipher only) is skipped.
+// pickAudioURL chooses the most compatible plain audio format: AAC-LC (140),
+// then HE-AAC (139), then Opus (251). Android WebView's HTMLAudioElement cannot
+// decode the WebM/Opus stream even though desktop browsers can; AAC in MP4 is
+// the safe direct-stream format on every target. A format without a url
+// (cipher only) is skipped.
 func pickAudioURL(formats []audioFormat) string {
-	for _, want := range []int{251, 140, 139} {
+	for _, want := range []int{140, 139, 251} {
 		for _, f := range formats {
 			if f.Itag == want && strings.HasPrefix(f.URL, "https://") {
 				return f.URL

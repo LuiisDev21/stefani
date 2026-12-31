@@ -63,6 +63,7 @@ export function MobileNowPlaying() {
   const current = usePlayer((state) => state.current);
   const playing = usePlayer((state) => state.playing);
   const loading = usePlayer((state) => state.loading);
+  const error = usePlayer((state) => state.error);
   const shuffle = usePlayer((state) => state.shuffleOrder !== null);
   const repeat = usePlayer((state) => state.repeat);
   const toggle = usePlayer((state) => state.toggle);
@@ -160,6 +161,11 @@ export function MobileNowPlaying() {
         </div>
 
         <NowProgress />
+        {error ? (
+          <p className="m-now-error" role="status">
+            {error}
+          </p>
+        ) : null}
 
         <div className="m-now-controls">
           <button

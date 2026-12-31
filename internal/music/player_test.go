@@ -57,7 +57,7 @@ func newPlayerFixture(t *testing.T, playerJSON string) (*Player, *int32, *int32)
 	return p, &pageCalls, &playerCalls
 }
 
-func TestPlayerPicksOpusFromTheVisionOSClient(t *testing.T) {
+func TestPlayerPicksAacFromTheVisionOSClient(t *testing.T) {
 	p, _, _ := newPlayerFixture(t, `{"playabilityStatus":{"status":"OK"},"streamingData":{"adaptiveFormats":[
 		{"itag":140,"url":"https://rr1---sn-x.googlevideo.com/videoplayback?expire=1893456000&itag=140"},
 		{"itag":251,"url":"https://rr1---sn-x.googlevideo.com/videoplayback?expire=1893456000&itag=251"},
@@ -67,7 +67,7 @@ func TestPlayerPicksOpusFromTheVisionOSClient(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
-	if !strings.Contains(out.URL, "itag=251") || out.VideoID != "dQw4w9WgXcQ" {
+	if !strings.Contains(out.URL, "itag=140") || out.VideoID != "dQw4w9WgXcQ" {
 		t.Fatalf("out = %+v", out)
 	}
 	if out.ExpiresAt.IsZero() {
@@ -75,16 +75,16 @@ func TestPlayerPicksOpusFromTheVisionOSClient(t *testing.T) {
 	}
 }
 
-func TestPlayerFallsBackToAacWhenOpusIsMissing(t *testing.T) {
+func TestPlayerFallsBackToOpusWhenAacIsMissing(t *testing.T) {
 	p, _, _ := newPlayerFixture(t, `{"playabilityStatus":{"status":"OK"},"streamingData":{"adaptiveFormats":[
-		{"itag":251,"signatureCipher":"s=abc"},
-		{"itag":140,"url":"https://rr1---sn-x.googlevideo.com/videoplayback?expire=1893456000&itag=140"}]}}`)
+		{"itag":140,"signatureCipher":"s=abc"},
+		{"itag":251,"url":"https://rr1---sn-x.googlevideo.com/videoplayback?expire=1893456000&itag=251"}]}}`)
 	out, err := p.Resolve(context.Background(), "dQw4w9WgXcQ")
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
-	if !strings.Contains(out.URL, "itag=140") {
-		t.Fatalf("URL = %q, want itag 140 (251 had no url)", out.URL)
+	if !strings.Contains(out.URL, "itag=251") {
+		t.Fatalf("URL = %q, want itag 251 (140 had no url)", out.URL)
 	}
 }
 

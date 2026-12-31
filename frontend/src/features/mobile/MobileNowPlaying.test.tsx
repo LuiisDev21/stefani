@@ -90,4 +90,19 @@ describe("MobileNowPlaying", () => {
     fireEvent.touchEnd(dialog, { changedTouches: [{ clientY: 260 }] });
     expect(setImmersive).toHaveBeenCalledWith(false);
   });
+
+  it("shows the playback error so a failed stream is not a silent button", () => {
+    usePlayer.setState({
+      current: track as never, playing: false, loading: false, shuffleOrder: null,
+      repeat: "off", error: "No se pudo cargar el audio. Vuelve a intentarlo.",
+      seekMs: vi.fn(), toggle: vi.fn(), next: vi.fn(), previous: vi.fn(),
+      toggleShuffle: vi.fn(), setRepeat: vi.fn(),
+    } as never);
+    useApp.setState({
+      setImmersive: vi.fn(), openArtist: vi.fn(), sidePanel: "lyrics", panelOpen: false,
+      setSidePanel: vi.fn(), openPanel: vi.fn(),
+    } as never);
+    render(<MobileNowPlaying />);
+    expect(screen.getByRole("status")).toHaveTextContent("No se pudo cargar el audio. Vuelve a intentarlo.");
+  });
 });

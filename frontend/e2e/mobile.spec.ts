@@ -115,6 +115,32 @@ test.describe("STEFANI mobile shell", () => {
     expect(errors.filter((text) => !/503|Failed to load resource/i.test(text))).toEqual([]);
   });
 
+  test("keeps a long player title inside the viewport without a scrollbar", async ({ page }) => {
+    const errors = await openMobile(page);
+    const tabs = page.getByRole("navigation", { name: "Navegación principal" });
+    await tabs.getByRole("button", { name: "Buscar" }).click();
+    const field = page.getByRole("searchbox", { name: "Buscar canciones" });
+    await field.fill("paper");
+    const results = page.getByRole("region", { name: "Resultados" });
+    await expect(results).toBeVisible();
+    await results.locator(".m-track").filter({ hasText: "Stefani Studio" }).locator(".m-track-main").first().click();
+    await page.getByRole("button", { name: /Abrir reproductor:/ }).click();
+    await expect(page.getByRole("dialog", { name: "Reproductor" })).toBeVisible();
+
+    await page.evaluate(() => {
+      const title = document.querySelector(".m-now-title");
+      if (title) title.textContent = "Una canción con un título extremadamente largo que no debería romper el layout del reproductor ni hacer aparecer un deslizador innecesario en la ventana de reproducción";
+    });
+
+    const metrics = await page.evaluate(() => {
+      const body = document.querySelector(".m-now-body") as HTMLElement;
+      return { scrollHeight: body.scrollHeight, clientHeight: body.clientHeight, scrollWidth: body.scrollWidth, clientWidth: body.clientWidth };
+    });
+    expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth);
+    expect(errors).toEqual([]);
+  });
+
   test("settings open as a hub of detail screens and save on touch", async ({ page }) => {
     const errors = await openMobile(page);
     const tabs = page.getByRole("navigation", { name: "Navegación principal" });

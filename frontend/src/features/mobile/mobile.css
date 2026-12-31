@@ -936,19 +936,27 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 2px clamp(14px, 5vw, 24px) 20px;
 }
 
 .m-now-art {
-  flex: 1 0 auto;
+  flex: 1 1 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
   min-height: 0;
   padding-top: clamp(10px, 3.5dvh, 30px);
+}
+
+@media (max-width: 839px) {
+  .m-now-art {
+    container-type: size;
+    overflow: hidden;
+  }
 }
 
 .m-now-cover {
@@ -959,6 +967,12 @@
   margin: 0 auto;
   border-radius: 16px !important;
   box-shadow: var(--shadow-product);
+}
+
+@media (max-width: 839px) {
+  .m-now-cover {
+    width: min(100%, 360px, 100cqh) !important;
+  }
 }
 
 .m-now-meta {
@@ -1019,6 +1033,15 @@ button.m-now-artist:active {
 
 .m-now-progress > :first-child {
   width: 100%;
+}
+
+.m-now-error {
+  margin: -4px 0 0;
+  color: var(--color-danger);
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .m-now-times {

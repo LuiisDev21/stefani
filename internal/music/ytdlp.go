@@ -370,7 +370,9 @@ func (y *YtDlp) runYtDlp(ctx context.Context, videoID string) (StreamURL, error)
 		defer os.Remove(cookieFile)
 	}
 	args := []string{
-		"-f", "bestaudio",
+		// Prefer AAC in MP4: Android WebView cannot decode the WebM/Opus
+		// stream yt-dlp's bare "bestaudio" selects on this device.
+		"-f", "bestaudio[ext=m4a]/bestaudio[acodec=aac]/bestaudio",
 		"-g",
 		"--no-playlist",
 		"--no-warnings",
@@ -506,7 +508,22 @@ var (
 	cacheFile string
 )
 
-// loadCache seeds the in-memory cache from disk, dropping anything expired.
+// streamCacheVersion invalidates entries resolved under an older format
+// preference (for example Opus/WebM URLs that Android WebView cannot play).
+const streamCacheVersion = 2
+
+type streamCacheEntry struct {
+	URL       string    `json:"url"`
+	ExpiresAt time.Time `json:"expiresAt"`
+}
+
+type streamCacheFile struct {
+	Version int                         `json:"version"`
+	Entries map[string]streamCacheEntry `json:"entries"`
+}
+
+// loadCache seeds the in-memory cache from disk, dropping anything expired or
+// written by a resolver version with a different audio-format preference.
 func (y *YtDlp) loadCache() {
 	cacheMu.Lock()
 	path := cacheFile
@@ -518,17 +535,14 @@ func (y *YtDlp) loadCache() {
 	if err != nil {
 		return
 	}
-	var saved map[string]struct {
-		URL       string    `json:"url"`
-		ExpiresAt time.Time `json:"expiresAt"`
-	}
-	if json.Unmarshal(blob, &saved) != nil {
+	var saved streamCacheFile
+	if json.Unmarshal(blob, &saved) != nil || saved.Version != streamCacheVersion {
 		return
 	}
 	now := y.now()
 	y.mu.Lock()
 	defer y.mu.Unlock()
-	for id, entry := range saved {
+	for id, entry := range saved.Entries {
 		if entry.URL != "" && now.Before(entry.ExpiresAt) {
 			y.cache[id] = cachedStream{url: entry.URL, expiresAt: entry.ExpiresAt}
 		}
@@ -545,16 +559,13 @@ func (y *YtDlp) saveCache() {
 	}
 	now := y.now()
 	y.mu.Lock()
-	saved := make(map[string]struct {
-		URL       string    `json:"url"`
-		ExpiresAt time.Time `json:"expiresAt"`
-	}, len(y.cache))
+	saved := streamCacheFile{
+		Version: streamCacheVersion,
+		Entries: make(map[string]streamCacheEntry, len(y.cache)),
+	}
 	for id, entry := range y.cache {
 		if now.Before(entry.expiresAt) {
-			saved[id] = struct {
-				URL       string    `json:"url"`
-				ExpiresAt time.Time `json:"expiresAt"`
-			}{URL: entry.url, ExpiresAt: entry.expiresAt}
+			saved.Entries[id] = streamCacheEntry{URL: entry.url, ExpiresAt: entry.expiresAt}
 		}
 	}
 	y.mu.Unlock()
