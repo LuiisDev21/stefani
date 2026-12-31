@@ -52,6 +52,8 @@ import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.FragmentActivity;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
@@ -961,6 +963,10 @@ public class WailsBridge {
      */
     public void haptic(final String type) {
         try {
+            if (Settings.System.getInt(activity.getContentResolver(),
+                    Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) == 0) {
+                return;
+            }
             Vibrator vibrator = (Vibrator) activity.getSystemService(Context.VIBRATOR_SERVICE);
             if (vibrator == null || !vibrator.hasVibrator()) return;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -984,6 +990,25 @@ public class WailsBridge {
         } catch (Exception e) {
             Log.e(TAG, "haptic failed", e);
         }
+    }
+
+    /**
+     * Updates status/navigation bar icon contrast without restarting the
+     * activity. Called from the JS theme store on Android.
+     */
+    public void setSystemBarsAppearance(final String appearance) {
+        if (activity == null) return;
+        activity.runOnUiThread(() -> {
+            try {
+                boolean light = ThemeAppearance.isLight(appearance);
+                WindowInsetsControllerCompat controller =
+                        WindowCompat.getInsetsController(activity.getWindow(), activity.getWindow().getDecorView());
+                controller.setAppearanceLightStatusBars(light);
+                controller.setAppearanceLightNavigationBars(light);
+            } catch (Exception e) {
+                Log.e(TAG, "system bars appearance failed", e);
+            }
+        });
     }
 
     private void emitLocationError(String msg) {

@@ -214,3 +214,19 @@ se compila con `ARCH=arm64`).
   en `docs/DESIGN_SYSTEM.md` (sección 8) y `.impeccable/surfaces/mobile-brief.md`.
 - **Navegador antiguo**: `targetSdk` 36, `compileSdk` 36, `minSdk` 21. TinyDroid
   se probó con Android 11 (API 30) sobre Chrome del host.
+- **Layout adaptativo (004)**: la shell móvil usa `useAdaptiveLayout`; en
+  compacto conserva la barra inferior de 5 destinos y en mediano/expandido
+  muestra `MobileNavRail` (92 px) con dos paneles donde aporte. Biblioteca usa
+  la cola actual (`MobileQueuePane`) en el panel derecho; Listas/Colección y el
+  reproductor adaptan su composición. El contenido sigue bajo el padding nativo
+  de insets (`systemBars | displayCutout` + `ime`).
+- **Háptica y barras del sistema (004)**: `WailsJSBridge` expone
+  `stefaniHaptic(type)` y `stefaniSystemBars("light"|"dark")`. `WailsBridge.haptic`
+  respeta `Settings.System.HAPTIC_FEEDBACK_ENABLED` y `hasVibrator()`; no hay
+  ajuste propio en Ajustes. `themeStore` sincroniza la apariencia de los iconos
+  de barras al iniciar y cambiar de tema mediante `themeAppearance`.
+- **Verificación 004**: `docs/TESTING.md` y
+  `specs/004-android-ui-ux-refinement/audit.md` recogen la matriz de temas,
+  viewports, escalas y las limitaciones de TinyDroid (sin barras reales ni
+  vibración). La verificación en dispositivo físico queda pendiente cuando no
+  esté disponible.

@@ -99,4 +99,14 @@ describe("themeStore", () => {
     await p1;
     expect(useThemeStore.getState().coverAccent).toBe("#325bec");
   });
+
+  it("synchronizes Android system-bar appearance on theme changes", () => {
+    const stefaniSystemBars = vi.fn();
+    (window as unknown as { wails?: { stefaniSystemBars: typeof stefaniSystemBars } }).wails = { stefaniSystemBars };
+    useThemeStore.getState().setTheme("papel");
+    expect(stefaniSystemBars).toHaveBeenCalledWith("light");
+    useThemeStore.getState().setTheme("stefani");
+    expect(stefaniSystemBars).toHaveBeenCalledWith("dark");
+    delete (window as unknown as { wails?: unknown }).wails;
+  });
 });

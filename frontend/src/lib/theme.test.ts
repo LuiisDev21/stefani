@@ -19,6 +19,7 @@ import {
   normalizeWindowEffect,
   persistAccentMode,
   persistThemeId,
+  themeAppearance,
   themeVars,
 } from "./theme";
 
@@ -93,6 +94,19 @@ describe("theme presets", () => {
     expect(THEME_TOKENS.papel["--color-bg"]).toBe("#f5f1e8");
     expect(themeVars("nope")["--color-bg"]).toBe("#07080a");
     expect(themeVars("stefani")["--color-ink"]).toBe("#f4f4f6");
+  });
+
+  it("derives the system-bar appearance from the existing canvas token", () => {
+    expect(themeAppearance("stefani")).toBe("dark");
+    expect(themeAppearance("medianoche")).toBe("dark");
+    expect(themeAppearance("vino")).toBe("dark");
+    expect(themeAppearance("bosque")).toBe("dark");
+    expect(themeAppearance("artpop")).toBe("dark");
+    expect(themeAppearance("joanne")).toBe("light");
+    expect(themeAppearance("paradise")).toBe("dark");
+    expect(themeAppearance("papel")).toBe("light");
+    expect(themeAppearance("niebla")).toBe("light");
+    expect(themeAppearance("unknown")).toBe("dark");
   });
 
   it("nextThemeId cycles through the base and colour presets", () => {

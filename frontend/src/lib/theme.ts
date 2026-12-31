@@ -383,6 +383,8 @@ export function normalizeThemeId(value: unknown): ThemeId {
   return isThemeId(value) ? value : "stefani";
 }
 
+export type ThemeAppearance = "light" | "dark";
+
 /** A fresh copy of the preset's tokens; unknown ids fall back to stefani. */
 export function themeVars(id: string, accentHex?: string | null): Record<string, string> {
   const tokens = THEME_TOKENS[normalizeThemeId(id)];
@@ -391,6 +393,16 @@ export function themeVars(id: string, accentHex?: string | null): Record<string,
     "--color-accent": accentHex,
     "--color-on-accent": inkOn(accentHex),
   } : { ...tokens };
+}
+
+/**
+ * Light/dark classification used for the Android system-bar icon appearance.
+ * Derived from the existing canvas token, so no palette value is duplicated.
+ */
+export function themeAppearance(id: string): ThemeAppearance {
+  const bg = THEME_TOKENS[normalizeThemeId(id)]?.["--color-bg"];
+  if (!isHexColor(bg)) return "dark";
+  return relativeLuminance(bg) > 0.45 ? "light" : "dark";
 }
 
 export function nextThemeId(current: string): ThemeId {

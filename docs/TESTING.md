@@ -321,3 +321,17 @@ Para probar un cambio de empaquetado, usa un MSIX instalado desde un canal
 firmado y un perfil aislado. Abrir el EXE extraído del MSIX sirve para comprobar
 el binario, pero no valida la identidad ni la activación del paquete. No guardes
 cookies, tokens ni URLs de redirección en registros o resultados de pruebas.
+
+### Refinamiento UI/UX Android (004)
+
+- Frontend: `pnpm test` (incluye `mobileTokens`, `useAdaptiveLayout`,
+  `useSwipeGesture`, `haptics`, primitivas móviles, `MobileThemePreview`,
+  `ThemeGallery`, `MobileNavRail`, `MobileLibraryView`, cobertura de tokens),
+  `pnpm exec tsc --noEmit`, `pnpm build`.
+- E2E: `CI=1 pnpm exec playwright test e2e/mobile-adaptive.spec.ts e2e/mobile-themes.spec.ts`
+  contra `?mobile=1`; viewports 360×800, 720×1000, 1100×800 y 800×360.
+- Android: `./gradlew :app:testDebugUnitTest` (incluye `MainActivityRangeTest` y
+  `ThemeAppearanceTest`), `wails3 task android:build/assemble:apk` y prueba
+  TinyDroid/emulador. La matriz completa de temas/escalas y la verificación
+  física de insets/háptica/FPS se registran en
+  `specs/004-android-ui-ux-refinement/audit.md`.

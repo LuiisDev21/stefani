@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { useId, type CSSProperties } from "react";
 import { DEVELOPER_THEME_IDS, STANDARD_THEME_IDS, THEME_DESCRIPTIONS, THEME_LABELS, themeVars, type ThemeId } from "../../lib/theme";
 import { useThemeStore } from "../../stores/themeStore";
+import { MobileThemePreview } from "../../components/mobile/MobileThemePreview";
 import "./theme-gallery.css";
 
 function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) {
@@ -62,18 +63,23 @@ function ThemeThumbnail({ id, accent }: { id: ThemeId; accent: string | null }) 
   );
 }
 
-export function ThemeGallery() {
+export function ThemeGallery({ variant = "desktop" }: { variant?: "desktop" | "mobile" }) {
   const selected = useThemeStore((s) => s.themeId);
-  const accent = useThemeStore((s) => s.accentMode === "cover" ? s.coverAccent : null);
+  const accentMode = useThemeStore((s) => s.accentMode);
+  const coverAccent = useThemeStore((s) => s.coverAccent);
+  const accent = accentMode === "cover" ? coverAccent : null;
   const setTheme = useThemeStore((s) => s.setTheme);
   const description = useId();
+  const mobile = variant === "mobile";
   const renderTheme = (id: ThemeId) => {
     const active = id === selected;
     const detail = description + "-" + id;
     return (
       <button key={id} type="button" className="theme-card" data-theme-card={id} aria-label={THEME_LABELS[id]}
         aria-pressed={active} aria-describedby={detail} onClick={() => setTheme(id)}>
-        <ThemeThumbnail id={id} accent={accent} />
+        {mobile
+          ? <MobileThemePreview themeId={id} accentMode={accentMode} coverAccent={accent} />
+          : <ThemeThumbnail id={id} accent={accent} />}
         <span className="theme-caption">
           <span className="min-w-0">
             <span className="theme-name block text-[13px] font-semibold text-ink">{THEME_LABELS[id]}</span>

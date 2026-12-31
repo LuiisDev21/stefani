@@ -114,6 +114,24 @@ public class WailsJSBridge {
     }
 
     /**
+     * Short haptic for mobile UI actions. Called from JavaScript:
+     * wails.stefaniHaptic("selection").
+     */
+    @JavascriptInterface
+    public void stefaniHaptic(final String type) {
+        bridge.haptic(type);
+    }
+
+    /**
+     * Sync system-bar icon contrast with the active theme. Called from
+     * JavaScript: wails.stefaniSystemBars("light"|"dark").
+     */
+    @JavascriptInterface
+    public void stefaniSystemBars(final String appearance) {
+        bridge.setSystemBarsAppearance(appearance);
+    }
+
+    /**
      * Check if we're running in debug mode
      * Called from JavaScript: wails.isDebug()
      *

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowLeft, Check, Download, RefreshCw, Trash2, X } from "lucide-react";
 import { api } from "../../lib/api";
+import { haptic } from "../../lib/haptics";
 import { useDownloadStore } from "../../stores/downloadStore";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
@@ -183,7 +184,7 @@ export function DownloadsView({ mobile = false, onBack }: DownloadsViewProps) {
                   {item.status === "completed" || item.status === "missing" || item.status === "failed" ? (
                     confirmId === item.trackId ? (
                       <span className="flex items-center gap-1">
-                        <Button size="sm" variant="danger" onClick={() => { setConfirmId(null); void remove(item.trackId); }}>
+                        <Button size="sm" variant="danger" onClick={() => { haptic("warning"); setConfirmId(null); void remove(item.trackId); }}>
                           Confirmar
                         </Button>
                         <Button size="sm" variant="ghost" onClick={() => setConfirmId(null)}>

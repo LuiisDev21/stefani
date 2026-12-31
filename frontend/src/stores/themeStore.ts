@@ -8,6 +8,7 @@ import {
   loadStoredTheme,
   persistAccentMode,
   persistThemeId,
+  themeAppearance,
   type AccentMode,
   type ThemeId,
 } from "../lib/theme";
@@ -43,6 +44,15 @@ function paint(themeId: ThemeId, accentMode: AccentMode, coverAccent: string | n
   applyTheme(root, themeId, accent);
 }
 
+/** Keeps Android status/navigation icon contrast in step with the active theme. */
+function syncSystemBars(themeId: ThemeId): void {
+  if (typeof window === "undefined") return;
+  const bridge = (window as unknown as { wails?: { stefaniSystemBars?: (appearance: "light" | "dark") => void } }).wails;
+  try {
+    bridge?.stefaniSystemBars?.(themeAppearance(themeId));
+  } catch { /* Optional native bridge. */ }
+}
+
 export const useThemeStore = create<ThemeState>((set, get) => ({
   themeId: "stefani",
   accentMode: "theme",
@@ -61,6 +71,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     try { immersiveCoverPulse = window.localStorage.getItem(IMMERSIVE_PULSE_KEY) !== "off"; } catch { /* Optional storage. */ }
     set({ themeId, accentMode, coverAccent: null, immersiveCoverPulse });
     paint(themeId, accentMode, null);
+    syncSystemBars(themeId);
   },
 
   setTheme: (id) => {
@@ -69,6 +80,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     const { accentMode, coverAccent } = get();
     set({ themeId: id });
     paint(id, accentMode, coverAccent);
+    syncSystemBars(id);
   },
 
   setAccentMode: (mode) => {

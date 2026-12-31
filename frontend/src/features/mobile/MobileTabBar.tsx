@@ -1,9 +1,10 @@
 import { House, Library, ListMusic, Search, Settings } from "lucide-react";
 import { useApp } from "../../stores/appStore";
+import { haptic } from "../../lib/haptics";
 
 export type MobileTab = "home" | "search" | "library" | "playlists" | "settings";
 
-const TABS: Array<{ id: MobileTab; label: string; icon: typeof House }> = [
+export const MOBILE_TABS: Array<{ id: MobileTab; label: string; icon: typeof House }> = [
   { id: "home", label: "Inicio", icon: House },
   { id: "search", label: "Buscar", icon: Search },
   { id: "library", label: "Biblioteca", icon: Library },
@@ -21,13 +22,14 @@ export function MobileTabBar({
   const go = useApp((state) => state.go);
 
   const select = (tab: MobileTab) => {
+    haptic("selection");
     if (tab !== "search") go(tab);
     onSelect(tab);
   };
 
   return (
     <nav className="m-tabbar" aria-label="Navegación principal">
-      {TABS.map(({ id, label, icon: Icon }) => {
+      {MOBILE_TABS.map(({ id, label, icon: Icon }) => {
         const current = active === id;
         return (
           <button

@@ -14,6 +14,8 @@ import { MobileSearchView } from "./MobileSearchView";
 import { MobileLibraryView } from "./MobileLibraryView";
 import { MobileMiniPlayer } from "./MobileMiniPlayer";
 import { MobileTabBar, type MobileTab } from "./MobileTabBar";
+import { MobileNavRail } from "./MobileNavRail";
+import { useAdaptiveLayout } from "./useAdaptiveLayout";
 import { MobileNowPlaying } from "./MobileNowPlaying";
 import { MobileSheet } from "./MobileSheet";
 
@@ -32,6 +34,8 @@ const VIEW_TITLES: Record<string, string> = {
  * window.__stefaniAndroidBack from MainActivity.
  */
 export function MobileShell() {
+  const layout = useAdaptiveLayout();
+  const rail = layout.windowClass !== "compact";
   const view = useApp((state) => state.view);
   const activePlaylist = useApp((state) => state.activePlaylist);
   const collection = useApp((state) => state.collection);
@@ -132,43 +136,46 @@ export function MobileShell() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      <div className="mobile-shell">
-        {view === "settings" && !searchOpen ? (
-          <MobileSettingsView />
-        ) : (
-          <>
-            <header className="m-header">
-              <div className="m-header-lead">
-                {showBack ? (
-                  <button type="button" className="m-icon-btn m-header-back" onClick={onBack} aria-label="Retroceder">
-                    <ChevronLeft size={24} aria-hidden="true" />
-                  </button>
+      <div className="mobile-shell" data-layout={layout.windowClass} data-orientation={layout.orientation}>
+        {rail ? <MobileNavRail active={activeTab} onSelect={onTab} /> : null}
+        <div className="m-shell-main">
+          {view === "settings" && !searchOpen ? (
+            <MobileSettingsView />
+          ) : (
+            <>
+              <header className="m-header">
+                <div className="m-header-lead">
+                  {showBack ? (
+                    <button type="button" className="m-icon-btn m-header-back" onClick={onBack} aria-label="Retroceder">
+                      <ChevronLeft size={24} aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  <h1 className="m-header-title">{title}</h1>
+                </div>
+              </header>
+
+              <main className="m-scroll" id="mobile-main" aria-label="Contenido">
+                {searchOpen ? (
+                  <MobileSearchView />
+                ) : view === "home" ? (
+                  <MobileHome openSearch={() => setSearchOpen(true)} />
+                ) : view === "library" ? (
+                  <MobileLibraryView openSearch={() => setSearchOpen(true)} />
+                ) : view === "favorites" ? (
+                  <FavoritesView />
+                ) : view === "collection" ? (
+                  <CollectionView />
+                ) : view === "playlists" ? (
+                  <PlaylistsView />
                 ) : null}
-                <h1 className="m-header-title">{title}</h1>
-              </div>
-            </header>
+              </main>
+            </>
+          )}
 
-            <main className="m-scroll" id="mobile-main" aria-label="Contenido">
-              {searchOpen ? (
-                <MobileSearchView />
-              ) : view === "home" ? (
-                <MobileHome openSearch={() => setSearchOpen(true)} />
-              ) : view === "library" ? (
-                <MobileLibraryView openSearch={() => setSearchOpen(true)} />
-              ) : view === "favorites" ? (
-                <FavoritesView />
-              ) : view === "collection" ? (
-                <CollectionView />
-              ) : view === "playlists" ? (
-                <PlaylistsView />
-              ) : null}
-            </main>
-          </>
-        )}
-
-        <div className="m-dock">
-          <MobileMiniPlayer />
-          <MobileTabBar active={activeTab} onSelect={onTab} />
+          <div className="m-dock">
+            <MobileMiniPlayer />
+            {rail ? null : <MobileTabBar active={activeTab} onSelect={onTab} />}
+          </div>
         </div>
 
         <MobileSheet />

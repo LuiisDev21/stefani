@@ -4,12 +4,16 @@ import { useApp } from "../../stores/appStore";
 import { useDownloadStore } from "../../stores/downloadStore";
 import { Button } from "../../components/ui/Button";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { MobileSplitPane } from "../../components/mobile/MobileSplitPane";
 import { MobileTrackList } from "./MobileTrackList";
+import { MobileQueuePane } from "./MobileQueuePane";
+import { useAdaptiveLayout } from "./useAdaptiveLayout";
 import { DownloadsView } from "../downloads/DownloadsView";
 
 type Segment = "saved" | "favorites" | "downloads";
 
 export function MobileLibraryView({ openSearch }: { openSearch: () => void }) {
+  const layout = useAdaptiveLayout();
   const library = useApp((state) => state.library);
   const favorites = useApp((state) => state.favorites);
   const importAudio = useApp((state) => state.importAudio);
@@ -19,7 +23,7 @@ export function MobileLibraryView({ openSearch }: { openSearch: () => void }) {
   const tracks = segment === "saved" ? library : favorites;
   const empty = segment !== "downloads" && tracks.length === 0;
 
-  return (
+  const list = (
     <div className="m-library">
       <div className="m-library-bar">
         <div className="m-segments" role="group" aria-label="Filtrar biblioteca">
@@ -104,5 +108,15 @@ export function MobileLibraryView({ openSearch }: { openSearch: () => void }) {
         </section>
       )}
     </div>
+  );
+
+  if (!layout.twoPane) return list;
+  return (
+    <MobileSplitPane
+      primary={list}
+      secondary={<MobileQueuePane />}
+      secondaryLabel="Cola actual"
+      className="m-library-split"
+    />
   );
 }

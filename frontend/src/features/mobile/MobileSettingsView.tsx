@@ -268,7 +268,7 @@ function MobileAppearanceSection() {
 
   return (
     <div className="m-settings-detail">
-      <ThemeGallery />
+      <ThemeGallery variant="mobile" />
       <div className="m-settings-block">
         <p className="m-settings-block-title">Color de acento</p>
         <div className="m-settings-pills" role="group" aria-label="Acento">

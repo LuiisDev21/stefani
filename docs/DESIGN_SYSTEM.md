@@ -423,3 +423,21 @@ Spotify y Apple Music; guía de fondo y MediaSession de Android; Material 3:
 - **Estado vacío de Inicio**: si hay pista restaurada pero aún no hay
   biblioteca, el hero muestra la portada y debajo «Tu biblioteca» con Importar
   audio / Buscar música reales.
+- **Design system móvil (004)**: tokens estructurales `--m-*` bajo `.mobile-shell`
+  (objetivo táctil 48 px, espaciado, radios, duración/curva), primitivas en
+  `frontend/src/components/mobile/` y registro de superficies en
+  `frontend/src/features/mobile/surfaces.ts`. Los componentes móviles no usan
+  colores literales; el color viene de los tokens del tema y del acento de
+  portada cuando el modo es «De la portada».
+- **Layout adaptativo**: `useAdaptiveLayout` clasifica compacto (<600), mediano
+  (600–839) y expandido (≥840). En compacto se usa la barra inferior de 5
+  destinos; en mediano/expandido aparece `MobileNavRail` y Biblioteca/Listas/
+  Reproductor pueden usar dos paneles (`MobileSplitPane`); Biblioteca muestra la
+  cola actual en el panel derecho.
+- **Previsualizaciones móviles**: `ThemeGallery variant="mobile"` usa
+  `MobileThemePreview` (miniatura viva no interactiva con componentes reales y
+  `themeVars`) para los nueve temas; escritorio conserva la miniatura SVG.
+- **Movimiento, gestos y háptica**: `useReducedMotion` y
+  `prefers-reduced-motion` eliminan animaciones no esenciales; mini reproductor
+  y hojas aceptan gesto de arrastre cancelable; `haptic()` usa el puente Android
+  `stefaniHaptic` solo en acciones clave y respeta la preferencia del sistema.

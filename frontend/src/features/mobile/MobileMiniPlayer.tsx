@@ -4,6 +4,8 @@ import { usePlayer } from "../../stores/playerStore";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import { Cover } from "../../components/ui/Cover";
 import { hiResArtwork } from "../../lib/artwork";
+import { haptic } from "../../lib/haptics";
+import { useSwipeGesture } from "./useSwipeGesture";
 
 /** Isolate the 60fps clock so the mini player chrome stays still. */
 function MiniProgress() {
@@ -26,16 +28,36 @@ export function MobileMiniPlayer() {
   const toggle = usePlayer((state) => state.toggle);
   const next = usePlayer((state) => state.next);
   const setImmersive = useApp((state) => state.setImmersive);
+  const swipe = useSwipeGesture({
+    onSwipe: (direction) => {
+      if (direction === "up") {
+        haptic("impact-light");
+        setImmersive(true);
+      }
+    },
+  });
 
   if (!current) return null;
 
   return (
-    <div className="m-mini" role="group" aria-label="Reproductor">
+    <div
+      className="m-mini"
+      role="group"
+      aria-label="Reproductor"
+      {...swipe.handlers}
+      style={swipe.offset < 0 ? { transform: `translateY(${swipe.offset}px)` } : undefined}
+    >
       <MiniProgress />
+      <span className="sr-only" role="status" aria-live="polite">
+        {loading ? "Cargando" : playing ? `Reproduciendo ${current.title}` : `En pausa ${current.title}`}
+      </span>
       <button
         type="button"
         className="m-mini-main"
-        onClick={() => setImmersive(true)}
+        onClick={() => {
+          haptic("selection");
+          setImmersive(true);
+        }}
         aria-label={`Abrir reproductor: ${current.title} de ${current.artist || "artista desconocido"}`}
       >
         <Cover
@@ -57,11 +79,22 @@ export function MobileMiniPlayer() {
         aria-label={loading ? "Cargando" : playing ? `Pausar ${current.title}` : `Reproducir ${current.title}`}
         aria-pressed={playing}
         disabled={loading}
-        onClick={toggle}
+        onClick={() => {
+          haptic("impact-medium");
+          toggle();
+        }}
       >
         {playing ? <Pause size={20} className="fill-current" /> : <Play size={20} className="fill-current" />}
       </button>
-      <button type="button" className="m-icon-btn m-mini-btn" aria-label="Siguiente" onClick={next}>
+      <button
+        type="button"
+        className="m-icon-btn m-mini-btn"
+        aria-label="Siguiente"
+        onClick={() => {
+          haptic("selection");
+          next();
+        }}
+      >
         <SkipForward size={20} className="fill-current" />
       </button>
     </div>

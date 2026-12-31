@@ -16,6 +16,8 @@ import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import { formatTime } from "../../lib/format";
+import { haptic } from "../../lib/haptics";
+import { useSwipeGesture } from "./useSwipeGesture";
 import { hiResArtwork } from "../../lib/artwork";
 import { Cover } from "../../components/ui/Cover";
 import { WavyProgress } from "../../components/ui/WavyProgress";
@@ -35,7 +37,10 @@ function NowProgress() {
       <WavyProgress
         valueMs={shown}
         totalMs={total}
-        onSeek={seekMs}
+        onSeek={(ms) => {
+          haptic("selection");
+          seekMs(ms);
+        }}
         seed={current?.id}
         playing={playing}
         disabled={!current?.playable}
@@ -77,12 +82,28 @@ export function MobileNowPlaying() {
   const artwork = hiResArtwork(current.artworkUrl, 544);
   const cycleRepeat = () => setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off");
   const openSheet = (panel: "lyrics" | "queue" | "about") => {
+    haptic("impact-light");
     setSidePanel(panel);
     openPanel(panel);
   };
+  const swipe = useSwipeGesture({
+    onSwipe: (direction) => {
+      if (direction === "down") {
+        haptic("selection");
+        setImmersive(false);
+      }
+    },
+  });
 
   return (
-    <div className="m-now" role="dialog" aria-modal="true" aria-label="Reproductor">
+    <div
+      className="m-now"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Reproductor"
+      {...swipe.handlers}
+      style={swipe.offset > 0 ? { transform: `translateY(${swipe.offset}px)` } : undefined}
+    >
       <div className="m-now-bg" aria-hidden="true">
         {artwork ? <img src={artwork} alt="" draggable={false} /> : null}
         <span className="m-now-scrim" />
@@ -143,7 +164,7 @@ export function MobileNowPlaying() {
           >
             <Shuffle size={19} className={shuffle ? "m-ctl-on" : undefined} aria-hidden="true" />
           </button>
-          <button type="button" className="m-now-ctl m-now-skip" aria-label="Anterior" onClick={previous}>
+          <button type="button" className="m-now-ctl m-now-skip" aria-label="Anterior" onClick={() => { haptic("selection"); previous(); }}>
             <SkipBack size={26} className="fill-current" aria-hidden="true" />
           </button>
           <button
@@ -152,7 +173,10 @@ export function MobileNowPlaying() {
             data-loading={loading || undefined}
             disabled={loading || !current.playable}
             aria-label={loading ? "Cargando" : playing ? `Pausar ${current.title}` : `Reproducir ${current.title}`}
-            onClick={toggle}
+            onClick={() => {
+              haptic("impact-medium");
+              toggle();
+            }}
           >
             {playing ? (
               <Pause size={26} className="fill-current" aria-hidden="true" />
@@ -160,7 +184,7 @@ export function MobileNowPlaying() {
               <Play size={26} className="fill-current ml-0.5" aria-hidden="true" />
             )}
           </button>
-          <button type="button" className="m-now-ctl m-now-skip" aria-label="Siguiente" onClick={next}>
+          <button type="button" className="m-now-ctl m-now-skip" aria-label="Siguiente" onClick={() => { haptic("selection"); next(); }}>
             <SkipForward size={26} className="fill-current" aria-hidden="true" />
           </button>
           <button
