@@ -278,18 +278,15 @@ public class MainActivity extends AppCompatActivity {
 
                     // Audio from the media bridge has no file extension in its
                     // URL, so WebViewAssetLoader would serve it as octet-stream.
-                    // Sniff the audio container and return the bytes directly.
+                    // Sniff the audio container and answer Range requests so
+                    // HTMLAudioElement can seek inside downloaded/local tracks.
                     if (path != null && path.startsWith("/media/")) {
                         byte[] audio = bridge.serveAsset(path, request.getMethod(), "{}");
                         if (audio == null || audio.length == 0) {
                             return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found",
                                     new java.util.HashMap<>(), new java.io.ByteArrayInputStream(new byte[0]));
                         }
-                        java.util.Map<String, String> audioHeaders = new java.util.HashMap<>();
-                        audioHeaders.put("Access-Control-Allow-Origin", "*");
-                        audioHeaders.put("Cache-Control", "no-store");
-                        return new WebResourceResponse(sniffAudioMime(audio), null, 200, "OK",
-                                audioHeaders, new java.io.ByteArrayInputStream(audio));
+                        return serveMediaBytes(audio, request);
                     }
 
                     // Stream captured photos/videos from the cache with HTTP Range
@@ -492,6 +489,93 @@ public class MainActivity extends AppCompatActivity {
         String abs = file.getAbsolutePath();
         String rel = abs.startsWith(base) ? abs.substring(base.length()) : file.getName();
         return "/__capture__/" + Uri.encode(rel, "/");
+    }
+
+    /**
+     * Serve in-memory audio with HTTP byte-range semantics. The WebView cannot
+     * seek an HTMLAudioElement when a response is a plain 200 without
+     * Accept-Ranges/Content-Range, so every /media/ response advertises ranges
+     * and answers Range with a sliced 206 body.
+     */
+    private WebResourceResponse serveMediaBytes(byte[] audio, WebResourceRequest request) {
+        long length = audio.length;
+        String mime = sniffAudioMime(audio);
+        boolean head = "HEAD".equalsIgnoreCase(request.getMethod());
+        java.util.Map<String, String> headers = new java.util.HashMap<>();
+        headers.put("Access-Control-Allow-Origin", "*");
+        headers.put("Cache-Control", "no-store");
+        headers.put("Accept-Ranges", "bytes");
+
+        String range = null;
+        java.util.Map<String, String> requestHeaders = request.getRequestHeaders();
+        if (requestHeaders != null) {
+            range = requestHeaders.get("Range");
+            if (range == null) range = requestHeaders.get("range");
+        }
+        if (range != null && !range.trim().isEmpty()) {
+            long[] span = parseByteRange(range, length);
+            if (span == null) {
+                headers.put("Content-Range", "bytes */" + length);
+                return new WebResourceResponse("text/plain", "UTF-8", 416, "Range Not Satisfiable",
+                        headers, new java.io.ByteArrayInputStream(new byte[0]));
+            }
+            long start = span[0];
+            long end = span[1];
+            long count = end - start + 1;
+            headers.put("Content-Range", "bytes " + start + "-" + end + "/" + length);
+            headers.put("Content-Length", String.valueOf(count));
+            java.io.InputStream body = head
+                    ? new java.io.ByteArrayInputStream(new byte[0])
+                    : new java.io.ByteArrayInputStream(audio, (int) start, (int) count);
+            return new WebResourceResponse(mime, null, 206, "Partial Content", headers, body);
+        }
+
+        headers.put("Content-Length", String.valueOf(length));
+        java.io.InputStream body = head
+                ? new java.io.ByteArrayInputStream(new byte[0])
+                : new java.io.ByteArrayInputStream(audio);
+        return new WebResourceResponse(mime, null, 200, "OK", headers, body);
+    }
+
+    /**
+     * Parse one HTTP byte-range spec against a known length. Returns inclusive
+     * {start, end} or null when the header is malformed, multi-range or
+     * unsatisfiable (the caller answers 416).
+     */
+    static long[] parseByteRange(String header, long length) {
+        if (header == null || length <= 0) return null;
+        String value = header.trim();
+        if (!value.startsWith("bytes=")) return null;
+        String spec = value.substring("bytes=".length()).trim();
+        if (spec.isEmpty() || spec.indexOf(',') >= 0) return null;
+        int dash = spec.indexOf('-');
+        if (dash < 0) return null;
+        String startText = spec.substring(0, dash).trim();
+        String endText = spec.substring(dash + 1).trim();
+        try {
+            long start;
+            long end;
+            if (startText.isEmpty()) {
+                if (endText.isEmpty()) return null;
+                long suffix = Long.parseLong(endText);
+                if (suffix <= 0) return null;
+                start = Math.max(0, length - suffix);
+                end = length - 1;
+            } else {
+                start = Long.parseLong(startText);
+                if (start < 0 || start >= length) return null;
+                if (endText.isEmpty()) {
+                    end = length - 1;
+                } else {
+                    end = Long.parseLong(endText);
+                    if (end < start) return null;
+                    if (end >= length) end = length - 1;
+                }
+            }
+            return new long[]{start, end};
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     /**
