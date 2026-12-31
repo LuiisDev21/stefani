@@ -223,10 +223,14 @@ se compila con `ARCH=arm64`).
 - **Háptica y barras del sistema (004)**: `WailsJSBridge` expone
   `stefaniHaptic(type)` y `stefaniSystemBars("light"|"dark")`. `WailsBridge.haptic`
   respeta `Settings.System.HAPTIC_FEEDBACK_ENABLED` y `hasVibrator()`; no hay
-  ajuste propio en Ajustes. `themeStore` sincroniza la apariencia de los iconos
-  de barras al iniciar y cambiar de tema mediante `themeAppearance`.
+  ajuste propio en Ajustes. El manifiesto declara `android.permission.VIBRATE`
+  (sin ese permiso `Vibrator.vibrate` lanzaba `SecurityException` en dispositivo
+  real). `themeStore` sincroniza la apariencia de los iconos de barras al iniciar
+  y cambiar de tema mediante `themeAppearance`.
 - **Verificación 004**: `docs/TESTING.md` y
   `specs/004-android-ui-ux-refinement/audit.md` recogen la matriz de temas,
-  viewports, escalas y las limitaciones de TinyDroid (sin barras reales ni
-  vibración). La verificación en dispositivo físico queda pendiente cuando no
-  esté disponible.
+  viewports, escalas y la verificación en un Infinix X6881 (Android 14, API 34,
+  1080×2436, 480 dpi) por ADB inalámbrico: escalas 100/130/200 %, densidades
+  480/288/160 dpi, rotación horizontal, IME, TalkBack, FPS y háptica. TinyDroid
+  queda como emulador de regresión; sus limitaciones de barras/vibración no
+  aplican al dispositivo físico.

@@ -172,6 +172,10 @@
   border-top: 1px solid var(--color-line-soft);
 }
 
+.mobile-shell[data-ime="open"] .m-dock {
+  display: none;
+}
+
 /* Mini player */
 .m-mini {
   position: relative;
@@ -278,6 +282,15 @@
   height: 28px;
   border-radius: 999px;
   transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.m-tab-label {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(9px, 0.625rem, 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .m-tab[aria-current="page"] {
@@ -1015,7 +1028,8 @@ button.m-now-artist:active {
   align-items: center;
   justify-content: space-between;
   gap: 2px;
-  margin-top: 2px;
+  margin-top: auto;
+  padding-top: 6px;
 }
 
 .m-now-ctl {
@@ -1071,6 +1085,7 @@ button.m-now-artist:active {
   justify-content: center;
   gap: 26px;
   margin-top: 2px;
+  padding-bottom: max(4px, env(safe-area-inset-bottom));
 }
 
 .m-now-secondary .m-now-ctl {

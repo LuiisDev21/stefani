@@ -37,6 +37,31 @@ const VIEW_TITLES: Record<string, string> = {
 export function MobileShell() {
   const layout = useAdaptiveLayout();
   const rail = layout.windowClass !== "compact";
+  const [imeOpen, setImeOpen] = useState(false);
+
+  useEffect(() => {
+    let baseline = window.innerHeight;
+    const update = () => {
+      const active = document.activeElement;
+      const editing =
+        active instanceof HTMLElement &&
+        (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.isContentEditable);
+      const viewport = window.visualViewport;
+      const shrunk =
+        baseline - window.innerHeight > 120 || (viewport ? baseline - viewport.height > 120 : false);
+      if (!editing) baseline = window.innerHeight;
+      setImeOpen(editing && shrunk);
+    };
+    update();
+    window.addEventListener("resize", update);
+    document.addEventListener("focusin", update);
+    document.addEventListener("focusout", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      document.removeEventListener("focusin", update);
+      document.removeEventListener("focusout", update);
+    };
+  }, []);
   const view = useApp((state) => state.view);
   const activePlaylist = useApp((state) => state.activePlaylist);
   const collection = useApp((state) => state.collection);
@@ -137,7 +162,12 @@ export function MobileShell() {
 
   return (
     <TooltipProvider delayDuration={350}>
-      <div className="mobile-shell" data-layout={layout.windowClass} data-orientation={layout.orientation}>
+      <div
+        className="mobile-shell"
+        data-layout={layout.windowClass}
+        data-orientation={layout.orientation}
+        data-ime={imeOpen ? "open" : undefined}
+      >
         {rail ? <MobileNavRail active={activeTab} onSelect={onTab} /> : null}
         <div className="m-shell-main">
           {view === "settings" && !searchOpen ? (
