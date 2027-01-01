@@ -3,6 +3,7 @@ import { Headphones, Heart, Library, ListMusic, Pause, Play, Search, Upload } fr
 import { formatTime, plural } from "../../lib/format";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
+import { useThemeStore } from "../../stores/themeStore";
 import { Button } from "../../components/ui/Button";
 import { Cover } from "../../components/ui/Cover";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -29,6 +30,7 @@ export function HomeView() {
   const playing = usePlayer((state) => state.playing);
   const restored = usePlayer((state) => state.restored);
   const toggle = usePlayer((state) => state.toggle);
+  const appleTheme = useThemeStore((state) => state.themeId === "apple");
 
   useEffect(() => { void loadHomeFeed(); }, [loadHomeFeed]);
 
@@ -46,19 +48,25 @@ export function HomeView() {
     <div className="min-h-0">
       <TopBar title="Inicio" />
       <div className="stage-content pb-16">
-        <section className="mb-5" aria-label="Accesos rápidos">
-          <span className="sr-only">Accesos rápidos</span>
-          <div className="stage-filter-row">
-            <QuickCard icon={<Library size={15} />} label="Biblioteca"
-              detail={plural(counts?.libraryTracks ?? 0, "pista", "pistas")} onClick={() => go("library")} />
-            <QuickCard icon={<Heart size={15} />} label="Favoritos"
-              detail={plural(counts?.favorites ?? 0, "canción", "canciones")} onClick={() => go("favorites")} />
-            <QuickCard icon={<ListMusic size={15} />} label="Listas"
-              detail={plural(counts?.playlists ?? 0, "lista", "listas")} onClick={() => go("playlists")} />
-            <QuickCard icon={<Search size={15} />} label="Buscar"
-              detail="Biblioteca y catálogo" onClick={() => focusSearch()} />
-          </div>
-        </section>
+        {!appleTheme && (
+          <section className="mb-5" aria-label="Accesos rápidos">
+            <span className="sr-only">Accesos rápidos</span>
+            <div className="stage-filter-row">
+              <QuickCard icon={<Library size={15} />} label="Biblioteca"
+                detail={plural(counts?.libraryTracks ?? 0, "pista", "pistas")} onClick={() => go("library")} />
+              <QuickCard icon={<Heart size={15} />} label="Favoritos"
+                detail={plural(counts?.favorites ?? 0, "canción", "canciones")} onClick={() => go("favorites")} />
+              <QuickCard icon={<ListMusic size={15} />} label="Listas"
+                detail={plural(counts?.playlists ?? 0, "lista", "listas")} onClick={() => go("playlists")} />
+              <QuickCard icon={<Search size={15} />} label="Buscar"
+                detail="Biblioteca y catálogo" onClick={() => focusSearch()} />
+            </div>
+          </section>
+        )}
+
+        {appleTheme && (current || feed.length > 0) && (
+          <h2 className="apple-home-section-title">Escuchar ahora</h2>
+        )}
 
         {current && (
           <section aria-label="Para seguir escuchando"

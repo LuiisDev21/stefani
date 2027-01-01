@@ -25,6 +25,21 @@ export interface AppUpdate {
   notes?: string;
 }
 
+export interface AudioCapabilities {
+  processed: boolean;
+  probeUrl?: string;
+  reason?: string;
+}
+
+export type LoginIssue =
+  | "blocked"
+  | "cancelled"
+  | "closed"
+  | "network"
+  | "not_confirmed"
+  | "not_opened"
+  | "closed_with_error";
+
 export interface Info {
   desktop: boolean;
   platform?: string;
@@ -113,6 +128,10 @@ export interface ShelfItem {
   listId: string;
   artistId: string;
   artworkCard?: boolean;
+  /** Provider of a client-side replay item; API shelf items omit it. */
+  provider?: string;
+  /** Local/offline track id when a replay item is not a YouTube Music card. */
+  trackId?: string;
 }
 
 export interface Collection {
@@ -122,7 +141,7 @@ export interface Collection {
   artist: string;
   artistId: string;
   cover: string;
-  kind: "album" | "playlist" | "artist";
+  kind: "album" | "playlist" | "artist" | "mix";
   meta: string;
   tracks: Track[];
   shelves: Shelf[];

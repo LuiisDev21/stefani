@@ -1031,6 +1031,18 @@ button.m-now-artist:active {
   min-width: 48px;
 }
 
+.m-now-meta-action {
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: transparent;
+  color: var(--color-body);
+}
+
+.m-now-meta-action:disabled {
+  opacity: 0.4;
+}
+
 .m-now-progress > :first-child {
   width: 100%;
 }
@@ -1762,6 +1774,77 @@ button.m-now-artist:active {
   border-radius: 16px;
   background: var(--color-elevated);
   color: var(--color-body);
+}
+
+.m-account-card {
+  gap: 10px;
+}
+
+.m-account-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.m-account-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--color-line);
+}
+
+.m-account-avatar-empty {
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+.m-account-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.m-account-notice {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.m-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.m-account-playlists {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m-account-playlist {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+}
+
+.m-account-playlist-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .m-settings-info > svg {

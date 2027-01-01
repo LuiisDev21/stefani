@@ -24,6 +24,12 @@ func platformSecretStore(service string) secret.Store { return secret.New(servic
 
 func accountLoginSupported() bool { return true }
 
+// nativeAccountLogin is false on desktop: the WebView2 helper opens the login.
+func nativeAccountLogin() bool { return false }
+
+// platformAccountSessionStore is Android-only; desktop uses the WebView2 profile.
+func platformAccountSessionStore(secret.Store) secret.Store { return nil }
+
 // defaultDownloadsRoot is the user-visible desktop Music/STEFANI folder.
 func defaultDownloadsRoot(_ config.Paths) string {
 	return config.DefaultDownloadsFolder()

@@ -391,6 +391,18 @@ describe("SettingsView", () => {
     expect(window.localStorage.getItem(ACCENT_STORAGE_KEY)).toBe("cover");
   });
 
+  it("applies Apple from Apariencia without changing the accent mode", async () => {
+    renderSettings();
+
+    await user.click(screen.getByRole("button", { name: "Apariencia" }));
+    await user.click(screen.getByRole("button", { name: "Apple" }));
+
+    expect(screen.getByRole("button", { name: "Apple" })).toHaveAttribute("aria-pressed", "true");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("apple");
+    expect(document.documentElement.style.getPropertyValue("--color-bg")).toBe(THEME_TOKENS.apple["--color-bg"]);
+    expect(screen.getByRole("button", { name: "Del tema" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("previews and persists the window effect from Apariencia", async () => {
     const state = makeState();
     useApp.mockImplementation((selector: (value: typeof state) => unknown) => selector(state));

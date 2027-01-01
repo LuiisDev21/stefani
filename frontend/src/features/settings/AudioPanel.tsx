@@ -47,11 +47,13 @@ export function AudioPanel() {
   const setSpatialMode = useAudio((state) => state.setSpatialMode);
   const setSpatial = useAudio((state) => state.setSpatial);
   const resetSpatial = useAudio((state) => state.resetSpatial);
+  const effectsDisabled = Boolean(unsupported);
 
   // Opening the panel is enough to build the graph, so the curve and the
-  // spectrum work before anything has been played.
+  // spectrum work before anything has been played. Android only attaches when
+  // the loopback probe succeeded; attaching to a cross-origin stream silences it.
   useEffect(() => {
-    if (isAndroidPlatform()) return;
+    if (isAndroidPlatform() && !useAudio.getState().processingEnabled) return;
     const element = ensureAudioElement();
     audioEngine.attach(element);
   }, []);
@@ -68,8 +70,9 @@ export function AudioPanel() {
           Este equipo no permite procesar el audio del reproductor: {unsupported}. La reproducción sigue
           funcionando sin efectos.
         </p>
-      ) : (
-        <>
+      ) : null}
+
+      <>
           <div className="rounded-[10px] border border-line bg-elevated">
             <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
               <div className="min-w-0">
@@ -78,19 +81,21 @@ export function AudioPanel() {
                   onChange={setEqEnabled}
                   label="Ecualizador"
                   id="eq-enabled"
+                  disabled={effectsDisabled}
                 />
               </div>
               <div className="flex items-center gap-2">
                 <SelectMenu label="Preset del ecualizador" value={settings.eq.preset} onValueChange={setPreset}
-                  disabled={!settings.eq.enabled}
+                  disabled={!settings.eq.enabled || effectsDisabled}
                   options={[...PRESETS.map((preset) => ({ value: preset.id, label: preset.label })),
                     { value: "custom", label: "Personalizado" }]} />
                 <button
                   type="button"
                   onClick={resetEq}
+                  disabled={effectsDisabled}
                   aria-label="Restablecer el ecualizador"
                   title="Restablecer el ecualizador"
-                  className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface hover:text-ink"
+                  className="flex h-8 w-8 items-center justify-center rounded-[8px] text-muted transition-colors hover:bg-surface hover:text-ink disabled:cursor-default disabled:opacity-40"
                 >
                   <RotateCcw className="h-4 w-4" />
                 </button>
@@ -107,7 +112,7 @@ export function AudioPanel() {
                     index={index}
                     label={BAND_LABELS[index]}
                     value={settings.eq.bands[index] ?? 0}
-                    disabled={!settings.eq.enabled}
+                    disabled={!settings.eq.enabled || effectsDisabled}
                     onChange={setBand}
                   />
                 ))}
@@ -122,7 +127,7 @@ export function AudioPanel() {
                   max={24}
                   label="Preamplificador"
                   format={(value) => dbLabel(value - 12)}
-                  disabled={!settings.eq.enabled}
+                  disabled={!settings.eq.enabled || effectsDisabled}
                   onChange={(value) => setPreamp(Math.round((value - 12) * 2) / 2)}
                 />
               </div>
@@ -140,6 +145,7 @@ export function AudioPanel() {
                 label="Audio espacial"
                 description="Mueve la música alrededor de la cabeza. Se disfruta con auriculares."
                 id="spatial-enabled"
+                disabled={effectsDisabled}
               />
             </div>
 
@@ -151,7 +157,7 @@ export function AudioPanel() {
                     key={mode}
                     type="button"
                     aria-pressed={active}
-                    disabled={!settings.spatial.enabled && mode !== "off"}
+                    disabled={effectsDisabled || (!settings.spatial.enabled && mode !== "off")}
                     onClick={() => setSpatialMode(mode)}
                     className={
                       "rounded-full border px-2.5 py-[3px] text-[11.5px] transition-colors disabled:opacity-40 " +
@@ -177,7 +183,7 @@ export function AudioPanel() {
                       max={100}
                       label="Intensidad espacial"
                       format={(value) => `${Math.round(value)}%`}
-                      disabled={!settings.spatial.enabled}
+                      disabled={!settings.spatial.enabled || effectsDisabled}
                       onChange={(value) => setSpatial("intensity", value)}
                     />
                   }
@@ -191,7 +197,7 @@ export function AudioPanel() {
                       max={100}
                       label="Mezcla de efecto"
                       format={(value) => `${Math.round(value)}%`}
-                      disabled={!settings.spatial.enabled}
+                      disabled={!settings.spatial.enabled || effectsDisabled}
                       onChange={(value) => setSpatial("mix", value)}
                     />
                   }
@@ -205,7 +211,7 @@ export function AudioPanel() {
                       max={60}
                       label="Velocidad de giro"
                       format={(value) => `${(value / 100).toFixed(2)} Hz`}
-                      disabled={!settings.spatial.enabled}
+                      disabled={!settings.spatial.enabled || effectsDisabled}
                       onChange={(value) => setSpatial("speed", Math.max(1, value) / 100)}
                     />
                   }
@@ -219,7 +225,7 @@ export function AudioPanel() {
                       max={100}
                       label="Distancia virtual"
                       format={(value) => `${(value / 10).toFixed(1)} m`}
-                      disabled={!settings.spatial.enabled}
+                      disabled={!settings.spatial.enabled || effectsDisabled}
                       onChange={(value) => setSpatial("distance", Math.max(10, value) / 10)}
                     />
                   }
@@ -233,7 +239,7 @@ export function AudioPanel() {
                       max={100}
                       label="Reverberación"
                       format={(value) => `${Math.round(value)}%`}
-                      disabled={!settings.spatial.enabled}
+                      disabled={!settings.spatial.enabled || effectsDisabled}
                       onChange={(value) => setSpatial("reverb", value)}
                     />
                   }
@@ -247,7 +253,7 @@ export function AudioPanel() {
                       max={200}
                       label="Amplitud estéreo"
                       format={(value) => `${Math.round(value)}%`}
-                      disabled={!settings.spatial.enabled}
+                      disabled={!settings.spatial.enabled || effectsDisabled}
                       onChange={(value) => setSpatial("width", value)}
                     />
                   }
@@ -258,7 +264,7 @@ export function AudioPanel() {
                 <button
                   type="button"
                   onClick={() => setSpatial("direction", settings.spatial.direction === 1 ? -1 : 1)}
-                  disabled={!settings.spatial.enabled}
+                  disabled={!settings.spatial.enabled || effectsDisabled}
                   className="text-[11.5px] text-muted transition-colors hover:text-ink disabled:opacity-40"
                 >
                   {settings.spatial.direction === 1 ? "Sentido horario" : "Sentido antihorario"}
@@ -266,7 +272,8 @@ export function AudioPanel() {
                 <button
                   type="button"
                   onClick={resetSpatial}
-                  className="text-[11.5px] text-muted transition-colors hover:text-ink"
+                  disabled={effectsDisabled}
+                  className="text-[11.5px] text-muted transition-colors hover:text-ink disabled:cursor-default disabled:opacity-40"
                 >
                   Restablecer
                 </button>
@@ -277,8 +284,7 @@ export function AudioPanel() {
           </div>
 
           <Spectrum />
-        </>
-      )}
+      </>
     </section>
   );
 }

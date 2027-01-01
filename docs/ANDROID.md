@@ -159,24 +159,32 @@ se compila con `ARCH=arm64`).
 
 ## Decisiones y límites conocidos
 
-- **Audio en línea directo en Android** (`ResolvePlaybackURL`): el puente de
-  assets in-process de Wails entrega un `byte[]` completo y no reenvía `Range`;
-  además, en TinyDroid el servidor loopback de la app no es alcanzable por el
-  Chrome anfitrión y las descargas grandes desde Go se bloquean. Por eso Android
-  resuelve la URL firmada y el `WebView` la carga directamente. En escritorio se
-  conserva el proxy `/media/<id>` con refresco ante 403.
-- **Web Audio desactivado en Android**: las URLs de googlevideo no traen CORS y
-  el grafo de Web Audio silenciaría el audio. El elemento `<audio>` nativo es
-  la salida; por tanto el ecualizador, el audio espacial y el crossfade de Web
-  Audio no se aplican en esta versión. `audioStore.load()` y el panel de Audio
-  no deben crear nunca el `MediaElementSource` en Android (incluido el arranque
-  de la app): si se adjunta, la canción avanza pero no suena. Ajustes > Audio
-  muestra el aviso de procesamiento no disponible y oculta el ecualizador.
+- **Audio en línea y procesamiento en Android (005)**: el servidor loopback de
+  `internal/media` se inicia también en Android con `/health` y CORS; cuando el
+  sondeo desde el WebView funciona, `ResolvePlaybackURL` entrega la URL loopback
+  para pistas locales, descargadas y online y el grafo de Web Audio se adjunta
+  con `crossOrigin="anonymous"`. Si el loopback no es alcanzable (TinyDroid o un
+  entorno sin loopback), el reproductor usa el fallback: `/media/<id>` por el
+  puente de assets para local/descargado y URL directa de googlevideo para
+  online, sin adjuntar Web Audio. Ajustes > Audio muestra el aviso y mantiene la
+  reproducción sonando; nunca se adjunta el grafo a un origen sin CORS.
+- **Catálogo público sin cuenta (005)**: `internal/catalog` lee artistas,
+  álbumes, playlists públicas y mixes con InnerTube anónimo; `OpenArtist` y
+  `OpenCollection` ya no dependen de `ytaccount`. La cuenta autenticada solo se
+  usa como fallback para playlists privadas y para el home personalizado.
+- **Cuenta de Google opcional en Android (005)**: `GoogleLoginActivity` abre un
+  WebView dedicado, lee las cookies `.youtube.com` con `CookieManager` y las
+  guarda en `EncryptedSharedPreferences` bajo `stefani:ytaccount.session`; el
+  backend las lee con `ytaccount.NewWithStore` sin que crucen JavaScript. Si
+  Google bloquea el flujo embebido, la cuenta queda no conectada con aviso
+  `blocked` y las funciones públicas/locales siguen disponibles.
 - **Sin yt-dlp**: Android no lleva binario de yt-dlp; la resolución depende de
   InnerTube `VISIONOS`. Si esa ruta falla, el reintento vuelve a resolver por la
   misma vía.
-- **Sin cuenta de Google**: no hay login WebView2 ni `ytaccount` en Android
-  (`session_other.go`); las listas de la cuenta no se importan.
+- **Cuenta de Google opcional (005)**: el login usa `GoogleLoginActivity` y la
+  sesión segura; no hay helper WebView2 ni `ytaccount` de escritorio en Android.
+  La ausencia de cuenta no bloquea artistas, álbumes, playlists públicas, mixes,
+  historial local ni ajustes de audio.
 - **Segundo plano y TinyDroid**: el servicio `PlaybackService` arranca y
   `dumpsys activity services` lo lista en TinyDroid, pero TinyDroid solo corre
   una app a la vez y detiene la app al pulsar Home (su documentación lo dice:
@@ -227,6 +235,27 @@ se compila con `ARCH=arm64`).
   (sin ese permiso `Vibrator.vibrate` lanzaba `SecurityException` en dispositivo
   real). `themeStore` sincroniza la apariencia de los iconos de barras al iniciar
   y cambiar de tema mediante `themeAppearance`.
+- **Audio espacial (005)**: los seis modos (`off`, `subtle`, `orbit`, `wide`,
+  `immersive`, `custom`) y sus parámetros se aplican con el mismo grafo Web
+  Audio que en escritorio cuando `processingEnabled` es verdadero; el modo
+  `wide` usa la anchura estéreo y los demás el panner HRTF/equal-power con
+  mezcla seca/húmeda sin silenciar la salida. Si el loopback no responde, los
+  controles se muestran deshabilitados con el aviso y los valores guardados se
+  conservan; el efecto audible en un dispositivo físico queda pendiente de
+  validación (el efecto equivalente de Android es el mismo grafo, no un DSP
+  nativo distinto).
+- **Verificación 005**: `specs/005-android-audio-account/validation.md` recoge
+  las pruebas Go/Vitest/E2E, Gradle JVM, build/instalación del APK y la prueba en
+  TinyDroid del fallback de audio (aviso visible y reproducción sin efectos).
+  Evidencia TinyDroid: `tinydroid-start-2.png`, `tinydroid-settings-2.png` y
+  `tinydroid-audio-2.png`. La matriz de
+  360 px/200 %/9 temas se ejecutó en Playwright
+  (`e2e/mobile-settings-matrix.spec.ts`); TinyDroid no permite cambiar `wm size`
+  (resolución fija al arrancar) y la muestra con `font_scale 2.0` quedó en
+  `tinydroid-matrix-360-200.png`. La verificación en dispositivo físico del DSP
+  audible, del login real de Google y de la matriz completa queda pendiente y
+  registrada como limitación.
+
 - **Verificación 004**: `docs/TESTING.md` y
   `specs/004-android-ui-ux-refinement/audit.md` recogen la matriz de temas,
   viewports, escalas y la verificación en un Infinix X6881 (Android 14, API 34,

@@ -79,6 +79,15 @@ export function AnnotateTrack(trackID: string): $CancellablePromise<$models.Anno
     return $Call.ByID(1020749337, trackID);
 }
 
+/**
+ * AudioCapabilities returns the loopback probe URL when the media server is
+ * running. The frontend performs the actual reachability probe; a failed probe
+ * falls back to native audio without effects.
+ */
+export function AudioCapabilities(): $CancellablePromise<$models.AudioCapabilitiesDTO> {
+    return $Call.ByID(4266181614);
+}
+
 export function AudioOutput(): $CancellablePromise<$models.AudioOutputDTO> {
     return $Call.ByID(4065846405);
 }
@@ -219,7 +228,8 @@ export function History(limit: number): $CancellablePromise<$models.HistoryDTO[]
 }
 
 /**
- * HomeFeed reads the rows the account sees on the YouTube Music home.
+ * HomeFeed reads the rows the account sees on the YouTube Music home, or the
+ * public home shelves when there is no active session.
  */
 export function HomeFeed(): $CancellablePromise<$models.ShelfDTO[] | null> {
     return $Call.ByID(2874917745);
@@ -457,14 +467,24 @@ export function ResolveAudioSource(trackID: string): $CancellablePromise<media$0
 }
 
 /**
- * ResolvePlaybackURL returns a URL the WebView can load directly. Local files
- * use the in-process media route; YouTube Music returns a fresh googlevideo URL
- * so platforms whose network stack should not proxy multi-megabyte audio
- * (Android, including the TinyDroid compatibility layer) can stream it through
- * the WebView itself. refresh=true bypasses the cached signed URL.
+ * ResolveAudioSourceFresh bypasses the cached stream and asks the resolver for
+ * a fresh URL. It is used by the loopback /media retry query.
  */
-export function ResolvePlaybackURL(trackID: string, refresh: boolean): $CancellablePromise<string> {
-    return $Call.ByID(3113468028, trackID, refresh);
+export function ResolveAudioSourceFresh(trackID: string): $CancellablePromise<media$0.Source> {
+    return $Call.ByID(2183397351, trackID);
+}
+
+/**
+ * ResolvePlaybackURL returns a URL the WebView can load directly.
+ * 
+ * processed=true with a loopback server available returns the loopback URL for
+ * local and online tracks so the Web Audio graph can process them with CORS.
+ * processed=false keeps the fallback: /media/<id> for local/downloaded tracks
+ * and a fresh direct googlevideo URL for online tracks. refresh=true forces a
+ * new resolution/retry.
+ */
+export function ResolvePlaybackURL(trackID: string, refresh: boolean, processed: boolean): $CancellablePromise<string> {
+    return $Call.ByID(3113468028, trackID, refresh, processed);
 }
 
 /**

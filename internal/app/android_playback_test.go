@@ -27,7 +27,7 @@ func TestResolvePlaybackURLUsesPlatformMediaEndpointForLocalTracks(t *testing.T)
 	env.app.mediaURL = func(trackID string) string {
 		return "http://127.0.0.1:41234/media/" + trackID + "?token=test"
 	}
-	got, err := env.app.ResolvePlaybackURL(localID, false)
+	got, err := env.app.ResolvePlaybackURL(localID, false, true)
 	if err != nil {
 		t.Fatalf("ResolvePlaybackURL: %v", err)
 	}
@@ -36,8 +36,18 @@ func TestResolvePlaybackURLUsesPlatformMediaEndpointForLocalTracks(t *testing.T)
 		t.Fatalf("url = %q, want %q", got, want)
 	}
 
+	// processed=false keeps the relative asset URL even when the loopback
+	// server exists, so TinyDroid can fall back without audio effects.
+	got, err = env.app.ResolvePlaybackURL(localID, false, false)
+	if err != nil {
+		t.Fatalf("ResolvePlaybackURL fallback: %v", err)
+	}
+	if want := "/media/" + url.PathEscape(localID); got != want {
+		t.Fatalf("fallback url = %q, want %q", got, want)
+	}
+
 	env.app.mediaURL = nil
-	got, err = env.app.ResolvePlaybackURL(localID, false)
+	got, err = env.app.ResolvePlaybackURL(localID, false, true)
 	if err != nil {
 		t.Fatalf("ResolvePlaybackURL without endpoint: %v", err)
 	}
@@ -46,9 +56,25 @@ func TestResolvePlaybackURLUsesPlatformMediaEndpointForLocalTracks(t *testing.T)
 	}
 }
 
+func TestAudioCapabilitiesReportsLoopbackProbe(t *testing.T) {
+	env := newTestEnv(t)
+	env.app.mediaURL = func(trackID string) string { return "http://127.0.0.1:41234/media/" + trackID + "?token=test" }
+	env.app.mediaProbeURL = "http://127.0.0.1:41234/health?token=test"
+	caps := env.app.AudioCapabilities()
+	if !caps.Processed || caps.ProbeURL != env.app.mediaProbeURL {
+		t.Fatalf("caps = %+v", caps)
+	}
+	env.app.mediaURL = nil
+	env.app.mediaProbeURL = ""
+	caps = env.app.AudioCapabilities()
+	if caps.Processed || caps.Reason == "" {
+		t.Fatalf("fallback caps = %+v", caps)
+	}
+}
+
 func TestResolvePlaybackURLRejectsUnknownTrack(t *testing.T) {
 	env := newTestEnv(t)
-	if _, err := env.app.ResolvePlaybackURL("ytmusic:missing", false); err == nil {
+	if _, err := env.app.ResolvePlaybackURL("ytmusic:missing", false, false); err == nil {
 		t.Fatal("ResolvePlaybackURL accepted a missing track")
 	}
 }

@@ -4,6 +4,9 @@ import { MobileNowPlaying } from "./MobileNowPlaying";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
 
+const autoplayTracks = vi.hoisted(() => vi.fn());
+vi.mock("../../lib/api", () => ({ api: { autoplayTracks } }));
+
 vi.mock("../../player/clock", () => ({
   useDuration: () => 180000,
   usePlaybackTime: () => 30000,
@@ -104,5 +107,27 @@ describe("MobileNowPlaying", () => {
     } as never);
     render(<MobileNowPlaying />);
     expect(screen.getByRole("status")).toHaveTextContent("No se pudo cargar el audio. Vuelve a intentarlo.");
+  });
+
+  it("starts a mix from the current track without an account", async () => {
+    const enqueue = vi.fn(() => true);
+    const next = vi.fn();
+    autoplayTracks.mockResolvedValue([
+      { id: "ytmusic:m1", provider: "ytmusic", providerId: "m1", title: "Mix Song", artist: "Artist", album: "", durationMs: 1000, artworkUrl: "", externalUrl: "", audioUrl: "", playable: true, inLibrary: false, favorite: false, unavailable: false, note: "" },
+    ]);
+    usePlayer.setState({
+      current: track as never, queue: [track as never], index: 0, playing: true, loading: false, shuffleOrder: null,
+      repeat: "off", error: null, seekMs: vi.fn(), toggle: vi.fn(), next, previous: vi.fn(),
+      toggleShuffle: vi.fn(), setRepeat: vi.fn(), enqueue,
+    } as never);
+    useApp.setState({
+      setImmersive: vi.fn(), openArtist: vi.fn(), sidePanel: "lyrics", panelOpen: false,
+      setSidePanel: vi.fn(), openPanel: vi.fn(), notify: vi.fn(),
+    } as never);
+    render(<MobileNowPlaying />);
+    fireEvent.click(screen.getByRole("button", { name: "Mix de esta canción" }));
+    await vi.waitFor(() => expect(autoplayTracks).toHaveBeenCalledWith("t1", 15));
+    await vi.waitFor(() => expect(enqueue).toHaveBeenCalled());
+    expect(next).toHaveBeenCalled();
   });
 });

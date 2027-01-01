@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/LuiisDev21/stefani/internal/domain"
+	"github.com/LuiisDev21/stefani/internal/secret"
 )
 
 // Errors the UI can tell apart.
@@ -55,11 +56,12 @@ type Playlist struct {
 
 // Client reads the profile and talks to InnerTube with its cookies.
 type Client struct {
-	profiles []string
-	http     *http.Client
-	origin   string
-	webURL   string
-	cookies  func() ([]cookie, error)
+	profiles     []string
+	http         *http.Client
+	origin       string
+	webURL       string
+	cookies      func() ([]cookie, error)
+	sessionStore secret.Store
 
 	mu        sync.Mutex
 	version   string
@@ -104,8 +106,13 @@ func New(profiles ...string) *Client {
 	return c
 }
 
-// Available reports whether a profile exists at all, without touching the DB.
+// Available reports whether a profile or an injected session exists at all,
+// without touching the DB.
 func (c *Client) Available() bool {
+	if c.sessionStore != nil {
+		_, err := c.sessionStore.Get(sessionKey)
+		return err == nil
+	}
 	for _, profile := range c.profiles {
 		if profileExists(profile) {
 			return true

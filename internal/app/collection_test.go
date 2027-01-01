@@ -2,12 +2,113 @@ package app
 
 import (
 	"context"
+	"errors"
 	"testing"
 
+	"github.com/LuiisDev21/stefani/internal/catalog"
 	"github.com/LuiisDev21/stefani/internal/config"
 	"github.com/LuiisDev21/stefani/internal/domain"
 	"github.com/LuiisDev21/stefani/internal/ytaccount"
 )
+
+type fakePublicCatalog struct {
+	artistID string
+	col      catalog.Collection
+	home     []catalog.Shelf
+	err      error
+}
+
+func (f *fakePublicCatalog) FindArtist(context.Context, string) (string, error) {
+	return f.artistID, f.err
+}
+
+func (f *fakePublicCatalog) Collection(context.Context, string) (catalog.Collection, error) {
+	return f.col, f.err
+}
+
+func (f *fakePublicCatalog) Home(context.Context) ([]catalog.Shelf, error) {
+	return f.home, f.err
+}
+
+func TestOpenArtistUsesPublicCatalogWithoutAccount(t *testing.T) {
+	env := newTestEnv(t)
+	env.app.catalog = &fakePublicCatalog{
+		artistID: "UCartist",
+		col: catalog.Collection{
+			ID: "UCartist", Title: "Lana Del Rey", Kind: "artist",
+			Tracks: []domain.Track{{Provider: domain.ProviderYTMusic, ProviderID: "vid1", Title: "Video Games"}},
+		},
+	}
+	col, err := env.app.OpenArtist("Lana Del Rey")
+	if err != nil {
+		t.Fatalf("OpenArtist: %v", err)
+	}
+	if col.Title != "Lana Del Rey" || len(col.Tracks) != 1 {
+		t.Fatalf("collection = %+v", col)
+	}
+}
+
+func TestOpenCollectionUsesPublicCatalogWithoutAccount(t *testing.T) {
+	env := newTestEnv(t)
+	env.app.catalog = &fakePublicCatalog{col: catalog.Collection{
+		ID: "MPREalbum", Title: "Album", Kind: "album",
+		Tracks: []domain.Track{{Provider: domain.ProviderYTMusic, ProviderID: "vid2", Title: "Song"}},
+	}}
+	col, err := env.app.OpenCollection("MPREalbum")
+	if err != nil {
+		t.Fatalf("OpenCollection: %v", err)
+	}
+	if col.Title != "Album" || col.Kind != "album" || len(col.Tracks) != 1 {
+		t.Fatalf("collection = %+v", col)
+	}
+}
+
+func TestOpenCollectionMixUsesAnonymousRadio(t *testing.T) {
+	cfg := config.Default()
+	cfg.Features.YouTubeMusic = true
+	cat := &fakeCatalog{radio: []domain.Track{{
+		Provider: domain.ProviderYTMusic, ProviderID: "mix-track", Title: "Related Song",
+		Artist: "Artist", DurationMs: 180000,
+	}}}
+	env := newTestEnvFull(t, cfg, fakeStreamer(t), cat)
+	env.app.catalog = nil
+	col, err := env.app.OpenCollection("RDAMVMseed123")
+	if err != nil {
+		t.Fatalf("OpenCollection mix: %v", err)
+	}
+	if col.Kind != "mix" || len(col.Tracks) != 1 {
+		t.Fatalf("mix collection = %+v", col)
+	}
+	if !col.Tracks[0].Playable || col.Tracks[0].AudioURL != "/media/"+col.Tracks[0].ID {
+		t.Fatalf("mix track should be playable: %+v", col.Tracks[0])
+	}
+}
+
+func TestOpenCollectionMixWithoutSeedIsFriendly(t *testing.T) {
+	env := newTestEnv(t)
+	env.app.catalog = nil
+	if _, err := env.app.OpenCollection("RD"); err == nil || err.Error() != "no se pudo abrir esta colección" {
+		t.Fatalf("err = %v, want friendly collection error", err)
+	}
+}
+
+func TestOpenCollectionMixWithoutRadioIsFriendly(t *testing.T) {
+	cfg := config.Default()
+	cfg.Features.YouTubeMusic = true
+	env := newTestEnvFull(t, cfg, fakeStreamer(t), &fakeCatalog{radioErr: errors.New("radio down")})
+	env.app.catalog = nil
+	if _, err := env.app.OpenCollection("RDAMVMseed123"); err == nil || err.Error() != "no se pudo abrir esta colección" {
+		t.Fatalf("err = %v, want friendly collection error", err)
+	}
+}
+
+func TestOpenArtistReturnsFriendlyNotFound(t *testing.T) {
+	env := newTestEnv(t)
+	env.app.catalog = &fakePublicCatalog{err: catalog.ErrNotFound}
+	if _, err := env.app.OpenArtist("Nobody"); err == nil || err.Error() != "no encontramos ese artista" {
+		t.Fatalf("err = %v", err)
+	}
+}
 
 func TestPlayShelfItemDoesNotStoreTheCardKindAsArtist(t *testing.T) {
 	env := newTestEnv(t)

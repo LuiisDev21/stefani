@@ -82,6 +82,11 @@ func (a *App) openLoginPage(url string) error {
 // exits; the main process is notified when it has closed and the profile is
 // readable.
 func (a *App) ConnectAccount() error {
+	if a.nativeAccountLogin {
+		// Android opens its own WebView from appStore and keeps the connecting
+		// state locally until account:closed.
+		return nil
+	}
 	if a.loginOpen != nil && a.loginOpen() {
 		return nil
 	}
@@ -126,6 +131,15 @@ func (a *App) AccountWindowClosed(issue string) {
 // SignOutAccount opens Google's logout page in the login helper; the session
 // refreshes when the helper exits and releases the cookie store.
 func (a *App) SignOutAccount() error {
+	if a.nativeAccountLogin {
+		if a.account != nil {
+			if err := a.account.ClearSession(); err != nil {
+				return err
+			}
+		}
+		a.setAccountConnecting(false)
+		return nil
+	}
 	if err := a.openLoginPage(logoutURL); err != nil {
 		return err
 	}

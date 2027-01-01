@@ -2,12 +2,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SearchResult } from "../lib/types";
 
 const searchMock = vi.hoisted(() => vi.fn());
+const connectAccountMock = vi.hoisted(() => vi.fn());
+const signOutAccountMock = vi.hoisted(() => vi.fn());
+const accountStatusMock = vi.hoisted(() => vi.fn());
+const refreshAccountMock = vi.hoisted(() => vi.fn());
 vi.mock("../lib/api", () => ({
-  api: { search: searchMock },
+  api: {
+    search: searchMock,
+    connectAccount: connectAccountMock,
+    signOutAccount: signOutAccountMock,
+    accountStatus: accountStatusMock,
+    refreshAccount: refreshAccountMock,
+    accountPlaylists: vi.fn().mockResolvedValue([]),
+  },
   errorMessage: (error: unknown) => (error instanceof Error ? error.message : String(error)),
 }));
 
-import { useApp } from "./appStore";
+import { handleAccountClosedEvent, useApp } from "./appStore";
+import { setAndroidPlatform } from "../lib/platform";
 
 function result(query: string): SearchResult {
   return { query, items: [], providers: [], notice: "" };
@@ -25,7 +37,9 @@ function deferred<T>() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  useApp.setState({ searchQuery: "", searchResult: null, searching: false, toast: null });
+  setAndroidPlatform(false);
+  accountStatusMock.mockResolvedValue({ connected: false, name: "", email: "", avatar: "", playlists: 0, locked: false, connecting: false, expired: false });
+  useApp.setState({ searchQuery: "", searchResult: null, searching: false, toast: null, account: null });
 });
 
 afterEach(() => {
@@ -107,5 +121,58 @@ describe("appStore toast lifetime", () => {
     expect(useApp.getState().toast).toBeNull();
     await vi.advanceTimersByTimeAsync(6000);
     expect(useApp.getState().toast).toBeNull();
+  });
+});
+
+describe("appStore Android account bridge", () => {
+  it("opens the native login WebView without calling Go ConnectAccount", async () => {
+    setAndroidPlatform(true);
+    const start = vi.fn();
+    (window as unknown as { wails?: { stefaniStartGoogleLogin?: () => void } }).wails = {
+      stefaniStartGoogleLogin: start,
+    };
+    await useApp.getState().connectAccount();
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(connectAccountMock).not.toHaveBeenCalled();
+    expect(useApp.getState().account?.connecting).toBe(true);
+  });
+
+  it("clears the native login cookies after Go clears the secure session", async () => {
+    setAndroidPlatform(true);
+    const clear = vi.fn();
+    (window as unknown as { wails?: { stefaniClearGoogleSession?: () => void } }).wails = {
+      stefaniClearGoogleSession: clear,
+    };
+    signOutAccountMock.mockResolvedValue(undefined);
+    await useApp.getState().signOutAccount();
+    expect(signOutAccountMock).toHaveBeenCalledTimes(1);
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(useApp.getState().accountPlaylists).toEqual([]);
+  });
+});
+
+describe("appStore account closed events", () => {
+  it("maps blocked and cancelled issues to account state and clears account data", () => {
+    useApp.setState({
+      account: { connected: true, name: "Name", email: "name@example.com", avatar: "", playlists: 2, locked: false, connecting: false, expired: false },
+      accountPlaylists: [{ id: "p1", title: "List", subtitle: "1", cover: "" }],
+      homeFeed: [{ title: "Feed", items: [] }],
+    });
+    handleAccountClosedEvent({ data: { issue: "blocked" } });
+    expect(useApp.getState().account).toMatchObject({ connected: false, connecting: false, loginIssue: "blocked" });
+    expect(useApp.getState().accountPlaylists).toEqual([]);
+    expect(useApp.getState().homeFeed).toEqual([]);
+    expect(useApp.getState().toast?.message).toContain("Google no permite iniciar sesión");
+
+    useApp.setState({ toast: null, account: { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: false, connecting: true, expired: false } });
+    handleAccountClosedEvent({ data: { issue: "cancelled" } });
+    expect(useApp.getState().account?.loginIssue).toBe("cancelled");
+    expect(useApp.getState().toast?.message).toContain("No se completó el inicio de sesión");
+  });
+
+  it("refreshes the account when the login window closes without an issue", async () => {
+    refreshAccountMock.mockResolvedValue({ connected: false, name: "", email: "", avatar: "", playlists: 0, locked: false, connecting: false, expired: false });
+    handleAccountClosedEvent({ data: { issue: "" } });
+    await vi.waitFor(() => expect(refreshAccountMock).toHaveBeenCalledTimes(1));
   });
 });

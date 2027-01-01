@@ -135,6 +135,108 @@ func (y *YTMusic) Search(ctx context.Context, query string, limit int) ([]domain
 
 var errStaleCredentials = errors.New("stale innertube credentials")
 
+// BrowseDocument reads one public browse page as raw JSON. It uses the same
+// anonymous WEB_REMIX credentials as Search and never sends cookies.
+func (y *YTMusic) BrowseDocument(ctx context.Context, browseID string) (any, error) {
+	browseID = strings.TrimSpace(browseID)
+	if browseID == "" {
+		return nil, fmt.Errorf("empty browse id")
+	}
+	browse := y.browse
+	if browse == "" {
+		base := strings.TrimSuffix(strings.TrimSuffix(y.baseURL, "/"), "/search")
+		browse = base + "/browse"
+	}
+	return y.document(ctx, browse, map[string]any{"browseId": browseID})
+}
+
+// SearchDocument reads a general search response as raw JSON. An empty params
+// string asks for the general tab instead of the Songs filter.
+func (y *YTMusic) SearchDocument(ctx context.Context, query, params string) (any, error) {
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return nil, fmt.Errorf("empty search query")
+	}
+	payload := map[string]any{"query": query}
+	if strings.TrimSpace(params) != "" {
+		payload["params"] = params
+	}
+	return y.document(ctx, y.baseURL, payload)
+}
+
+func (y *YTMusic) document(ctx context.Context, endpoint string, payload map[string]any) (any, error) {
+	for attempt := 0; attempt < 2; attempt++ {
+		doc, err := y.documentOnce(ctx, endpoint, payload)
+		if err != nil && errors.Is(err, errStaleCredentials) && attempt == 0 {
+			y.invalidateCredentials()
+			continue
+		}
+		return doc, err
+	}
+	return nil, fmt.Errorf("%w: no se pudo refrescar la sesión anónima", ErrUnavailable)
+}
+
+func (y *YTMusic) documentOnce(ctx context.Context, endpoint string, payload map[string]any) (any, error) {
+	apiKey, version, err := y.credentials(ctx)
+	if err != nil {
+		return nil, err
+	}
+	envelope := map[string]any{
+		"context": map[string]any{
+			"client": map[string]any{
+				"clientName":    "WEB_REMIX",
+				"clientVersion": version,
+				"hl":            "es",
+				"gl":            "US",
+			},
+			"user": map[string]any{"lockedSafetyMode": false},
+		},
+	}
+	for _, key := range []string{"browseId", "query", "params"} {
+		if value, ok := payload[key]; ok && value != nil && value != "" {
+			envelope[key] = value
+		}
+	}
+	body, err := json.Marshal(envelope)
+	if err != nil {
+		return nil, fmt.Errorf("encode catalog request: %w", err)
+	}
+	separator := "?"
+	if strings.Contains(endpoint, "?") {
+		separator = "&"
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost,
+		endpoint+separator+"key="+apiKey+"&prettyPrint=false", bytes.NewReader(body))
+	if err != nil {
+		return nil, fmt.Errorf("build catalog request: %w", err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("Origin", "https://music.youtube.com")
+	req.Header.Set("Accept-Language", "es-ES,es;q=0.9,en;q=0.8")
+	resp, err := y.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden ||
+		resp.StatusCode == http.StatusBadRequest {
+		return nil, fmt.Errorf("%w: status %d", errStaleCredentials, resp.StatusCode)
+	}
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%w: catalog answered %d", ErrUnavailable, resp.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 16<<20))
+	if err != nil {
+		return nil, fmt.Errorf("%w: read catalog response: %v", ErrUnavailable, err)
+	}
+	var doc any
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return nil, fmt.Errorf("%w: catalog response is not JSON: %v", ErrUnavailable, err)
+	}
+	return doc, nil
+}
+
 // songsFilter is the InnerTube search parameter for the "Songs" tab. Without
 // it the endpoint answers with the general tab: podcasts, interviews and
 // reaction videos whose titles have nothing to do with the song being searched.

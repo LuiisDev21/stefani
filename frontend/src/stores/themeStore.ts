@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import {
+  APPLE_THEME_ID,
   applyTheme,
   dominantAccent,
   isAccentMode,
@@ -12,6 +13,7 @@ import {
   type AccentMode,
   type ThemeId,
 } from "../lib/theme";
+import { isAndroidPlatform } from "../lib/platform";
 
 /**
  * Appearance state: the selected theme tokens plus how --color-accent is
@@ -65,7 +67,8 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 
   initTheme: () => {
-    const themeId = loadStoredTheme();
+    const stored = loadStoredTheme();
+    const themeId = isAndroidPlatform() && stored === APPLE_THEME_ID ? "stefani" : stored;
     const accentMode = loadStoredAccentMode();
     let immersiveCoverPulse = true;
     try { immersiveCoverPulse = window.localStorage.getItem(IMMERSIVE_PULSE_KEY) !== "off"; } catch { /* Optional storage. */ }
@@ -75,7 +78,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   },
 
   setTheme: (id) => {
-    if (!isThemeId(id)) return;
+    if (!isThemeId(id) || (isAndroidPlatform() && id === APPLE_THEME_ID)) return;
     persistThemeId(id);
     const { accentMode, coverAccent } = get();
     set({ themeId: id });

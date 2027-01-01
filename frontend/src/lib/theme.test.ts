@@ -3,6 +3,9 @@ import { contrastRatio } from "./lyricContrast";
 import { installMemoryStorage } from "../test/memoryStorage";
 import {
   ACCENT_STORAGE_KEY,
+  APPLE_THEME_ID,
+  DESKTOP_THEME_IDS,
+  MOBILE_THEME_IDS,
   THEME_STORAGE_KEY,
   THEME_TOKENS,
   accentFromPixels,
@@ -76,7 +79,7 @@ describe("theme presets", () => {
   it("keeps text and common controls readable in the colour palettes", () => {
     const parse = (hex: string): [number, number, number] =>
       [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16)) as [number, number, number];
-    for (const id of ["medianoche", "vino", "bosque", "niebla", "paradise"] as const) {
+    for (const id of ["medianoche", "vino", "bosque", "niebla", "paradise", "apple"] as const) {
       const t = THEME_TOKENS[id];
       const contrast = (a: string, b: string) => contrastRatio(parse(t[a]), parse(t[b]));
       for (const fg of ["ink", "body", "muted", "faint", "ash", "accent"]) {
@@ -104,6 +107,7 @@ describe("theme presets", () => {
     expect(themeAppearance("artpop")).toBe("dark");
     expect(themeAppearance("joanne")).toBe("light");
     expect(themeAppearance("paradise")).toBe("dark");
+    expect(themeAppearance("apple")).toBe("dark");
     expect(themeAppearance("papel")).toBe("light");
     expect(themeAppearance("niebla")).toBe("light");
     expect(themeAppearance("unknown")).toBe("dark");
@@ -115,17 +119,29 @@ describe("theme presets", () => {
     expect(nextThemeId("medianoche")).toBe("vino");
     expect(nextThemeId("vino")).toBe("bosque");
     expect(nextThemeId("bosque")).toBe("niebla");
-    expect(nextThemeId("niebla")).toBe("artpop");
+    expect(nextThemeId("niebla")).toBe("apple");
+    expect(nextThemeId("apple")).toBe("artpop");
     expect(nextThemeId("artpop")).toBe("joanne");
     expect(nextThemeId("joanne")).toBe("paradise");
     expect(nextThemeId("paradise")).toBe("stefani");
     expect(nextThemeId("unknown")).toBe("papel");
   });
 
+  it("keeps Apple desktop-only and the nine mobile themes unchanged", () => {
+    expect(DESKTOP_THEME_IDS).toHaveLength(10);
+    expect(MOBILE_THEME_IDS).toHaveLength(9);
+    expect(APPLE_THEME_ID).toBe("apple");
+    expect(MOBILE_THEME_IDS).not.toContain("apple");
+    expect(THEME_TOKENS.apple["--color-bg"]).toBe("#0f0f10");
+    expect(THEME_TOKENS.apple["--color-ink"]).toBe("#f5f5f5");
+    expect(THEME_TOKENS.apple["--color-accent"]).toBe("#ffffff");
+  });
+
   it("validates theme ids, accent modes and hex colours", () => {
     expect(isThemeId("papel")).toBe(true);
     expect(isThemeId("bosque")).toBe(true);
     expect(isThemeId("paradise")).toBe(true);
+    expect(isThemeId("apple")).toBe(true);
     expect(isThemeId("claro")).toBe(false);
     expect(isAccentMode("cover")).toBe(true);
     expect(isAccentMode("portada")).toBe(false);
@@ -167,6 +183,9 @@ describe("applyTheme", () => {
 
     expect(root.style.getPropertyValue("--color-accent")).toBe("#ee2f2f");
     expect(root.style.getPropertyValue("--color-on-accent")).toBe("#0b0b0c");
+    expect(root.dataset.stefaniAccent).toBe("cover");
+    applyTheme(root, "stefani");
+    expect(root.dataset.stefaniAccent).toBe("theme");
   });
 
   it("ignores an invalid accent and keeps the theme's own", () => {
@@ -176,6 +195,7 @@ describe("applyTheme", () => {
     applyTheme(root, "stefani", "#fff");
     expect(root.style.getPropertyValue("--color-accent")).toBe("#ffffff");
     expect(root.style.getPropertyValue("--color-on-accent")).toBe("#000000");
+    expect(root.dataset.stefaniAccent).toBe("theme");
 
     applyTheme(root, "papel");
     expect(root.style.getPropertyValue("--color-accent")).toBe("#1d1b17");
@@ -219,6 +239,21 @@ describe("stored preferences", () => {
     expect(root.style.getPropertyValue("--color-accent")).toBe("#abcdef");
     applyTheme(root, "paradise");
     expect(root.style.getPropertyValue("--color-accent")).toBe("#e7c47e");
+  });
+
+  it("persists Apple and keeps its neutral accent when there is no cover", () => {
+    persistThemeId("apple");
+    expect(loadStoredTheme()).toBe("apple");
+    const root = document.createElement("div");
+    applyTheme(root, "apple");
+    expect(root.dataset.stefaniTheme).toBe("apple");
+    expect(root.dataset.stefaniAccent).toBe("theme");
+    expect(root.style.getPropertyValue("--color-bg")).toBe("#0f0f10");
+    expect(root.style.getPropertyValue("--color-accent")).toBe("#ffffff");
+    applyTheme(root, "apple", "#ee2f2f");
+    expect(root.dataset.stefaniAccent).toBe("cover");
+    expect(root.style.getPropertyValue("--color-accent")).toBe("#ee2f2f");
+    expect(root.style.getPropertyValue("--color-on-accent")).toBe("#0b0b0c");
   });
 
   it("reads a JSON-encoded string and ignores garbage values", () => {

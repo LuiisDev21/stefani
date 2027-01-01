@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { clampPanelWidth, readPanelWidth, writePanelWidth } from "../../lib/panelWidth";
 
 /** Shared by lyrics, About and queue so switching tabs keeps one width. The key
@@ -36,6 +36,17 @@ export function SidePanel({
   const widthRef = useRef(width);
   widthRef.current = width;
   const drag = useRef<{ x: number; width: number } | null>(null);
+
+  // Keep the desktop floating transport inside the main column when this
+  // panel is open, so the pill never sits on top of the reading surface.
+  useEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".app-shell");
+    if (!shell) return;
+    shell.style.setProperty("--stage-sidepanel-width", `${width}px`);
+    return () => {
+      shell.style.removeProperty("--stage-sidepanel-width");
+    };
+  }, [width]);
 
   const commitWidth = (value: number) => {
     const next = clampPanelWidth(value, SIDE_PANEL_WIDTH_MIN, SIDE_PANEL_WIDTH_MAX, SIDE_PANEL_WIDTH_DEFAULT);

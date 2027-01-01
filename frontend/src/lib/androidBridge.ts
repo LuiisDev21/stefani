@@ -15,6 +15,32 @@ export interface AndroidPlaybackState {
 
 interface AndroidWails {
   stefaniPlayback?: (json: string) => void;
+  stefaniStartGoogleLogin?: () => void;
+  stefaniClearGoogleSession?: () => void;
+}
+
+/** Opens the Android login WebView. Returns false when the bridge is absent. */
+export function startAndroidGoogleLogin(): boolean {
+  try {
+    const wails = (window as unknown as { wails?: AndroidWails }).wails;
+    if (wails && typeof wails.stefaniStartGoogleLogin === "function") {
+      wails.stefaniStartGoogleLogin();
+      return true;
+    }
+  } catch {
+    // The native interface is optional in browser previews/tests.
+  }
+  return false;
+}
+
+/** Removes the Android login WebView cookies after the Go session is cleared. */
+export function clearAndroidGoogleSession(): void {
+  try {
+    const wails = (window as unknown as { wails?: AndroidWails }).wails;
+    wails?.stefaniClearGoogleSession?.();
+  } catch {
+    // Best effort; the secure session is already cleared by Go.
+  }
 }
 
 export function sendAndroidPlayback(state: AndroidPlaybackState): void {

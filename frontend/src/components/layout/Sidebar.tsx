@@ -7,7 +7,7 @@ import {
   PanelLeftOpen,
   Upload,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "../../lib/cn";
 import { clampPanelWidth, readPanelWidth, writePanelWidth } from "../../lib/panelWidth";
 import { useApp, type View } from "../../stores/appStore";
@@ -75,6 +75,17 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
   const widthRef = useRef(width);
   widthRef.current = width;
   const drag = useRef<{ x: number; width: number } | null>(null);
+
+  // The floating transport in the desktop theme needs to know where the
+  // navigation column ends, including after collapsing or dragging it.
+  useEffect(() => {
+    const shell = document.querySelector<HTMLElement>(".app-shell");
+    if (!shell) return;
+    shell.style.setProperty("--stage-sidebar-width", `${collapsed ? COLLAPSED_WIDTH : width}px`);
+    return () => {
+      shell.style.removeProperty("--stage-sidebar-width");
+    };
+  }, [collapsed, width]);
 
   const navigate = (target: View) => {
     go(target);

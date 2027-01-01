@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"github.com/LuiisDev21/stefani/internal/about"
 	"github.com/LuiisDev21/stefani/internal/ai"
 	"github.com/LuiisDev21/stefani/internal/brand"
+	"github.com/LuiisDev21/stefani/internal/catalog"
 	"github.com/LuiisDev21/stefani/internal/config"
 	"github.com/LuiisDev21/stefani/internal/domain"
 	"github.com/LuiisDev21/stefani/internal/downloads"
@@ -38,6 +40,13 @@ import (
 // Emitter publishes events to the frontend.
 type Emitter interface {
 	Emit(name string, data ...any) bool
+}
+
+// Catalog reads public artists, albums, playlists and mixes without cookies.
+type Catalog interface {
+	FindArtist(ctx context.Context, name string) (string, error)
+	Collection(ctx context.Context, id string) (catalog.Collection, error)
+	Home(ctx context.Context) ([]catalog.Shelf, error)
 }
 
 // FilePicker opens native dialogs. It is an interface so the app layer can be
@@ -72,6 +81,12 @@ type Deps struct {
 	Emitter      Emitter
 	Opener       Opener
 	Account      *ytaccount.Client
+	// Catalog reads public artists, albums, playlists and mixes without a
+	// YouTube account. Nil keeps the authenticated account fallback.
+	Catalog Catalog
+	// NativeAccountLogin means the Android frontend opens its own login WebView;
+	// ConnectAccount/SignOutAccount do not launch the desktop helper process.
+	NativeAccountLogin bool
 	// OpenAccountLogin starts the login helper process that shows the WebView
 	// sign-in window. The helper owns its own profile; the main process reads
 	// the session only after the helper exits and releases the cookie store.
@@ -87,6 +102,9 @@ type Deps struct {
 	// /media/<id> route used by the desktop asset server; Android passes the
 	// loopback HTTP server URL so Range requests stay streaming.
 	MediaURL func(trackID string) string
+	// MediaProbeURL is the loopback /health URL used by the Android WebView to
+	// decide whether audio processing is available.
+	MediaProbeURL string
 	// DefaultDownloadsRoot is the platform default download folder. Empty
 	// disables the download manager in tests that do not need it.
 	DefaultDownloadsRoot string
@@ -96,22 +114,24 @@ type Deps struct {
 
 // App is the bound service.
 type App struct {
-	db           *storage.DB
-	configs      *config.Store
-	secrets      secret.Store
-	music        *music.Service
-	lyrics       *lyrics.Service
-	phon         *phonetics.Service
-	about        *about.Service
-	translations *translator.Client
-	ai           *ai.Client
-	streamer     *music.YtDlp
-	localPhon    *phonetics.LocalEngine
-	log          *slog.Logger
-	picker       FilePicker
-	emitter      Emitter
-	opener       Opener
-	account      *ytaccount.Client
+	db                 *storage.DB
+	configs            *config.Store
+	secrets            secret.Store
+	music              *music.Service
+	lyrics             *lyrics.Service
+	phon               *phonetics.Service
+	about              *about.Service
+	translations       *translator.Client
+	ai                 *ai.Client
+	streamer           *music.YtDlp
+	localPhon          *phonetics.LocalEngine
+	log                *slog.Logger
+	picker             FilePicker
+	emitter            Emitter
+	opener             Opener
+	account            *ytaccount.Client
+	nativeAccountLogin bool
+	catalog            Catalog
 	// collectionLoader, when set, replaces the account client for collection reads.
 	collectionLoader func(context.Context, string) (ytaccount.Collection, error)
 	health           healthState
@@ -127,6 +147,7 @@ type App struct {
 
 	onConfigChange func(config.Config)
 	mediaURL       func(trackID string) string
+	mediaProbeURL  string
 
 	downloads           *downloads.Manager
 	defaultDownloadsDir string
@@ -160,11 +181,14 @@ func New(d Deps) *App {
 		emitter:             d.Emitter,
 		opener:              d.Opener,
 		account:             d.Account,
+		nativeAccountLogin:  d.NativeAccountLogin,
+		catalog:             d.Catalog,
 		openLogin:           d.OpenAccountLogin,
 		loginOpen:           d.LoginOpen,
 		cfg:                 d.Config,
 		onConfigChange:      d.OnConfigChange,
 		mediaURL:            d.MediaURL,
+		mediaProbeURL:       d.MediaProbeURL,
 		defaultDownloadsDir: strings.TrimSpace(d.DefaultDownloadsRoot),
 		pickDownloadFolder:  d.PickDownloadFolder,
 	}
@@ -396,12 +420,10 @@ func (a *App) trackDTO(t domain.Track, inLibrary, favorite bool) TrackDTO {
 	return dto
 }
 
-// withAudioURL swaps the desktop relative media path for the platform's
-// playable URL (Android uses a loopback HTTP server with Range support).
+// withAudioURL keeps local/descargado URLs relative so the Android fallback
+// can use the asset bridge; Android chooses the loopback URL through
+// ResolvePlaybackURL when audio processing is available.
 func (a *App) withAudioURL(dto TrackDTO) TrackDTO {
-	if dto.Playable && dto.AudioURL != "" && a.mediaURL != nil {
-		dto.AudioURL = a.mediaURL(dto.ID)
-	}
 	return dto
 }
 
@@ -929,12 +951,44 @@ func (a *App) ResolveAudioSource(trackID string) (media.Source, error) {
 	return src, nil
 }
 
-// ResolvePlaybackURL returns a URL the WebView can load directly. Local files
-// use the in-process media route; YouTube Music returns a fresh googlevideo URL
-// so platforms whose network stack should not proxy multi-megabyte audio
-// (Android, including the TinyDroid compatibility layer) can stream it through
-// the WebView itself. refresh=true bypasses the cached signed URL.
-func (a *App) ResolvePlaybackURL(trackID string, refresh bool) (string, error) {
+// ResolveAudioSourceFresh bypasses the cached stream and asks the resolver for
+// a fresh URL. It is used by the loopback /media retry query.
+func (a *App) ResolveAudioSourceFresh(trackID string) (media.Source, error) {
+	ctx, cancel := a.opCtx()
+	defer cancel()
+	track, err := a.db.Track(ctx, trackID)
+	if err != nil {
+		return media.Source{}, media.ErrNoAudio
+	}
+	if track.AudioPath != "" {
+		return media.Source{Path: track.AudioPath}, nil
+	}
+	if !a.streamable(track) || a.streamer == nil {
+		return media.Source{}, media.ErrNoAudio
+	}
+	fresh, err := a.streamer.Recover(ctx, track.ProviderID)
+	if err != nil {
+		return a.ResolveAudioSource(trackID)
+	}
+	src := media.Source{URL: fresh.URL}
+	src.Refresh = func(ctx context.Context) (media.Source, error) {
+		next, err := a.streamer.Recover(ctx, track.ProviderID)
+		if err != nil {
+			return media.Source{}, err
+		}
+		return media.Source{URL: next.URL}, nil
+	}
+	return src, nil
+}
+
+// ResolvePlaybackURL returns a URL the WebView can load directly.
+//
+// processed=true with a loopback server available returns the loopback URL for
+// local and online tracks so the Web Audio graph can process them with CORS.
+// processed=false keeps the fallback: /media/<id> for local/downloaded tracks
+// and a fresh direct googlevideo URL for online tracks. refresh=true forces a
+// new resolution/retry.
+func (a *App) ResolvePlaybackURL(trackID string, refresh bool, processed bool) (string, error) {
 	ctx, cancel := a.opCtx()
 	defer cancel()
 	track, err := a.db.Track(ctx, trackID)
@@ -942,13 +996,16 @@ func (a *App) ResolvePlaybackURL(trackID string, refresh bool) (string, error) {
 		return "", errors.New("no encontré esa canción")
 	}
 	if track.AudioPath != "" {
-		if a.mediaURL != nil {
-			return a.mediaURL(trackID), nil
+		if processed && a.mediaURL != nil {
+			return withMediaRetry(a.mediaURL(trackID), refresh), nil
 		}
 		return "/media/" + url.PathEscape(trackID), nil
 	}
 	if !a.streamable(track) || a.streamer == nil {
 		return "", errors.New("esta canción no se puede reproducir")
+	}
+	if processed && a.mediaURL != nil {
+		return withMediaRetry(a.mediaURL(trackID), refresh), nil
 	}
 	if refresh {
 		fresh, err := a.streamer.Recover(ctx, track.ProviderID)
@@ -964,6 +1021,17 @@ func (a *App) ResolvePlaybackURL(trackID string, refresh bool) (string, error) {
 		return "", errors.New("No se pudo cargar el audio de esta canción.")
 	}
 	return stream.URL, nil
+}
+
+func withMediaRetry(raw string, retry bool) string {
+	if !retry {
+		return raw
+	}
+	separator := "?"
+	if strings.Contains(raw, "?") {
+		separator = "&"
+	}
+	return raw + separator + "retry=" + strconv.FormatInt(time.Now().UnixNano(), 10)
 }
 
 // RecoverTrackStream resolves a fresh URL after the audio element rejected the

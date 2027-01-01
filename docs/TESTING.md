@@ -322,6 +322,64 @@ firmado y un perfil aislado. Abrir el EXE extraído del MSIX sirve para comproba
 el binario, pero no valida la identidad ni la activación del paquete. No guardes
 cookies, tokens ni URLs de redirección en registros o resultados de pruebas.
 
+### Audio Android, catálogo público y cuenta (005)
+
+- Backend: `go test ./internal/... -count=1` (incluye `internal/media`,
+  `internal/catalog`, `internal/ytaccount` y `internal/app`), `go vet ./...`.
+- Frontend: `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm build`.
+- E2E: `pnpm exec playwright test` (suite completa) y
+  `e2e/mobile-audio.spec.ts` / `e2e/mobile-account.spec.ts` para la shell móvil.
+- Android: `./gradlew :app:testDebugUnitTest`, `wails3 task android:build
+  ARCH=arm64`, `wails3 task android:assemble:apk`, instalación y prueba en
+  TinyDroid; la evidencia y limitaciones están en
+  `specs/005-android-audio-account/validation.md`.
+
+### Verificación 005 ejecutada (2026-12-31)
+
+- **Automática**: `go test ./internal/... -count=1` y `go vet ./...` verdes;
+  `pnpm test` (68 archivos / 360 pruebas), `pnpm exec tsc --noEmit` y
+  `pnpm build` verdes; Playwright suite completa **69 passed (3.1 m)**.
+- **Inicio sin sesión**: `App.HomeFeed` consulta el catálogo público anónimo
+  (`FEmusic_home` y `FEmusic_new_releases`) cuando no hay cuenta disponible o
+  la home de la cuenta no devuelve filas; Inicio deja de quedar vacío en un
+  primer uso. La prueba real del cliente anónimo devolvió 4 filas públicas
+  («Año Nuevo», «Mixes de canciones», «Álbumes y singles», «Vídeos musicales»);
+  la suite usa además un fixture `httptest` sin cookies.
+- **Convergencia 005 (T056–T064)**: se corrigió la reproducción del historial
+  local junto a la fila de cuenta (las pistas `local`/`demo` conservan su
+  proveedor e ID y no pasan por `api.playShelfItem`); se ampliaron
+  `GoogleLoginActivityTest`, `MobileSettingsView.test.tsx`, `appStore.test.ts` y
+  `mobile-account.spec.ts` (bloqueo, connect/signout por puente, limpieza de
+  cookies, importación con reproducción/descarga simuladas); se añadieron
+  `internal/app/audio_test.go`, pruebas `416`/`405` en `internal/media`, pruebas
+  de cancelación real de fundido y EQ en frontend, captura de logs sin cookies y
+  la actualización de `docs/ROADMAP.md`. Quedan abiertas T017/T058/T059 por
+  requerir dispositivo físico.
+- **SC-002 (medición en navegador móvil)**: 20 cambios de intensidad espacial
+  consecutivos, 20/20 aplicados y reflejados en menos de 1 s; no se midió el
+  silencio/corte audible en un dispositivo físico (TinyDroid usa fallback sin
+  Web Audio). La medición en hardware real queda pendiente.
+- **SC-006 (medición simulada)**: 10/10 intentos de mix desde una pista sin
+  cuenta llenaron la cola con una pista reproducible usando la ruta
+  `AutoplayTracks` interceptada en E2E; sin conexión se mostró «No hay un mix
+  disponible para esta canción» en 1/1. No se midió contra la red real de
+  YouTube Music en esta sesión.
+- **SC-007**: no se completó un login real de Google en Android; se verificaron
+  compilación/JVM, el puente nativo y la UI de estados (`blocked`/sin cuenta).
+  La medición de <2 min queda pendiente de dispositivo con cuenta.
+- **TinyDroid**: APK `bin/stefani.apk` (36 813 920 bytes) instalado y abierto en
+  `emulator-5554` (432×768); Inicio mostró la fila pública «Año Nuevo» sin
+  sesión (`tinydroid-home-public.png`). Ajustes > Audio mostró el aviso de fallback y los
+  controles de salida; Ajustes > Cuenta y el catálogo público se validaron en
+  E2E/WebView móvil. TinyDroid no permite `wm size` (la resolución se fija al
+  arrancar), así que la matriz de 360 px/200 %/9 temas se ejecutó en Playwright
+  y la prueba TinyDroid con `font_scale 2.0` quedó como muestra limitada
+  (`specs/005-android-audio-account/tinydroid-matrix-360-200.png`).
+- **Matriz 360 px / 200 % / 9 temas**: `e2e/mobile-settings-matrix.spec.ts`
+  pasó en los nueve temas (Audio con controles habilitados mediante
+  `AudioCapabilities` simulado y Cuenta en estado `blocked`), sin overflow
+  horizontal en `.m-settings-scroll` ni en `.mobile-shell`.
+
 ### Refinamiento UI/UX Android (004)
 
 - Frontend: `pnpm test` (incluye `mobileTokens`, `useAdaptiveLayout`,
@@ -335,3 +393,11 @@ cookies, tokens ni URLs de redirección en registros o resultados de pruebas.
   TinyDroid/emulador. La matriz completa de temas/escalas y la verificación
   física de insets/háptica/FPS se registran en
   `specs/004-android-ui-ux-refinement/audit.md`.
+
+### Tema Apple de escritorio (006)
+
+- **Frontend**: `pnpm test -- --run` (68 archivos / 365 pruebas), `pnpm exec tsc --noEmit`, `pnpm build`.
+- **E2E**: `pnpm exec playwright test e2e/apple-theme.spec.ts` (6/6) y suite completa (75 passed, 3.4 m).
+- **Evidencia y matriz SC-001–SC-007**: `specs/006-apple-desktop-theme/validation.md`; capturas en `specs/006-apple-desktop-theme/screenshots/` (Inicio, playlist, inmersivo y Ajustes en 1280×720, 1440×900 y 1920×1080).
+- **Alcance**: solo escritorio; Android/móvil conserva sus nueve temas. Apple está en la sección normal de temas y su selección persiste en `stefani.theme`. Paleta `#0F0F10`/`#18181A`/`#212124`/`#2C2C30`, acento primario blanco y acento de control verde `#1ED760`, superficies suaves, álbum en la píldora flotante y modo letras en dos columnas con brillo por palabra; el modo de acento de portada adapta controles primarios/sliders/interruptores/progreso y restaura el acento del tema; la barra flotante es transparente alrededor, se limita a la columna central con márgenes de 16 px y respeta Mica/Acrílico/Transparente; tokens y reglas se aplican a toda la app, incluidos Ajustes, biblioteca, listas, descargas, autoplay/radio, menús, notificaciones y estados vacío/carga/error; el shell móvil ignora `stefani.theme=apple` y vuelve a `stefani` sin borrar la preferencia.
+- **Límite**: no se reconstruyó ni probó el instalador Windows empaquetado; la validación usó el frontend build y el servidor Go real del entorno E2E.

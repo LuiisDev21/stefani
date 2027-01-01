@@ -23,7 +23,7 @@ import {
 } from "../audio/settings";
 import { api } from "../lib/api";
 import { isAndroidPlatform } from "../lib/platform";
-import { ensureAudioElement } from "./playerStore";
+import { ensureAudioElement, setAudioProcessing } from "./playerStore";
 
 const SAVE_DELAY = 400;
 
@@ -32,6 +32,8 @@ interface AudioState {
   loaded: boolean;
   /** True when this machine cannot run Web Audio at all. */
   unsupported: string | null;
+  /** True when Android confirmed the loopback and the Web Audio graph is attached. */
+  processingEnabled: boolean;
   hrtf: boolean;
 
   load: () => Promise<void>;
@@ -106,17 +108,61 @@ export const useAudio = create<AudioState>((set, get) => {
     settings: defaultAudioSettings(),
     loaded: false,
     unsupported: null,
+    processingEnabled: false,
     hrtf: false,
 
     load: async () => {
       // The element and the graph are built here, once, before the panel is
-      // ever opened: reading the status earlier would always say "unsupported".
-      // Android plays through the native HTMLAudioElement: online streams are
-      // cross-origin without CORS, and a MediaElementSource would silence them.
-      const status = isAndroidPlatform()
-        ? { supported: false, hrtf: false, reason: "Android usa el audio nativo del WebView, sin Web Audio" }
-        : audioEngine.attach(ensureAudioElement());
+      // ever opened. On Android the loopback probe decides whether Web Audio
+      // can be attached safely; a failed probe keeps native playback.
+      let status: { supported: boolean; hrtf: boolean; reason?: string } = {
+        supported: false,
+        hrtf: false,
+        reason: "sin Web Audio",
+      };
+      if (!isAndroidPlatform()) {
+        setAudioProcessing(true);
+        status = audioEngine.attach(ensureAudioElement());
+        setAudioProcessing(status.supported);
+      } else {
+        setAudioProcessing(false);
+        let reason = "Android no pudo abrir el procesamiento de audio local.";
+        try {
+          const caps = await api.audioCapabilities();
+          if (caps?.processed && caps.probeUrl && typeof fetch === "function") {
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 2500);
+            try {
+              const response = await fetch(caps.probeUrl, {
+                mode: "cors",
+                cache: "no-store",
+                signal: controller.signal,
+              });
+              if (response.ok) {
+                setAudioProcessing(true);
+                status = audioEngine.attach(ensureAudioElement());
+                if (status.supported) {
+                  reason = "";
+                } else {
+                  setAudioProcessing(false);
+                  reason = status.reason ?? "este dispositivo no pudo iniciar el procesamiento de audio";
+                }
+              } else {
+                reason = "el servidor de audio local no respondió";
+              }
+            } finally {
+              clearTimeout(timeout);
+            }
+          } else if (!caps?.processed && caps?.reason) {
+            reason = caps.reason;
+          }
+        } catch {
+          setAudioProcessing(false);
+        }
+        if (!status.supported) status = { supported: false, hrtf: false, reason };
+      }
       set({
+        processingEnabled: status.supported,
         unsupported: status.supported ? null : status.reason ?? "sin Web Audio",
         hrtf: status.hrtf,
       });

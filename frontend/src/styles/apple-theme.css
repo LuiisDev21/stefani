@@ -1,0 +1,1654 @@
+/*
+  Apple desktop theme — desktop visual reference.
+  Scoped to html[data-stefani-theme="apple"] .app-shell so the Android/mobile
+  shell never receives these rules. Palette, typography, radii and spacing
+  follow the provided design system and the three desktop prototypes.
+*/
+
+html[data-stefani-theme="apple"] .app-shell {
+  position: relative;
+  --stage-sidebar-width: 232px;
+  --stage-sidepanel-width: 0px;
+  --apple-surface: #0f0f10;
+  --apple-container-low: #18181a;
+  --apple-container: #212124;
+  --apple-container-high: #2c2c30;
+  --apple-on-surface: #f5f5f5;
+  --apple-on-variant: #a1a1aa;
+  --apple-outline: #3a3a40;
+  --apple-outline-variant: #27272b;
+  --apple-primary: var(--color-accent);
+  --apple-on-primary: var(--color-on-accent);
+  --apple-accent: #1ed760;
+  --apple-card-blue: #2b4670;
+  --apple-card-purple: #37267a;
+  --apple-card-slate: #1b2336;
+  --apple-card-crimson: #7f1d1d;
+  --apple-card-ash: #4b5563;
+  --font-sans: "Instrument Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Red Hat Text", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  background-color: var(--apple-surface);
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+}
+
+/* A cover-derived accent drives both the primary controls and the green
+   control accent; leaving the mode restores Apple's neutral white/green. */
+html[data-stefani-theme="apple"][data-stefani-accent="cover"] .app-shell {
+  --apple-accent: var(--color-accent);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-workspace {
+  background: var(--apple-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content[data-view="home"] {
+  background: var(--apple-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content:not([data-view="home"]) {
+  background: linear-gradient(180deg, rgb(43 70 112 / 0.40) 0%, var(--apple-surface) 58%, var(--apple-surface) 100%);
+}
+
+/* With a window material active, let the native surface show through the
+   shell, sidebar and main column; floating controls keep their opaque surface. */
+html[data-stefani-theme="apple"][data-window-effect]:not([data-window-effect="solid"]) .app-shell {
+  background-color: color-mix(in srgb, var(--color-bg) var(--window-tint, 76%), transparent);
+}
+
+html[data-stefani-theme="apple"][data-window-effect]:not([data-window-effect="solid"]) .app-shell .app-sidebar.app-sidebar,
+html[data-stefani-theme="apple"][data-window-effect]:not([data-window-effect="solid"]) .app-shell #main-content,
+html[data-stefani-theme="apple"][data-window-effect]:not([data-window-effect="solid"]) .app-shell #main-content[data-view="home"],
+html[data-stefani-theme="apple"][data-window-effect]:not([data-window-effect="solid"]) .app-shell #main-content:not([data-view="home"]) {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* ---------- sidebar (240px, surface-container-low, 8px nav) ---------- */
+
+html[data-stefani-theme="apple"] .app-shell .app-sidebar.app-sidebar {
+  padding: 16px 12px;
+  background: var(--apple-container-low);
+  border-right: 1px solid var(--apple-outline-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-sidebar nav ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-sidebar nav button {
+  height: 40px;
+  border-radius: 8px;
+  padding-inline: 8px;
+  gap: 12px;
+  color: var(--apple-on-variant);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-sidebar nav button:hover {
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-sidebar button[aria-current="page"] {
+  border-radius: 8px;
+  background: var(--apple-container-high);
+  color: #ffffff;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlists > p {
+  margin: 12px 0 4px;
+  padding: 0 8px;
+  color: var(--apple-on-variant);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  text-transform: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlists button {
+  border-radius: 8px;
+  padding: 4px 8px;
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlists button:hover {
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlists button.bg-card {
+  background: var(--apple-container-high);
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-sidebar > div.mt-auto {
+  border-top-color: var(--apple-outline-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-sidebar > div.mt-auto button {
+  border-radius: 9999px;
+}
+
+/* ---------- top chrome (56px, pill search, pill history) ---------- */
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar {
+  height: 56px;
+  padding-inline: 24px;
+  background: var(--apple-surface);
+  border-bottom: 0;
+  backdrop-filter: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar [aria-label="STEFANI, ir al inicio"] {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  justify-content: center;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--apple-container);
+  box-shadow: none;
+  transition: background-color 120ms ease-out;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar [aria-label="STEFANI, ir al inicio"]:hover {
+  background: var(--apple-container-high);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar [aria-label="STEFANI, ir al inicio"] span {
+  display: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-history {
+  gap: 4px;
+  margin-left: 0;
+  padding: 4px;
+  border: 1px solid var(--apple-outline);
+  border-radius: 9999px;
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-history button {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-history button:enabled:hover {
+  background: var(--apple-container-high);
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-history button + button::before {
+  content: "";
+  position: absolute;
+  width: 1px;
+  height: 16px;
+  margin-left: -15px;
+  background: var(--apple-outline);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar input[role="combobox"] {
+  height: 40px;
+  border: 1px solid var(--apple-outline);
+  border-radius: 9999px;
+  background: var(--apple-container);
+  padding-left: 2.35rem;
+  padding-right: 3.8rem;
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  box-shadow: none;
+  transition: border-color 120ms ease-out;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar input[role="combobox"]::placeholder {
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar input[role="combobox"]:focus {
+  border-color: var(--apple-primary);
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--apple-outline);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell [data-testid="titlebar-settings"] {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell [data-testid="titlebar-settings"]:hover,
+html[data-stefani-theme="apple"] .app-shell .app-titlebar button.h-8.rounded-\[6px\] {
+  border-radius: 9999px;
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell .window-controls button {
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .window-controls button:hover:enabled {
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+}
+
+/* ---------- typography and shared controls ---------- */
+
+html[data-stefani-theme="apple"] .app-shell .stage-heading {
+  padding: 8px 24px 24px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-heading h1 {
+  color: var(--apple-on-surface);
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 42px;
+  letter-spacing: -0.5px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-heading p {
+  color: var(--apple-on-variant);
+  font-size: 14px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-content {
+  padding-inline: 24px;
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content[data-view="home"] .stage-content {
+  padding-top: 0;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-actions button,
+html[data-stefani-theme="apple"] .app-shell .stage-heading-actions button,
+html[data-stefani-theme="apple"] .app-shell .stage-collection-controls button,
+html[data-stefani-theme="apple"] .app-shell .stage-home-library button {
+  border-radius: 9999px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-actions button.bg-accent,
+html[data-stefani-theme="apple"] .app-shell .stage-heading-actions button.bg-accent,
+html[data-stefani-theme="apple"] .app-shell .stage-collection-controls button.bg-accent {
+  min-height: 38px;
+  padding-inline: 24px;
+  border-radius: 9999px;
+  background: var(--apple-primary);
+  color: var(--apple-on-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell [role="dialog"]:not(.immersive-enter) {
+  border: 1px solid var(--apple-outline);
+  border-radius: 16px;
+  background: var(--apple-container);
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.35);
+}
+
+html[data-stefani-theme="apple"] .app-shell [role="dialog"]:not(.immersive-enter) input:not([type="range"]),
+html[data-stefani-theme="apple"] .app-shell [role="dialog"]:not(.immersive-enter) select {
+  border-radius: 8px;
+  border-color: var(--apple-outline);
+  background: var(--apple-container-low);
+}
+
+html[data-stefani-theme="apple"] .app-shell [role="dialog"]:not(.immersive-enter) button {
+  border-radius: 9999px;
+}
+
+html[data-stefani-theme="apple"] .app-shell [role="status"] > div {
+  border-color: var(--apple-outline);
+  border-radius: 12px;
+  background: var(--apple-container-high);
+}
+
+/* ---------- home: Escuchar ahora cards + release rail ---------- */
+
+html[data-stefani-theme="apple"] .app-shell .apple-home-section-title {
+  margin: 0 0 12px;
+  color: var(--apple-on-surface);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content[data-view="home"] .stage-content > section:first-child {
+  margin-bottom: 32px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 230px));
+  justify-content: start;
+  align-items: stretch;
+  gap: 16px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button {
+  --apple-card-art: linear-gradient(135deg, #35547f, #4d6fa0);
+  --apple-card-panel: var(--apple-card-blue);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  background: var(--apple-card-panel);
+  color: #ffffff;
+  text-align: center;
+  box-shadow: none;
+  transition: transform 120ms ease-out;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button:nth-child(2) {
+  --apple-card-art: linear-gradient(135deg, var(--apple-card-purple) 0%, var(--apple-card-blue) 56%, rgb(30 215 96 / 0.50) 100%);
+  --apple-card-panel: var(--apple-card-purple);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button:nth-child(3) {
+  --apple-card-art: linear-gradient(135deg, #1b2336, #2b4670);
+  --apple-card-panel: var(--apple-card-slate);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button:nth-child(4) {
+  --apple-card-art: linear-gradient(135deg, #7f1d1d, #9b3434);
+  --apple-card-panel: var(--apple-card-crimson);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button:hover {
+  transform: scale(1.02);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button:focus-visible {
+  outline: 2px solid var(--apple-on-surface);
+  outline-offset: 2px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button > span:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--apple-card-art);
+  color: #ffffff;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button > span:first-child svg {
+  width: 58px;
+  height: 58px;
+  stroke-width: 1.8;
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.24));
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 14px 12px;
+  background: var(--apple-card-panel);
+  text-align: center;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button > span:nth-child(2) > span:first-child {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--apple-on-surface);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-filter-row button > span:nth-child(2) > span:nth-child(2) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.80);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  letter-spacing: 0.1px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-stefani-theme="apple"] .app-shell .home-now-playing {
+  border: 1px solid var(--apple-outline-variant);
+  border-radius: 12px;
+  background: var(--apple-container);
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .home-now-playing button {
+  border-radius: 9999px;
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content[data-view="home"] .stage-content h2 {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content[data-view="home"] .stage-content section[aria-label] {
+  margin-top: 24px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-artwork-rail {
+  gap: 16px;
+  padding-top: 2px;
+  padding-bottom: 6px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-artwork-rail > li {
+  width: clamp(138px, calc((100% - 80px) / 6), 190px);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-artwork-rail .home-shelf-art,
+html[data-stefani-theme="apple"] .app-shell .stage-artwork-rail .stage-media-cover {
+  border: 0;
+  border-radius: 12px;
+  background: var(--apple-container);
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-artwork-rail > li p:first-of-type {
+  margin-top: 8px;
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-artwork-rail > li p:last-of-type {
+  color: var(--apple-on-variant);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-rail-controls button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--apple-outline);
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content[data-view="home"] .stage-song-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 4px 16px;
+}
+
+/* ---------- cards, playlist hero and tables ---------- */
+
+html[data-stefani-theme="apple"] .app-shell .home-shelf-art,
+html[data-stefani-theme="apple"] .app-shell .stage-media-cover {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-header:not(.gaga-sleeve):not(.stage-artist-banner) {
+  margin: 0;
+  padding: 16px 24px 24px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-layout {
+  align-items: flex-end;
+  gap: 24px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-cover {
+  width: 192px !important;
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.35);
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-title {
+  margin: 0;
+  color: var(--apple-on-surface);
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 42px;
+  letter-spacing: -0.5px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-detail,
+html[data-stefani-theme="apple"] .app-shell .collection-description,
+html[data-stefani-theme="apple"] .app-shell .stage-artist-kind {
+  color: var(--apple-on-variant);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-actions {
+  gap: 12px;
+  margin-top: 18px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-header:not(.gaga-sleeve) .collection-actions button:not(.bg-accent) {
+  min-height: 36px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--apple-container-high);
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-header:not(.gaga-sleeve) .collection-actions button:not(.bg-accent):hover {
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-nav button,
+html[data-stefani-theme="apple"] .app-shell .collection-header:not(.gaga-sleeve) [aria-label] button {
+  border-radius: 9999px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-nav button {
+  border: 0;
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-header .rounded-full {
+  border-radius: 9999px;
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content:not([data-view="home"]) .stage-content {
+  padding-inline: 24px;
+  padding-top: 4px;
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content:not([data-view="home"]) .stage-content > div.mb-3 {
+  margin-bottom: 16px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-tablehead {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.75fr) minmax(120px, 1fr) 64px auto;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--apple-outline-variant);
+  color: var(--apple-on-variant);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+  text-transform: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-tablehead span:first-child {
+  text-align: center;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-tablehead span:nth-child(4) {
+  text-align: right;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1.75fr) minmax(120px, 1fr) 64px auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  transition: background-color 120ms ease-out;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row:hover,
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row:focus-within {
+  background: rgb(33 33 36 / 0.70);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row.bg-surface {
+  background: rgb(33 33 36 / 0.85);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row > button:first-child {
+  width: 28px;
+  height: 28px;
+  margin-inline: auto;
+  color: var(--apple-on-variant);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row > button:nth-child(2) {
+  min-width: 0;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row .stage-row-album {
+  display: block;
+  overflow: hidden;
+  color: var(--apple-on-variant);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row > span.w-9 {
+  width: auto;
+  color: var(--apple-on-variant);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row img,
+html[data-stefani-theme="apple"] .app-shell .stage-track-row img {
+  border-radius: 6px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-actions {
+  justify-content: flex-end;
+  color: var(--apple-on-variant);
+  opacity: 0.65;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row:hover .stage-playlist-actions,
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-row:focus-within .stage-playlist-actions {
+  opacity: 1;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-content .stage-track-row:not(.stage-playlist-row) {
+  min-height: 56px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-content .stage-track-row:not(.stage-playlist-row):hover,
+html[data-stefani-theme="apple"] .app-shell .stage-content .stage-track-row:not(.stage-playlist-row):focus-within {
+  background: rgb(33 33 36 / 0.70);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-content .stage-track-row:not(.stage-playlist-row).bg-surface {
+  background: rgb(33 33 36 / 0.85);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-content .stage-track-row .stage-row-album {
+  display: block;
+  color: var(--apple-on-variant);
+  font-size: 13px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-filter {
+  padding: 7px 12px;
+  border: 1px solid var(--apple-outline);
+  border-radius: 9999px;
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-filter input {
+  font-size: 13px;
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-filter input::placeholder {
+  color: var(--apple-on-variant);
+}
+
+/* ---------- settings ---------- */
+
+html[data-stefani-theme="apple"] .app-shell .settings-width {
+  padding-top: 8px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-nav-button {
+  border-radius: 8px;
+  padding: 8px 10px;
+  color: var(--apple-on-variant);
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-nav-button[aria-current] {
+  background: var(--apple-container-high);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section > section {
+  border: 1px solid var(--apple-outline-variant);
+  border-radius: 12px;
+  background: var(--apple-container-low);
+  padding: clamp(16px, 2vw, 24px);
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section input:not([type="range"]),
+html[data-stefani-theme="apple"] .app-shell .settings-section select {
+  border-radius: 8px;
+  border-color: var(--apple-outline);
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .border-line,
+html[data-stefani-theme="apple"] .app-shell .settings-section .border-line-soft {
+  border-color: var(--apple-outline-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section [role="group"] button:not(.theme-card) {
+  border-radius: 9999px;
+}
+
+/* ---------- floating bottom player pill ---------- */
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar,
+html[data-stefani-theme="apple"] .app-shell .app-playerbar.app-playerbar {
+  position: absolute;
+  z-index: 28;
+  left: calc(var(--stage-sidebar-width, 232px) + 16px);
+  right: calc(var(--stage-sidepanel-width, 0px) + 16px);
+  bottom: 12px;
+  display: flex;
+  justify-content: center;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-layout {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(80px, 230px) auto;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 820px);
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--apple-outline);
+  border-radius: 9999px;
+  background: var(--apple-container);
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.35);
+  pointer-events: auto;
+}
+
+/* Reserve room under scrolling content so the floating pill never hides it. */
+html[data-stefani-theme="apple"] .app-shell #main-content {
+  padding-bottom: 104px;
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content .stage-content {
+  padding-bottom: 104px;
+}
+
+html[data-stefani-theme="apple"] .app-shell #main-content[data-view="settings"] .stage-content {
+  padding-bottom: 116px;
+}
+
+/* Reference order: controls, now playing, utilities. */
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-layout > div:nth-child(1) {
+  order: 2;
+  max-width: 230px;
+  min-width: 0;
+  gap: 10px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-layout > div:nth-child(2) {
+  order: 1;
+  width: 100%;
+  min-width: 0;
+  gap: 4px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-layout > div:nth-child(3) {
+  order: 3;
+  gap: 2px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-sleeve {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-credits p:first-child {
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-credits p:nth-child(2) {
+  color: var(--apple-on-variant);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-credits .transport-album {
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--apple-on-variant);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main {
+  gap: 4px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main button {
+  border-radius: 9999px;
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main button:hover {
+  color: #ffffff;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main button.transport-play,
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main button.transport-play:hover,
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main button.transport-play:focus-visible,
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main button.transport-play:active {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  background: var(--apple-primary);
+  color: var(--apple-on-primary);
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main button.transport-play:hover {
+  background: var(--apple-primary);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-main button.transport-play svg {
+  color: inherit;
+  fill: currentColor;
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-output button {
+  border-radius: 9999px;
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-output button:hover {
+  background: var(--apple-container-high);
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-output .transport-volume {
+  display: none;
+}
+
+/* ---------- Apple immersive view (modo letras prototype) ---------- */
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] {
+  --lyric-emphasis: #f5f5f5;
+  --lyric-dim: #a1a1aa;
+  --lyric-faint: #8f8f98;
+  --lyric-glow-rgb: 245, 245, 245;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-rows: 56px minmax(0, 1fr) auto;
+  column-gap: 48px;
+  padding: 0 max(24px, calc((100vw - 1152px) / 2)) 24px;
+  overflow: hidden;
+  background-color: var(--apple-surface);
+  background-image: linear-gradient(135deg, #2c2c30 0%, #212124 48%, #0f0f10 100%);
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+  animation: none;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] > header {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  padding: 12px 0 0;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-capsule,
+html[data-stefani-theme="apple"] .immersive-apple-volume,
+html[data-stefani-theme="apple"] .immersive-apple-dock {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--apple-outline);
+  border-radius: 9999px;
+  background: var(--apple-container);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-capsule {
+  padding: 4px 6px;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-capsule button,
+html[data-stefani-theme="apple"] .immersive-apple-volume button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  color: var(--apple-on-variant);
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-capsule button {
+  width: 64px;
+  height: 28px;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-capsule button:hover,
+html[data-stefani-theme="apple"] .immersive-apple-volume button:hover {
+  background: var(--apple-container-high);
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-volume {
+  padding: 4px 12px 4px 4px;
+  gap: 8px;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-volume input[type="range"] {
+  width: clamp(72px, 7vw, 96px);
+  height: 4px;
+  cursor: pointer;
+  appearance: none;
+  border-radius: 9999px;
+  background: var(--apple-outline);
+  accent-color: var(--apple-primary);
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-volume input[type="range"]::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  appearance: none;
+  border-radius: 9999px;
+  background: var(--apple-primary);
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] > main {
+  display: contents;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] > main > section:first-child {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: center;
+  display: block;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] [data-sleeve-target] {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px !important;
+  background: linear-gradient(145deg, #34343a 0%, #1d1d21 100%);
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.35);
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] [data-sleeve-target] > div.flex {
+  color: rgb(255 255 255 / 0.62);
+  font-family: var(--font-display);
+  font-size: clamp(64px, 8vw, 112px);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] [data-sleeve-target] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] > main > section:first-child h2 {
+  margin-top: 16px;
+  overflow: hidden;
+  color: var(--apple-on-surface);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] > main > section:first-child p {
+  margin-top: 2px;
+  color: var(--apple-on-variant);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] > main > section:last-child {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  align-self: stretch;
+  min-height: 0;
+  padding: 56px 0 32px 24px;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] .lyric-scroll-immersive {
+  padding: 0 12px 90px 0;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] .lyric-scroll-immersive ol {
+  gap: 26px;
+  padding-top: 0;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] .lyric-scroll-immersive li {
+  filter: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] .lyric-scroll-immersive li[data-active="true"] {
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] [data-line-scale] {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.8vw, 36px) !important;
+  font-weight: 700 !important;
+  line-height: 42px !important;
+  letter-spacing: -0.5px !important;
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] .lyric-word {
+  color: var(--lyric-dim);
+}
+
+/* Keep the karaoke sweep: only the sung portion crosses to emphasis, while
+   the current word gets a stronger halo on top of the shared glow. */
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] .lyric-word[data-active-word="true"][data-halo]::before {
+  text-shadow:
+    0 0 0.12em rgba(var(--lyric-glow-rgb, 255, 255, 255), calc(var(--lyric-glow, 0) * 0.95)),
+    0 0 0.36em rgba(var(--lyric-glow-rgb, 255, 255, 255), calc(var(--lyric-glow, 0) * 0.85));
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] .lyric-word[data-active-word="true"]::after {
+  filter: drop-shadow(0 0 0.22em rgba(var(--lyric-glow-rgb, 255, 255, 255), calc(var(--lyric-glow, 0) * 0.75)));
+}
+
+html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] .immersive-apple-footer {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: none;
+  padding: 16px 0 0;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-progress {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-progress > span,
+html[data-stefani-theme="apple"] .immersive-apple-footer > span {
+  color: var(--apple-on-variant);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding-top: 4px;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-controls button {
+  border-radius: 9999px;
+  color: var(--apple-on-surface);
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-controls button:hover {
+  color: #ffffff;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-controls button.transport-play,
+html[data-stefani-theme="apple"] .immersive-apple-controls button.transport-play:hover,
+html[data-stefani-theme="apple"] .immersive-apple-controls button.transport-play:focus-visible,
+html[data-stefani-theme="apple"] .immersive-apple-controls button.transport-play:active {
+  width: 48px;
+  height: 48px;
+  background: var(--apple-primary);
+  color: var(--apple-on-primary);
+  box-shadow: none;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-controls button.transport-play:hover {
+  background: var(--apple-primary);
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-controls button.transport-play svg {
+  color: inherit;
+  fill: currentColor;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-dock {
+  position: absolute;
+  z-index: 20;
+  right: max(24px, calc((100vw - 1152px) / 2));
+  bottom: 20px;
+  padding: 4px;
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-dock button {
+  border-radius: 9999px;
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .immersive-apple-dock button:hover {
+  background: var(--apple-container-high);
+  color: var(--apple-on-surface);
+}
+
+/* ---------- app-wide surfaces: settings, library, panels, dialogs ---------- */
+
+html[data-stefani-theme="apple"] .app-shell h1,
+html[data-stefani-theme="apple"] .app-shell h2,
+html[data-stefani-theme="apple"] .app-shell h3,
+html[data-stefani-theme="apple"] .app-shell .font-display {
+  font-family: var(--font-display);
+}
+
+html[data-stefani-theme="apple"] .app-shell input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([role="combobox"]),
+html[data-stefani-theme="apple"] .app-shell textarea,
+html[data-stefani-theme="apple"] .app-shell select {
+  border-color: var(--apple-outline);
+  border-radius: 8px;
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+}
+
+html[data-stefani-theme="apple"] .app-shell input::placeholder,
+html[data-stefani-theme="apple"] .app-shell textarea::placeholder {
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell [role="switch"] {
+  border: 0;
+  background: var(--apple-outline);
+}
+
+html[data-stefani-theme="apple"] .app-shell [role="switch"][aria-checked="true"] {
+  background: var(--apple-accent);
+}
+
+html[data-stefani-theme="apple"] .app-shell [role="switch"][aria-checked="true"] > span {
+  background: var(--apple-on-primary);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(
+    to right,
+    var(--apple-accent) 0,
+    var(--apple-accent) var(--fill),
+    var(--apple-outline) var(--fill),
+    var(--apple-outline) 100%
+  );
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-slider::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  background: #ffffff;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-band::-webkit-slider-runnable-track {
+  width: 4px;
+  background: var(--apple-outline);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-band::-webkit-slider-thumb {
+  width: 16px;
+  height: 8px;
+  background: #ffffff;
+}
+
+html[data-stefani-theme="apple"] .app-shell .bg-accent.h-full,
+html[data-stefani-theme="apple"] .app-shell [role="progressbar"] > .bg-accent {
+  background: var(--apple-accent);
+}
+
+/* Select menus and search dropdowns */
+
+html[data-stefani-theme="apple"] .app-shell .stefani-select-trigger {
+  border: 1px solid var(--apple-outline);
+  border-radius: 9999px;
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-select-trigger:hover {
+  background: var(--apple-container-high);
+}
+
+/* Radix renders the select menu in a portal outside .app-shell, where the
+   Apple layer variables are not inherited; use the global theme tokens here. */
+html[data-stefani-theme="apple"] .stefani-select-content {
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.35);
+}
+
+html[data-stefani-theme="apple"] .stefani-select-item {
+  border-radius: 8px;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+html[data-stefani-theme="apple"] .stefani-select-item[data-highlighted] {
+  background: var(--color-card);
+  color: #ffffff;
+  outline: 2px solid var(--color-ink);
+  outline-offset: -2px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-select-content {
+  border: 1px solid var(--apple-outline);
+  border-radius: 12px;
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 0.35);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-select-item {
+  border-radius: 8px;
+  color: var(--apple-on-surface);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-select-item[data-highlighted] {
+  background: var(--apple-container-high);
+  color: #ffffff;
+  outline: 2px solid var(--apple-on-surface);
+  outline-offset: -2px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stefani-select-prefix {
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-titlebar [role="listbox"] button {
+  border-radius: 8px;
+}
+
+/* Settings */
+
+html[data-stefani-theme="apple"] .app-shell .settings-width {
+  max-width: 1120px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-index {
+  border-right: 1px solid var(--apple-outline-variant);
+  padding-right: 16px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-nav-label {
+  color: var(--apple-on-variant);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section > section > header:first-child h2,
+html[data-stefani-theme="apple"] .app-shell .settings-section > section > header:first-child h1 {
+  color: var(--apple-on-surface);
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: -0.2px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section > section > header:first-child p {
+  color: var(--apple-on-variant);
+  font-size: 13px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .theme-gallery {
+  gap: 12px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .theme-card {
+  border: 1px solid var(--apple-outline-variant);
+  border-radius: 12px;
+  background: var(--apple-container);
+  color: var(--apple-on-surface);
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, transform 120ms ease-out;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .theme-card:hover {
+  border-color: var(--apple-outline);
+  background: var(--apple-container-high);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .theme-card[aria-pressed="true"] {
+  border-color: var(--apple-primary);
+  background: var(--apple-container-high);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .theme-card .theme-name {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .theme-card .text-muted {
+  color: var(--apple-on-variant);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .theme-applied {
+  background: var(--apple-accent);
+  color: var(--apple-on-primary);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .bg-elevated,
+html[data-stefani-theme="apple"] .app-shell .settings-section .bg-card {
+  border-color: var(--apple-outline-variant);
+  border-radius: 12px;
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .rounded-\[10px\] {
+  border-radius: 12px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section details {
+  border: 1px solid var(--apple-outline-variant);
+  border-radius: 12px;
+  background: var(--apple-container);
+  padding: 12px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section button:not(.theme-card) {
+  border-radius: 9999px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section button.bg-accent {
+  background: var(--apple-primary);
+  color: var(--apple-on-primary);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section button[role="switch"][aria-checked="true"] {
+  background: var(--apple-accent);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section button[role="switch"][aria-checked="true"] > span {
+  background: var(--apple-on-primary);
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section .provider-mark {
+  border-radius: 9999px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .settings-section [aria-label="Proveedor"] button,
+html[data-stefani-theme="apple"] .app-shell .settings-section [aria-label="Acento"] button,
+html[data-stefani-theme="apple"] .app-shell .settings-section [aria-label="Efecto de ventana"] button {
+  border-radius: 9999px;
+}
+
+/* Library, favorites, downloads, playlist list */
+
+html[data-stefani-theme="apple"] .app-shell #main-content:not([data-view="home"]):not([data-view="settings"]) .stage-content > section:first-child h2,
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-cards + h2 {
+  font-family: var(--font-display);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 12px;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-cards > li {
+  border: 1px solid var(--apple-outline-variant);
+  border-radius: 12px;
+  background: var(--apple-container-low);
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-cards > li:hover {
+  border-color: var(--apple-outline);
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-cards > li > button {
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+html[data-stefani-theme="apple"] .app-shell section[aria-label="Descargas"] > ul > li {
+  border: 1px solid var(--apple-outline-variant);
+  border-radius: 12px;
+  background: var(--apple-container-low);
+}
+
+html[data-stefani-theme="apple"] .app-shell section[aria-label="Descargas"] .bg-surface {
+  background: var(--apple-container);
+}
+
+/* Collection and artist banners */
+
+html[data-stefani-theme="apple"] .app-shell .collection-header.stage-artist-banner {
+  margin: 16px 24px 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+html[data-stefani-theme="apple"] .app-shell .collection-header.stage-artist-banner .collection-title {
+  color: #ffffff;
+}
+
+/* Side panels (lyrics, queue, about) */
+
+html[data-stefani-theme="apple"] .app-shell .app-side-panel {
+  border-left: 1px solid var(--apple-outline-variant);
+  background: var(--apple-container-low);
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-panel-heading {
+  border-bottom-color: var(--apple-outline-variant);
+  color: var(--apple-on-surface);
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+html[data-stefani-theme="apple"] .app-shell .stage-queue-current {
+  border: 1px solid var(--apple-outline-variant);
+  border-radius: 12px;
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-side-panel li.rounded-lg:hover {
+  background: var(--apple-container);
+}
+
+html[data-stefani-theme="apple"] .app-shell .app-side-panel .stage-panel-inset {
+  border-color: var(--apple-outline-variant);
+}
+
+/* Playlist picker and other modal internals */
+
+html[data-stefani-theme="apple"] .app-shell [role="dialog"] [aria-label="Listas disponibles"] button {
+  border-radius: 8px;
+}
+
+html[data-stefani-theme="apple"] .app-shell [role="dialog"] [aria-label="Listas disponibles"] button:hover,
+html[data-stefani-theme="apple"] .app-shell [role="dialog"] [aria-label="Listas disponibles"] button[aria-pressed="true"] {
+  background: var(--apple-container-high);
+}
+
+html[data-stefani-theme="apple"] .app-shell .empty-state,
+html[data-stefani-theme="apple"] .app-shell [role="dialog"] .border-t {
+  border-color: var(--apple-outline-variant);
+}
+
+/* ---------- responsive desktop and reduced motion ---------- */
+
+@media (max-width: 1180px) {
+  html[data-stefani-theme="apple"] .app-shell .stage-filter-row {
+    grid-template-columns: repeat(2, minmax(0, 230px));
+  }
+
+  html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-layout > div:nth-child(1) {
+    max-width: 200px;
+  }
+}
+
+@media (max-width: 980px) {
+  html[data-stefani-theme="apple"] .immersive-enter[data-apple-theme="true"] {
+    column-gap: 20px;
+    padding-inline: 24px;
+  }
+}
+
+@media (max-width: 1023px) {
+  html[data-stefani-theme="apple"] .app-shell .app-playerbar,
+  html[data-stefani-theme="apple"] .app-shell .app-playerbar.app-playerbar {
+    left: 12px;
+    right: 12px;
+    bottom: 10px;
+  }
+}
+
+@media (max-width: 759px) {
+  html[data-stefani-theme="apple"] .app-shell .app-playerbar,
+  html[data-stefani-theme="apple"] .app-shell .app-playerbar.app-playerbar {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  html[data-stefani-theme="apple"] .app-shell .app-playerbar .transport-layout {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 28px;
+  }
+
+  html[data-stefani-theme="apple"] .app-shell .stage-filter-row {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-stefani-theme="apple"] .app-shell .home-shelf-art,
+  html[data-stefani-theme="apple"] .app-shell .stage-media-cover,
+  html[data-stefani-theme="apple"] .app-shell .shelf-play-affordance,
+  html[data-stefani-theme="apple"] .app-shell .media-play-disc,
+  html[data-stefani-theme="apple"] .app-shell .stage-filter-row button,
+  html[data-stefani-theme="apple"] .app-shell .app-sidebar nav button {
+    transition: none;
+  }
+}

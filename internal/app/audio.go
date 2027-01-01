@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/LuiisDev21/stefani/internal/storage"
@@ -15,6 +16,27 @@ const (
 	audioSettingsLimit = 16 << 10
 	audioSettingsWait  = 3 * time.Second
 )
+
+// AudioCapabilitiesDTO tells the WebView whether Android can route audio
+// through the loopback server and the Web Audio graph.
+type AudioCapabilitiesDTO struct {
+	Processed bool   `json:"processed"`
+	ProbeURL  string `json:"probeUrl,omitempty"`
+	Reason    string `json:"reason,omitempty"`
+}
+
+// AudioCapabilities returns the loopback probe URL when the media server is
+// running. The frontend performs the actual reachability probe; a failed probe
+// falls back to native audio without effects.
+func (a *App) AudioCapabilities() AudioCapabilitiesDTO {
+	if a.mediaURL == nil || strings.TrimSpace(a.mediaProbeURL) == "" {
+		return AudioCapabilitiesDTO{
+			Processed: false,
+			Reason:    "El procesamiento de audio no está disponible en este entorno.",
+		}
+	}
+	return AudioCapabilitiesDTO{Processed: true, ProbeURL: a.mediaProbeURL}
+}
 
 // AudioSettingsDTO carries the equaliser and the spatial settings as a JSON
 // document. The shape lives in the frontend, which is also the only place that

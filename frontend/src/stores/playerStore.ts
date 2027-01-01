@@ -73,7 +73,21 @@ let recovering = false;
 let wantsPlayback = false;
 let pendingMs: number | null = null;
 let savedAt = 0;
+let processingEnabled = false;
 const SESSION_KEY = "stefani:playback-session:v1";
+
+/** Android audio processing is enabled only after the loopback probe succeeds. */
+export function setAudioProcessing(enabled: boolean): void {
+  processingEnabled = enabled;
+  if (enabled && audio && !audioEngine.attached) {
+    audio.crossOrigin = "anonymous";
+    audioEngine.attach(audio);
+  }
+}
+
+export function isAudioProcessingEnabled(): boolean {
+  return processingEnabled;
+}
 
 function saveSession(force = false) {
   const { current, index, queue, shuffleOrder } = usePlayer.getState();
@@ -90,10 +104,12 @@ function ensureAudio(): HTMLAudioElement {
   const el = createAudio();
   el.setAttribute("data-stefani-player", "true");
   audio = el;
-  // Direct googlevideo streams are cross-origin and carry no CORS headers;
-  // routing them through Web Audio would silence them on Android. The native
-  // HTMLAudioElement output is the reliable path there.
-  if (!isAndroidPlatform()) audioEngine.attach(el);
+  // On Android the Web Audio graph is attached only when the loopback probe
+  // succeeded; a direct googlevideo URL without CORS would be silenced.
+  if (!isAndroidPlatform() || processingEnabled) {
+    if (isAndroidPlatform()) el.crossOrigin = "anonymous";
+    audioEngine.attach(el);
+  }
   window.addEventListener("pagehide", () => saveSession(true));
   return el;
 }
@@ -378,8 +394,10 @@ function describePlayError(error: unknown): string {
   return "No pude reproducir el audio.";
 }
 
-function needsDirectStream(track: Track): boolean {
-  return isAndroidPlatform() && track.provider === "ytmusic" && Boolean(track.audioUrl);
+function needsResolvedStream(track: Track): boolean {
+  if (!isAndroidPlatform()) return false;
+  if (processingEnabled) return Boolean(track.audioUrl);
+  return track.provider === "ytmusic" && Boolean(track.audioUrl);
 }
 
 /**
@@ -392,7 +410,8 @@ function handlePlaybackFailure(seq: number, attempt: number, track: Track, error
   if (handledAttempt === attempt) return;
   handledAttempt = attempt;
   const online = track.provider === "ytmusic" && Boolean(track.audioUrl);
-  if (online && recoveredForLoad !== seq) {
+  const resolved = needsResolvedStream(track);
+  if ((online || resolved) && recoveredForLoad !== seq) {
     recoveredForLoad = seq;
     recovering = true;
     const position = Math.round((audio?.currentTime ?? 0) * 1000);
@@ -402,9 +421,8 @@ function handlePlaybackFailure(seq: number, attempt: number, track: Track, error
     saveSession(true);
     usePlayer.setState({ playing: false, loading: true, error: null });
     clock.set({ playing: false });
-    const direct = needsDirectStream(track);
-    const freshURL = direct
-      ? api.playbackUrl(track.id, true)
+    const freshURL = resolved
+      ? api.playbackUrl(track.id, true, processingEnabled)
       : api.recoverTrackStream(track.id).then(
           () => `${track.audioUrl}${track.audioUrl.includes("?") ? "&" : "?"}retry=${seq}-${Date.now()}`,
         );
@@ -414,6 +432,7 @@ function handlePlaybackFailure(seq: number, attempt: number, track: Track, error
         recovering = false;
         const retryAttempt = ++attemptSeq;
         const el = ensureAudio();
+        if (isAndroidPlatform() && processingEnabled) el.crossOrigin = "anonymous";
         el.src = fresh;
         el.playbackRate = usePlayer.getState().rate;
         el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
@@ -459,20 +478,19 @@ function loadAndPlay(track: Track, autoplay: boolean, startMs = 0) {
   audioEngine.resetLoudness();
   clock.reset(track.durationMs || 0);
   if (pendingMs !== null) clock.set({ timeMs: pendingMs });
-  if (needsDirectStream(track)) {
-    // Android resolves the signed googlevideo URL on demand and lets the
-    // WebView fetch it directly, keeping range seeking and host networking.
-    // Stop the previous audio while that lookup is in flight: otherwise a
-    // failed skip leaves the old song sounding under the paused new track.
-    // Reset its clock too so "previous" right after a failed skip goes back
-    // instead of treating the stale old position as progress on the new track.
+  if (needsResolvedStream(track)) {
+    // Android resolves the URL on demand: the loopback URL when processing is
+    // available, or a direct googlevideo URL in the fallback path. Stop the
+    // previous audio while that lookup is in flight so a failed skip cannot
+    // leave the old song sounding under the paused new track.
     el.pause();
     try { el.currentTime = 0; } catch { /* No source loaded yet. */ }
     if (!autoplay) return;
     void api
-      .playbackUrl(track.id, false)
+      .playbackUrl(track.id, false, processingEnabled)
       .then((url) => {
         if (seq !== loadSeq || usePlayer.getState().current?.id !== track.id) return;
+        if (isAndroidPlatform() && processingEnabled) el.crossOrigin = "anonymous";
         el.src = url;
         el.playbackRate = usePlayer.getState().rate;
         el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;
@@ -481,6 +499,7 @@ function loadAndPlay(track: Track, autoplay: boolean, startMs = 0) {
       .catch((error) => handlePlaybackFailure(seq, attempt, track, error));
     return;
   }
+  if (isAndroidPlatform() && processingEnabled) el.crossOrigin = "anonymous";
   el.src = track.audioUrl;
   el.playbackRate = usePlayer.getState().rate;
   el.volume = usePlayer.getState().muted ? 0 : usePlayer.getState().volume;

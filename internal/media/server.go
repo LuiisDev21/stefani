@@ -46,6 +46,15 @@ func NewServer(resolve ResolveFunc) (*Server, error) {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/media/", s.authorized(http.HandlerFunc(s.serve)))
+	mux.Handle("/health", s.authorized(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			w.Header().Set("Allow", "GET, HEAD")
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		w.WriteHeader(http.StatusNoContent)
+	})))
 	s.http = &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -62,6 +71,12 @@ func (s *Server) BaseURL() string { return s.baseURL }
 // URL returns a playable URL for a track id.
 func (s *Server) URL(trackID string) string {
 	return s.baseURL + "/media/" + trackID + "?token=" + s.token
+}
+
+// HealthURL returns the loopback health probe URL for the WebView capability
+// check. It never exposes media paths or credentials.
+func (s *Server) HealthURL() string {
+	return s.baseURL + "/health?token=" + s.token
 }
 
 // Close stops the listener.
@@ -98,6 +113,11 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	trackID := strings.TrimPrefix(r.URL.Path, "/media/")
 	if trackID == "" || strings.Contains(trackID, "..") || strings.Contains(trackID, "/") {
 		http.Error(w, "invalid media id", http.StatusBadRequest)
+		return
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		w.Header().Set("Allow", "GET, HEAD")
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	src, err := s.resolve(r, trackID)

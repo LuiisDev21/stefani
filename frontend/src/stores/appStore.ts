@@ -22,7 +22,9 @@ import type {
   TestOutcome,
 } from "../lib/types";
 import { usePlayer } from "./playerStore";
-import { setAndroidPlatform } from "../lib/platform";
+import { useThemeStore } from "./themeStore";
+import { setAndroidPlatform, isAndroidPlatform } from "../lib/platform";
+import { clearAndroidGoogleSession, startAndroidGoogleLogin } from "../lib/androidBridge";
 
 export type View =
   | "home"
@@ -233,6 +235,9 @@ export const useApp = create<AppState>((set, get) => ({
       const data = await api.bootstrap();
       const mobilePreview = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("mobile");
       setAndroidPlatform(data.app.platform === "android" || mobilePreview);
+      // main.tsx applies the stored theme before bootstrap knows the platform;
+      // Android/mobile must fall back to its own catalogue instead of Apple.
+      if (isAndroidPlatform()) useThemeStore.getState().initTheme();
       set(applyBootstrap(data));
       applyWindowEffect(data.settings?.windowEffect, data.settings?.windowTransparency);
       listenForProgress();
@@ -240,7 +245,9 @@ export const useApp = create<AppState>((set, get) => ({
       // The top bar announces a new build; a failed check stays silent.
       // Android installs outside the desktop updater (store/APK channel).
       if (data.app.desktop) void get().loadAppUpdate();
-      void useAudio.getState().load();
+      // Build the audio graph (or confirm Android's loopback) before restoring
+      // a session so a restored track never creates an unprocessed element.
+      await useAudio.getState().load().catch(() => undefined);
       void usePlayer.getState().restoreSession();
     } catch (error) {
       set({ ready: true, fatalError: errorMessage(error) });
@@ -477,9 +484,16 @@ export const useApp = create<AppState>((set, get) => ({
   connectAccount: async () => {
     const previous = get().account;
     if (previous?.locked) return;
-    const opening: Account = { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, connecting: true, expired: false };
+    const opening: Account = { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: false, connecting: true, expired: false };
     accountRead++;
     set({ account: opening });
+    if (isAndroidPlatform()) {
+      if (!startAndroidGoogleLogin()) {
+        set({ account: previous });
+        get().notify("error", "No se pudo abrir el inicio de sesión de Google en este dispositivo.");
+      }
+      return;
+    }
     try {
       await api.connectAccount();
       // Never write an optimistic state after a fast account:closed event.
@@ -493,9 +507,20 @@ export const useApp = create<AppState>((set, get) => ({
   signOutAccount: async () => {
     const previous = get().account;
     if (previous?.locked) return;
-    const opening: Account = { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: true, connecting: false, expired: false };
+    const opening: Account = { connected: false, name: "", email: "", avatar: "", playlists: 0, locked: false, connecting: false, expired: false };
     accountRead++;
-    set({ account: opening });
+    set({ account: opening, accountPlaylists: [], homeFeed: [] });
+    if (isAndroidPlatform()) {
+      try {
+        await api.signOutAccount();
+        clearAndroidGoogleSession();
+        await get().loadAccount();
+      } catch (error) {
+        if (get().account === opening) set({ account: previous });
+        get().notify("error", errorMessage(error));
+      }
+      return;
+    }
     try {
       await api.signOutAccount();
       if (get().account === opening) await get().loadAccount();
@@ -776,19 +801,48 @@ export const useApp = create<AppState>((set, get) => ({
   },
 }));
 
+/** Applies the Android/desktop account window result to the store. */
+export function handleAccountClosedEvent(event: unknown): void {
+  const data = (event as { data?: { issue?: string } | string } | null)?.data;
+  const issue = typeof data === "string" ? data : data?.issue ?? "";
+  if (issue) {
+    const previous = useApp.getState().account;
+    useApp.setState({
+      account: {
+        connected: false,
+        name: "",
+        email: "",
+        avatar: "",
+        playlists: 0,
+        locked: false,
+        connecting: false,
+        expired: false,
+        loginIssue: issue,
+      },
+      accountPlaylists: [],
+      homeFeed: [],
+    });
+    if (issue === "blocked") {
+      useApp.getState().notify("info", "Google no permite iniciar sesión dentro de la app en este dispositivo. Puedes seguir usando la búsqueda, tus listas y el audio local sin cuenta.");
+    } else if (previous?.connecting) {
+      useApp.getState().notify("info", "No se completó el inicio de sesión. Puedes intentarlo de nuevo.");
+    }
+    return;
+  }
+  void useApp.getState().refreshAccount();
+}
+
 /** Subscribes to backend progress events. Safe outside Wails: errors are ignored. */
 function listenForProgress() {
   try {
     Events.On("annotate:progress", (event: unknown) => {
-      const payload = (event as { data?: { done?: number; total?: number } })?.data ?? {};
+      const payload = (event as { data?: { done?: number; total?: number } } | null)?.data ?? {};
       const done = Number(payload.done ?? 0);
       const total = Number(payload.total ?? 0);
       if (!Number.isFinite(done) || !Number.isFinite(total)) return;
       useApp.setState({ annotateProgress: { done, total } });
     });
-    Events.On("account:closed", () => {
-      void useApp.getState().refreshAccount();
-    });
+    Events.On("account:closed", handleAccountClosedEvent);
   } catch {
     // The runtime is unavailable in a plain browser; progress simply stays idle.
   }

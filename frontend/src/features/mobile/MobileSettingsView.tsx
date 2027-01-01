@@ -15,6 +15,7 @@ import { ThemeGallery } from "../settings/ThemeGallery";
 import { DownloadSettingsSection } from "../settings/DownloadSettingsSection";
 import { LyricSettingsSection } from "../settings/LyricSettingsSection";
 import { LyricSourcesSection } from "../settings/LyricSourcesSection";
+import { AudioPanel } from "../settings/AudioPanel";
 import { SelectMenu } from "../../components/ui/SelectMenu";
 import { Switch } from "../../components/ui/Switch";
 import { Button } from "../../components/ui/Button";
@@ -68,6 +69,7 @@ const fieldClass =
 export function MobileSettingsView() {
   const settings = useApp((state) => state.settings);
   const info = useApp((state) => state.info);
+  const account = useApp((state) => state.account);
   const saveSettings = useApp((state) => state.saveSettings);
   const testLLM = useApp((state) => state.testLLM);
   const clearKey = useApp((state) => state.clearKey);
@@ -109,7 +111,7 @@ export function MobileSettingsView() {
         {
           id: "audio",
           title: "Audio",
-          summary: "Audio nativo del dispositivo",
+          summary: "Ecualizador y audio espacial",
           icon: SlidersHorizontal,
         },
         {
@@ -138,7 +140,7 @@ export function MobileSettingsView() {
         {
           id: "cuenta",
           title: "Cuenta",
-          summary: "No disponible en Android",
+          summary: account?.connected ? account.name : account?.connecting ? "Conectando…" : "Opcional",
           icon: UserRound,
         },
         {
@@ -299,33 +301,111 @@ function MobileAppearanceSection() {
 function MobileAudioSection() {
   return (
     <div className="m-settings-detail">
-      <section className="m-settings-info">
-        <SlidersHorizontal size={20} aria-hidden="true" />
-        <div>
-          <p className="m-settings-info-title">Audio nativo</p>
-          <p className="m-settings-info-copy">
-            Android reproduce con el audio nativo del reproductor. El ecualizador, el audio espacial y
-            el crossfade no están disponibles en esta versión.
-          </p>
-        </div>
-      </section>
+      <AudioPanel />
     </div>
   );
 }
 
 function MobileAccountSection() {
+  const account = useApp((state) => state.account);
+  const playlists = useApp((state) => state.accountPlaylists);
+  const connectAccount = useApp((state) => state.connectAccount);
+  const signOutAccount = useApp((state) => state.signOutAccount);
+  const refreshAccount = useApp((state) => state.refreshAccount);
+  const importAccountPlaylist = useApp((state) => state.importAccountPlaylist);
+
+  const issueText = (() => {
+    switch (account?.loginIssue) {
+      case "blocked":
+        return "Google no permite iniciar sesión dentro de la app en este dispositivo. Puedes seguir usando la búsqueda, tus listas y el audio local sin cuenta.";
+      case "cancelled":
+      case "closed":
+      case "network":
+      case "not_confirmed":
+        return "No se completó el inicio de sesión. Puedes intentarlo de nuevo.";
+      case "not_opened":
+        return "No se pudo abrir el inicio de sesión de Google. Vuelve a intentar.";
+      default:
+        return "";
+    }
+  })();
+
   return (
     <div className="m-settings-detail">
-      <section className="m-settings-info">
-        <UserRound size={20} aria-hidden="true" />
-        <div>
-          <p className="m-settings-info-title">Cuenta de Google</p>
-          <p className="m-settings-info-copy">
-            La cuenta de Google todavía no está disponible en Android. La búsqueda, la reproducción y
-            tus listas locales sí funcionan.
-          </p>
+      <section className="m-settings-block m-account-card">
+        <div className="m-account-head">
+          {account?.connected && account.avatar ? (
+            <img src={account.avatar} alt="" className="m-account-avatar" />
+          ) : (
+            <span className="m-account-avatar m-account-avatar-empty" aria-hidden="true">
+              <UserRound size={20} />
+            </span>
+          )}
+          <div className="m-account-meta">
+            <p className="m-settings-block-title">
+              {account?.connected ? account.name : "Cuenta de Google"}
+            </p>
+            <p className="m-settings-info-copy">
+              {account?.connected
+                ? `${account.email || "Cuenta conectada"}${account.playlists > 0 ? ` · ${account.playlists} playlists` : ""}`
+                : "Opcional. Conéctala para ver tus playlists, recomendaciones y «Escuchar de nuevo» de tu cuenta. La búsqueda, los artistas y el audio local funcionan sin cuenta."}
+            </p>
+          </div>
+        </div>
+
+        {issueText ? <p role="status" className="m-account-notice">{issueText}</p> : null}
+        {account?.expired ? (
+          <p role="status" className="m-account-notice">La sesión caducó. Vuelve a conectar tu cuenta.</p>
+        ) : null}
+
+        <div className="m-account-actions">
+          {account?.connected ? (
+            <Button size="md" variant="ghost" onClick={() => void signOutAccount()}>
+              Cerrar sesión
+            </Button>
+          ) : account?.connecting ? (
+            <Button size="md" variant="primary" disabled>
+              Conectando…
+            </Button>
+          ) : (
+            <Button size="md" variant="primary" onClick={() => void connectAccount()}>
+              Conectar
+            </Button>
+          )}
+          {account?.loginIssue === "not_confirmed" && !account?.connected ? (
+            <Button size="md" variant="subtle" onClick={() => void refreshAccount()}>
+              Comprobar de nuevo
+            </Button>
+          ) : null}
         </div>
       </section>
+
+      {account?.connected ? (
+        <section className="m-settings-block">
+          <p className="m-settings-block-title">Playlists de tu cuenta</p>
+          {playlists.length === 0 ? (
+            <p className="m-settings-info-copy">No hay playlists para importar.</p>
+          ) : (
+            <ul className="m-account-playlists">
+              {playlists.map((playlist) => (
+                <li key={playlist.id} className="m-account-playlist">
+                  <div className="m-account-playlist-text">
+                    <span className="m-settings-row-label">{playlist.title}</span>
+                    <span className="m-settings-row-summary">{playlist.subtitle}</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="subtle"
+                    onClick={() => void importAccountPlaylist(playlist.id, playlist.title)}
+                  >
+                    Importar
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -113,6 +113,18 @@ public class WailsJSBridge {
         bridge.updatePlayback(json);
     }
 
+    /** Opens the Android Google login WebView. */
+    @JavascriptInterface
+    public void stefaniStartGoogleLogin() {
+        bridge.startGoogleLogin();
+    }
+
+    /** Clears the Android account session and login WebView cookies. */
+    @JavascriptInterface
+    public void stefaniClearGoogleSession() {
+        bridge.clearGoogleSession();
+    }
+
     /**
      * Short haptic for mobile UI actions. Called from JavaScript:
      * wails.stefaniHaptic("selection").

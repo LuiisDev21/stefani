@@ -79,8 +79,18 @@ func (s *androidSecretStore) Available() bool {
 }
 
 // The Google login helper is a desktop child process with a WebView2 profile;
-// it does not exist on Android yet.
+// Android uses its own WebView activity and secure session store.
 func accountLoginSupported() bool { return false }
+
+// nativeAccountLogin reports that the frontend opens the Android login WebView.
+func nativeAccountLogin() bool { return true }
+
+// platformAccountSessionStore uses a fixed "stefani" prefix so the Java login
+// activity and the Go session reader agree on stefani:ytaccount.session even if
+// STEFANI_KEYRING_SERVICE changes the AI key namespace.
+func platformAccountSessionStore(secret.Store) secret.Store {
+	return &androidSecretStore{prefix: "stefani"}
+}
 
 // defaultDownloadsRoot keeps downloads inside the app's private files tree.
 func defaultDownloadsRoot(paths config.Paths) string {
@@ -92,7 +102,7 @@ func defaultDownloadsRoot(paths config.Paths) string {
 // listener to it, so a localhost media server is unreachable there; the bridge
 // path works both in TinyDroid and on devices (full-buffer playback until the
 // streaming bridge lands).
-func androidMediaServer() bool { return false }
+func androidMediaServer() bool { return true }
 
 // Wails' Android file picker copies the selected document into the app cache,
 // which the OS may clear. Keep an app-owned copy for every imported audio file

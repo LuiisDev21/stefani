@@ -21,6 +21,7 @@ import { cn } from "../../lib/cn";
 import type { Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
+import { useThemeStore } from "../../stores/themeStore";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import { FavoriteButton } from "../track/FavoriteButton";
 import { TransportCover } from "./TransportCover";
@@ -56,6 +57,7 @@ export function PlayerBar() {
   const openPanel = useApp((state) => state.openPanel);
   const setImmersive = useApp((state) => state.setImmersive);
   const immersive = useApp((state) => state.immersive);
+  const appleTheme = useThemeStore((state) => state.themeId === "apple");
 
   const cycleRepeat = () => {
     setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off");
@@ -87,6 +89,9 @@ export function PlayerBar() {
                   )}
                   {!current.playable ? " · sin reproducción" : ""}
                 </p>
+                {appleTheme && current.album ? (
+                  <p className="transport-album min-w-0 truncate">{current.album}</p>
+                ) : null}
               </div>
               <FavoriteButton key={current.id} track={current} className="ml-1" />
               <PlaylistSongButton track={current} />

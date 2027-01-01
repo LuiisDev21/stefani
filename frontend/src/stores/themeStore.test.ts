@@ -10,6 +10,7 @@ vi.mock("../lib/theme", async (importOriginal) => {
 });
 
 import { THEME_STORAGE_KEY, ACCENT_STORAGE_KEY, THEME_TOKENS } from "../lib/theme";
+import { setAndroidPlatform } from "../lib/platform";
 import { installMemoryStorage } from "../test/memoryStorage";
 import { useThemeStore } from "./themeStore";
 
@@ -26,12 +27,14 @@ const root = () => document.documentElement;
 describe("themeStore", () => {
   beforeEach(() => {
     installMemoryStorage();
+    setAndroidPlatform(false);
     root().removeAttribute("style");
     dominantAccentMock.mockReset();
     useThemeStore.setState({ themeId: "stefani", accentMode: "theme", coverAccent: null });
   });
 
   afterEach(() => {
+    setAndroidPlatform(false);
     vi.clearAllMocks();
   });
 
@@ -67,9 +70,11 @@ describe("themeStore", () => {
     await useThemeStore.getState().refreshCoverAccent("https://example.test/a.jpg");
     expect(useThemeStore.getState().coverAccent).toBe("#ee2f2f");
     expect(root().style.getPropertyValue("--color-accent")).toBe("#ee2f2f");
+    expect(root().dataset.stefaniAccent).toBe("cover");
 
     useThemeStore.getState().setAccentMode("theme");
     expect(root().style.getPropertyValue("--color-accent")).toBe("#ffffff");
+    expect(root().dataset.stefaniAccent).toBe("theme");
   });
 
   it("falls back to the theme accent when the track has no artwork", async () => {
@@ -98,6 +103,22 @@ describe("themeStore", () => {
     first.resolve("#ee2f2f");
     await p1;
     expect(useThemeStore.getState().coverAccent).toBe("#325bec");
+  });
+
+  it("persists Apple on desktop and falls back to stefani on Android", () => {
+    useThemeStore.getState().setTheme("apple");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("apple");
+    expect(root().style.getPropertyValue("--color-bg")).toBe(THEME_TOKENS.apple["--color-bg"]);
+
+    window.localStorage.setItem(THEME_STORAGE_KEY, "apple");
+    setAndroidPlatform(true);
+    useThemeStore.setState({ themeId: "stefani" });
+    useThemeStore.getState().initTheme();
+    expect(useThemeStore.getState().themeId).toBe("stefani");
+
+    useThemeStore.getState().setTheme("apple");
+    expect(useThemeStore.getState().themeId).toBe("stefani");
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe("apple");
   });
 
   it("synchronizes Android system-bar appearance on theme changes", () => {

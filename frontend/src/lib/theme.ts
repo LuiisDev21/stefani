@@ -11,8 +11,14 @@ import type { WindowEffect } from "./types";
 
 export const STANDARD_THEME_IDS = ["stefani", "papel", "medianoche", "vino", "bosque", "niebla"] as const;
 export const DEVELOPER_THEME_IDS = ["artpop", "joanne", "paradise"] as const;
-export const THEME_IDS = [...STANDARD_THEME_IDS, ...DEVELOPER_THEME_IDS] as const;
-export type ThemeId = (typeof THEME_IDS)[number];
+export const APPLE_THEME_ID = "apple" as const;
+/** The nine themes shared with the Android/mobile catalogue. */
+export const MOBILE_THEME_IDS = [...STANDARD_THEME_IDS, ...DEVELOPER_THEME_IDS] as const;
+/** Desktop keeps the nine existing themes and adds Apple in the normal section. */
+export const DESKTOP_STANDARD_THEME_IDS = [...STANDARD_THEME_IDS, APPLE_THEME_ID] as const;
+export const DESKTOP_THEME_IDS = [...DESKTOP_STANDARD_THEME_IDS, ...DEVELOPER_THEME_IDS] as const;
+export const THEME_IDS = MOBILE_THEME_IDS;
+export type ThemeId = (typeof DESKTOP_THEME_IDS)[number];
 export type AccentMode = "theme" | "cover";
 
 export const THEME_STORAGE_KEY = "stefani.theme";
@@ -31,6 +37,7 @@ export const THEME_LABELS: Record<ThemeId, string> = {
   artpop: "ARTPOP",
   joanne: "Joanne",
   paradise: "Paradise",
+  apple: "Apple",
 };
 
 export const THEME_DESCRIPTIONS: Record<ThemeId, string> = {
@@ -43,6 +50,7 @@ export const THEME_DESCRIPTIONS: Record<ThemeId, string> = {
   artpop: "Fucsia, azul eléctrico y plata sobre violeta oscuro.",
   joanne: "Marfil, azul gastado y rosa empolvado.",
   paradise: "Dorado champán y bronce, con acentos verde petróleo.",
+  apple: "Carbón oscuro con acentos verdes, superficies suaves y reproductor flotante.",
 };
 
 export const ACCENT_LABELS: Record<AccentMode, string> = {
@@ -100,6 +108,38 @@ export const THEME_TOKENS: Record<ThemeId, Record<string, string>> = {
     "--color-window-titlebar": "rgba(11, 12, 14, 0.86)",
     "--color-window-border": "rgba(255, 255, 255, 0.14)",
     "--color-window-frame": "rgba(178, 92, 106, 0.34)",
+  },
+  apple: {
+    "--color-bg": "#0f0f10",
+    "--color-elevated": "#18181a",
+    "--color-surface": "#212124",
+    "--color-card": "#2c2c30",
+    "--color-ink": "#f5f5f5",
+    "--color-body": "#e4e4e7",
+    "--color-muted": "#a1a1aa",
+    "--color-faint": "#9898a1",
+    "--color-ash": "#93939c",
+    "--color-line": "#3a3a40",
+    "--color-line-soft": "#27272b",
+    "--color-line-strong": "#3a3a40",
+    "--color-accent": "#ffffff",
+    "--color-accent-focus": "#e5e5e5",
+    "--color-on-accent": "#0f0f10",
+    "--color-danger": "#f87171",
+    "--color-amber": "#fbbf24",
+    "--color-titlebar": "#0f0f10",
+    "--color-titlebar-ink": "#f5f5f5",
+    "--color-titlebar-muted": "#a1a1aa",
+    "--color-titlebar-line": "#27272b",
+    "--color-titlebar-field": "#212124",
+    "--color-titlebar-hover": "#2c2c30",
+    "--color-titlebar-close": "#dc2626",
+    "--color-titlebar-on-close": "#ffffff",
+    "--color-window-shell": "rgba(15, 15, 16, 0.50)",
+    "--color-window-panel": "rgba(24, 24, 26, 0.85)",
+    "--color-window-titlebar": "rgba(15, 15, 16, 0.96)",
+    "--color-window-border": "#3a3a40",
+    "--color-window-frame": "rgba(62, 62, 68, 0.50)",
   },
   papel: {
     "--color-bg": "#f5f1e8",
@@ -360,7 +400,7 @@ export const THEME_TOKENS: Record<ThemeId, Record<string, string>> = {
 };
 
 export function isThemeId(value: unknown): value is ThemeId {
-  return typeof value === "string" && (THEME_IDS as readonly string[]).includes(value);
+  return typeof value === "string" && (DESKTOP_THEME_IDS as readonly string[]).includes(value);
 }
 
 export function isAccentMode(value: unknown): value is AccentMode {
@@ -406,8 +446,8 @@ export function themeAppearance(id: string): ThemeAppearance {
 }
 
 export function nextThemeId(current: string): ThemeId {
-  const index = THEME_IDS.indexOf(normalizeThemeId(current));
-  return THEME_IDS[(index + 1) % THEME_IDS.length];
+  const index = DESKTOP_THEME_IDS.indexOf(normalizeThemeId(current) as (typeof DESKTOP_THEME_IDS)[number]);
+  return DESKTOP_THEME_IDS[(index + 1) % DESKTOP_THEME_IDS.length];
 }
 
 function relativeLuminance(hex: string): number {
@@ -433,6 +473,7 @@ function inkOn(hex: string): string {
 export function applyTheme(root: HTMLElement, id: string, accentHex?: string | null): void {
   const normalized = normalizeThemeId(id);
   root.dataset.stefaniTheme = normalized;
+  root.dataset.stefaniAccent = isHexColor(accentHex) ? "cover" : "theme";
   const tokens = themeVars(normalized, accentHex);
   for (const [name, value] of Object.entries(tokens)) {
     root.style.setProperty(name, value);

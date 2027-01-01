@@ -28,6 +28,7 @@ import (
 type testEnv struct {
 	app     *App
 	db      *storage.DB
+	dbPath  string
 	secrets *secret.Memory
 	configs *config.Store
 }
@@ -50,7 +51,8 @@ func newTestEnvWith(t *testing.T, cfg config.Config, streamer *music.YtDlp) test
 func newTestEnvFull(t *testing.T, cfg config.Config, streamer *music.YtDlp, catalog music.Catalog) testEnv {
 	t.Helper()
 	dir := t.TempDir()
-	db, err := storage.Open(filepath.Join(dir, "app.db"))
+	dbPath := filepath.Join(dir, "app.db")
+	db, err := storage.Open(dbPath)
 	if err != nil {
 		t.Fatalf("open db: %v", err)
 	}
@@ -92,7 +94,7 @@ func newTestEnvFull(t *testing.T, cfg config.Config, streamer *music.YtDlp, cata
 	if svc.downloads != nil {
 		t.Cleanup(svc.downloads.Close)
 	}
-	return testEnv{app: svc, db: db, secrets: secrets, configs: cfgStore}
+	return testEnv{app: svc, db: db, dbPath: dbPath, secrets: secrets, configs: cfgStore}
 }
 
 type testWriter struct{ t *testing.T }
@@ -479,6 +481,8 @@ func TestLocalTracksKeepStreamingWithoutOnline(t *testing.T) {
 type fakeCatalog struct {
 	results  []domain.SearchResult
 	playlist []domain.Track
+	radio    []domain.Track
+	radioErr error
 	calls    int
 	fail     bool
 }
@@ -487,6 +491,13 @@ func (f *fakeCatalog) Name() string { return "fake" }
 
 func (f *fakeCatalog) BrowsePlaylist(ctx context.Context, playlistID string, limit int) ([]domain.Track, error) {
 	return f.playlist, nil
+}
+
+func (f *fakeCatalog) Radio(ctx context.Context, videoID string, limit int) ([]domain.Track, error) {
+	if f.radioErr != nil {
+		return nil, f.radioErr
+	}
+	return f.radio, nil
 }
 
 func (f *fakeCatalog) Search(ctx context.Context, query string, limit int) ([]domain.SearchResult, error) {

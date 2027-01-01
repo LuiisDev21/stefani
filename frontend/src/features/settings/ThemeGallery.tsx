@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 import { useId, type CSSProperties } from "react";
-import { DEVELOPER_THEME_IDS, STANDARD_THEME_IDS, THEME_DESCRIPTIONS, THEME_LABELS, themeVars, type ThemeId } from "../../lib/theme";
+import { DESKTOP_STANDARD_THEME_IDS, DEVELOPER_THEME_IDS, STANDARD_THEME_IDS, THEME_DESCRIPTIONS, THEME_LABELS, themeVars, type ThemeId } from "../../lib/theme";
 import { useThemeStore } from "../../stores/themeStore";
 import { MobileThemePreview } from "../../components/mobile/MobileThemePreview";
 import "./theme-gallery.css";
@@ -71,6 +71,7 @@ export function ThemeGallery({ variant = "desktop" }: { variant?: "desktop" | "m
   const setTheme = useThemeStore((s) => s.setTheme);
   const description = useId();
   const mobile = variant === "mobile";
+  const standardIds: readonly ThemeId[] = mobile ? STANDARD_THEME_IDS : DESKTOP_STANDARD_THEME_IDS;
   const renderTheme = (id: ThemeId) => {
     const active = id === selected;
     const detail = description + "-" + id;
@@ -96,7 +97,7 @@ export function ThemeGallery({ variant = "desktop" }: { variant?: "desktop" | "m
       <p className="text-[12px] font-semibold text-ink">Tema</p>
       <p id={description} className="mt-1 text-[12.5px] text-muted">Compara el fondo, las letras y el reproductor. Elige una tarjeta para aplicar el tema.</p>
       <div className="theme-gallery mt-3" role="group" aria-label="Tema" aria-describedby={description}>
-        {STANDARD_THEME_IDS.map(renderTheme)}
+        {standardIds.map(renderTheme)}
       </div>
       <section className="mt-5 border-t border-line pt-4" aria-labelledby={developer}>
         <h3 id={developer} className="text-[13px] font-semibold text-ink">Selección del desarrollador</h3>

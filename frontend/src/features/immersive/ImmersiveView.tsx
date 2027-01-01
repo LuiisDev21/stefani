@@ -1,7 +1,7 @@
 import { PlaylistSongButton } from "../../components/track/PlaylistSongButton";
 import { SleeveEntrance } from "./SleeveEntrance";
 import { useEffect, useMemo, useState, useRef, type RefObject, type CSSProperties } from "react";
-import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { LoaderCircle, Minimize2, Pause, Play, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { formatTime } from "../../lib/format";
 import { cn } from "../../lib/cn";
 import { useDuration, usePlaybackTime } from "../../player/clock";
@@ -101,6 +101,10 @@ export function ImmersiveView() {
   const next = usePlayer((state) => state.next);
   const previous = usePlayer((state) => state.previous);
   const seekMs = usePlayer((state) => state.seekMs);
+  const volume = usePlayer((state) => state.volume);
+  const muted = usePlayer((state) => state.muted);
+  const setVolume = usePlayer((state) => state.setVolume);
+  const toggleMute = usePlayer((state) => state.toggleMute);
   const { offsetMs } = useTrackOffset(current?.id);
 
   const desktop = useApp((state) => state.info?.desktop ?? true);
@@ -111,9 +115,10 @@ export function ImmersiveView() {
   const [sceneChanged, setSceneChanged] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const pulseEnabled = useThemeStore((state) => state.immersiveCoverPulse);
+  const isApple = useThemeStore((state) => state.themeId === "apple");
   const pulseRef = useCoverPulse(pulseEnabled && playing && !trackLoading && !!current?.artworkUrl, scene, current?.id);
   const [coverArt, setCoverArt] = useState<CoverArt | null>(null);
-  const classic = scene === "classic";
+  const classic = scene === "classic" || isApple;
   const [sleeveOrigin] = useState(() => {
     if (typeof document === "undefined") return null;
     const image = document.querySelector<HTMLImageElement>("[data-player-cover-image]");
@@ -160,41 +165,82 @@ export function ImmersiveView() {
     <div
       ref={dialog}
       tabIndex={-1}
-      className="immersive-enter outline-none fixed inset-0 z-30 flex flex-col overflow-hidden bg-[#0b0b0c] text-white"
+      className={cn(
+        "immersive-enter outline-none fixed inset-0 z-30 flex flex-col overflow-hidden bg-[#0b0b0c] text-white",
+        isApple && "immersive-apple",
+      )}
       role="dialog"
       aria-modal="true"
       aria-label="Modo inmersivo"
       data-immersive-scene={scene}
+      data-apple-theme={isApple || undefined}
       data-scene-changed={sceneChanged || undefined}
       data-sleeve-entry={Boolean(sleeveOrigin) || undefined}
-      style={palette as CSSProperties}
+      style={isApple ? undefined : (palette as CSSProperties)}
       onKeyDown={(event) => {
         if (event.key === "Escape") setImmersive(false);
       }}
     >
-      {classic ? (
-        <AmbientBackdrop url={artworkUrl} active={playing && Boolean(current)} onArtwork={setCoverArt} />
-      ) : (
-        <CoverScene url={artworkUrl} enteredWithSleeve={Boolean(sleeveOrigin)} pulseRef={pulseRef} />
-      )}
-
-      <SleeveEntrance source={sleeveOrigin} />
+      {!isApple ? (
+        <>
+          {classic ? (
+            <AmbientBackdrop url={artworkUrl} active={playing && Boolean(current)} onArtwork={setCoverArt} />
+          ) : (
+            <CoverScene url={artworkUrl} enteredWithSleeve={Boolean(sleeveOrigin)} pulseRef={pulseRef} />
+          )}
+          <SleeveEntrance source={sleeveOrigin} />
+        </>
+      ) : null}
       <header className="relative z-10 flex h-12 shrink-0 justify-end px-[clamp(16px,5vw,96px)] pt-3">
-        <div role="group" aria-label="Estilo inmersivo" className="immersive-style-switch" data-scene={scene}>
-          <span aria-hidden="true" className="immersive-style-thumb" />
-          <button
-            type="button"
-            aria-pressed={!classic}
-            className="immersive-style-option"
-            onClick={() => selectScene("cover")}
-          >Portada</button>
-          <button
-            type="button"
-            aria-pressed={classic}
-            className="immersive-style-option"
-            onClick={() => selectScene("classic")}
-          >Clásico</button>
-        </div>
+        {isApple ? (
+          <>
+            <div className="immersive-apple-capsule" role="group" aria-label="Controles de la vista inmersiva">
+              <button
+                type="button"
+                onClick={() => setImmersive(false)}
+                aria-label="Salir del modo inmersivo"
+                title="Salir del modo inmersivo"
+              >
+                <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="immersive-apple-volume" role="group" aria-label="Volumen">
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={muted ? "Activar sonido" : "Silenciar"}
+                title={muted ? "Activar sonido" : "Silenciar"}
+              >
+                {muted || volume === 0 ? <VolumeX className="h-4 w-4" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+              </button>
+              <input
+                type="range"
+                aria-label="Nivel de volumen"
+                min="0"
+                max="1"
+                step="0.01"
+                value={muted ? 0 : volume}
+                onChange={(event) => setVolume(Number(event.target.value))}
+              />
+            </div>
+          </>
+        ) : (
+          <div role="group" aria-label="Estilo inmersivo" className="immersive-style-switch" data-scene={scene}>
+            <span aria-hidden="true" className="immersive-style-thumb" />
+            <button
+              type="button"
+              aria-pressed={!classic}
+              className="immersive-style-option"
+              onClick={() => selectScene("cover")}
+            >Portada</button>
+            <button
+              type="button"
+              aria-pressed={classic}
+              className="immersive-style-option"
+              onClick={() => selectScene("classic")}
+            >Clásico</button>
+          </div>
+        )}
       </header>
 
       <main className={cn("immersive-scene-content relative z-10 flex min-h-0 flex-1 gap-[clamp(24px,4vw,72px)] px-[clamp(20px,5vw,96px)] py-6", classic ? "items-center" : "items-end")}>
@@ -234,50 +280,88 @@ export function ImmersiveView() {
             showIPA={prefs.pronunciation && !spanishLyrics}
             showTranslation={showTranslation}
             translations={translations}
-            palette={palette}
+            palette={isApple ? undefined : palette}
             immersive
             onSeek={seekMs}
           />
         </section>
       </main>
 
-      <footer className="relative z-10 flex items-center gap-3 px-[clamp(20px,6vw,110px)] pb-5">
-        <div className="flex items-center gap-1">
-          <IconButton label="Anterior" onClick={previous} disabled={!current}>
-            <SkipBack className="h-4 w-4" />
-          </IconButton>
+      {isApple ? (
+        <>
+          <footer className="relative z-10 immersive-apple-footer">
+            <div className="immersive-apple-progress">
+              <ImmersiveProgress current={current} playing={playing} onSeek={seekMs} />
+            </div>
+            <div className="immersive-apple-controls">
+              <IconButton label="Anterior" onClick={previous} disabled={!current}>
+                <SkipBack className="h-5 w-5" />
+              </IconButton>
+              <button
+                type="button"
+                onClick={toggle}
+                disabled={!current || trackLoading}
+                aria-label={trackLoading ? "Cargando" : playing ? "Pausar" : "Reproducir"}
+                className="transport-play flex h-12 w-12 items-center justify-center rounded-full bg-white text-black transition-transform active:scale-[0.96] disabled:opacity-40"
+              >
+                {trackLoading ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                ) : playing ? (
+                  <Pause className="h-4 w-4 fill-current" />
+                ) : (
+                  <Play className="ml-0.5 h-4 w-4 fill-current" />
+                )}
+              </button>
+              <IconButton label="Siguiente" onClick={next} disabled={!current}>
+                <SkipForward className="h-5 w-5" />
+              </IconButton>
+            </div>
+          </footer>
+          {current ? (
+            <div className="immersive-apple-dock">
+              <PlaylistSongButton track={current} className="text-white hover:bg-white/10" />
+            </div>
+          ) : null}
+        </>
+      ) : (
+        <footer className="relative z-10 flex items-center gap-3 px-[clamp(20px,6vw,110px)] pb-5">
+          <div className="flex items-center gap-1">
+            <IconButton label="Anterior" onClick={previous} disabled={!current}>
+              <SkipBack className="h-4 w-4" />
+            </IconButton>
+            <button
+              type="button"
+              onClick={toggle}
+              disabled={!current || trackLoading}
+              aria-label={trackLoading ? "Cargando" : playing ? "Pausar" : "Reproducir"}
+              className="transport-play mx-1 flex h-12 w-12 items-center justify-center rounded-full bg-white text-black transition-transform active:scale-[0.96] disabled:opacity-40"
+            >
+              {trackLoading ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : playing ? (
+                <Pause className="h-4 w-4 fill-current" />
+              ) : (
+                <Play className="ml-0.5 h-4 w-4 fill-current" />
+              )}
+            </button>
+            <IconButton label="Siguiente" onClick={next} disabled={!current}>
+              <SkipForward className="h-4 w-4" />
+            </IconButton>
+          </div>
+
+          <ImmersiveProgress current={current} playing={playing} onSeek={seekMs} />
+          {current && <PlaylistSongButton track={current} className="shrink-0 text-white hover:bg-white/10" />}
           <button
             type="button"
-            onClick={toggle}
-            disabled={!current || trackLoading}
-            aria-label={trackLoading ? "Cargando" : playing ? "Pausar" : "Reproducir"}
-            className="transport-play mx-1 flex h-12 w-12 items-center justify-center rounded-full bg-white text-black transition-transform active:scale-[0.96] disabled:opacity-40"
+            onClick={() => setImmersive(false)}
+            aria-label="Salir del modo inmersivo"
+            title="Salir del modo inmersivo"
+            className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/10 hover:text-white"
           >
-            {trackLoading ? (
-              <LoaderCircle className="h-4 w-4 animate-spin" />
-            ) : playing ? (
-              <Pause className="h-4 w-4 fill-current" />
-            ) : (
-              <Play className="ml-0.5 h-4 w-4 fill-current" />
-            )}
+            <Minimize2 className="h-4 w-4" aria-hidden="true" />
           </button>
-          <IconButton label="Siguiente" onClick={next} disabled={!current}>
-            <SkipForward className="h-4 w-4" />
-          </IconButton>
-        </div>
-
-        <ImmersiveProgress current={current} playing={playing} onSeek={seekMs} />
-        {current && <PlaylistSongButton track={current} className="shrink-0 text-white hover:bg-white/10" />}
-        <button
-          type="button"
-          onClick={() => setImmersive(false)}
-          aria-label="Salir del modo inmersivo"
-          title="Salir del modo inmersivo"
-          className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-white/50 transition-colors hover:bg-white/10 hover:text-white"
-        >
-          <Minimize2 className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

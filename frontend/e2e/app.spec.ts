@@ -714,13 +714,13 @@ test("selects Cerebras and serves every provider logo locally", async ({ page })
   expect(assets.map((asset) => asset?.url)).toContain("/provider-icons/cerebras.svg");
 });
 
-test("offers six themes, preserves the original names on disk and restores Bosque", async ({ page }, testInfo) => {
+test("offers seven desktop themes, preserves the original names on disk and restores Bosque", async ({ page }, testInfo) => {
   await waitForApp(page);
   await page.getByRole("button", { name: "Ajustes", exact: true }).click();
   const choices = page.getByRole("group", { name: "Tema", exact: true });
-  await expect(choices.getByRole("button")).toHaveCount(6);
+  await expect(choices.getByRole("button")).toHaveCount(7);
   const html = page.locator("html");
-  await expect(choices.locator("[data-theme-preview]")).toHaveCount(6);
+  await expect(choices.locator("[data-theme-preview]")).toHaveCount(7);
   const initial = await html.getAttribute("data-stefani-theme");
   const forest = choices.getByRole("button", { name: "Bosque", exact: true });
   const light = choices.getByRole("button", { name: "Claro", exact: true });
@@ -736,6 +736,7 @@ test("offers six themes, preserves the original names on disk and restores Bosqu
     ["Medianoche", "medianoche", "#0b1424"],
     ["Vino", "vino", "#191117"],
     ["Niebla", "niebla", "#edf2f7"],
+    ["Apple", "apple", "#0f0f10"],
     ["Bosque", "bosque", "#0d1813"],
   ]) {
     const option = choices.getByRole("button", { name, exact: true });

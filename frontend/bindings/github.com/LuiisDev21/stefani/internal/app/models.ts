@@ -162,6 +162,16 @@ export interface AppUpdateDTO {
 }
 
 /**
+ * AudioCapabilitiesDTO tells the WebView whether Android can route audio
+ * through the loopback server and the Web Audio graph.
+ */
+export interface AudioCapabilitiesDTO {
+    "processed": boolean;
+    "probeUrl"?: string;
+    "reason"?: string;
+}
+
+/**
  * AudioOutputDTO separates the system output from the application's session.
  */
 export interface AudioOutputDTO {

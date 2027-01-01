@@ -44,6 +44,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.webkit.CookieManager;
 import android.webkit.WebView;
 import android.widget.Toast;
 
@@ -173,6 +174,60 @@ public class WailsBridge {
                         new JSONObject().put("positionMs", Math.max(0, positionMs)).toString());
             } catch (Exception e) {
                 Log.e(TAG, "media seek failed", e);
+            }
+        }
+    }
+
+    /** Opens the dedicated Google login WebView. */
+    public void startGoogleLogin() {
+        mainHandler.post(() -> {
+            try {
+                Intent i = new Intent(activity, GoogleLoginActivity.class);
+                activity.startActivity(i);
+            } catch (Exception e) {
+                Log.e(TAG, "google login could not start", e);
+                emitAccountClosed("not_opened");
+            }
+        });
+    }
+
+    /** Clears the Android account session and the login WebView cookies. */
+    public void clearGoogleSession() {
+        mainHandler.post(() -> {
+            try {
+                secureDelete("stefani:ytaccount.session");
+                CookieManager cookies = CookieManager.getInstance();
+                cookies.removeAllCookies(null);
+                cookies.flush();
+            } catch (Exception e) {
+                Log.e(TAG, "google session could not be cleared", e);
+            }
+        });
+    }
+
+    /** Stores the login session in EncryptedSharedPreferences without exposing it to JS. */
+    public static void storeGoogleSession(String json) {
+        WailsBridge b = instance;
+        if (b == null) return;
+        try {
+            b.secureSet(new JSONObject()
+                    .put("key", "stefani:ytaccount.session")
+                    .put("value", json)
+                    .toString());
+        } catch (Exception e) {
+            Log.e(TAG, "google session could not be stored", e);
+        }
+    }
+
+    /** Notifies JS that the login activity closed. The payload never carries cookies. */
+    public static void emitAccountClosed(String issue) {
+        WailsBridge b = instance;
+        if (b != null && b.initialized) {
+            try {
+                b.emitEvent("account:closed",
+                        new JSONObject().put("issue", issue == null ? "" : issue).toString());
+            } catch (Exception e) {
+                Log.e(TAG, "account closed event failed", e);
             }
         }
     }

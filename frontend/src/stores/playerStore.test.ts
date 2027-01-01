@@ -5,10 +5,12 @@ import { installMemoryStorage } from "../test/memoryStorage";
 const autoplayTracks = vi.hoisted(() => vi.fn());
 const recoverTrackStream = vi.hoisted(() => vi.fn());
 const lookupTrack = vi.hoisted(() => vi.fn());
+const playbackUrl = vi.hoisted(() => vi.fn());
 vi.mock("../lib/api", () => ({
   api: {
     autoplayTracks,
     recoverTrackStream,
+    playbackUrl,
     track: lookupTrack,
     setTrackDuration: vi.fn().mockResolvedValue(undefined),
   },
@@ -16,8 +18,11 @@ vi.mock("../lib/api", () => ({
 }));
 
 import { QUEUE_PREFS_STORAGE_KEY, resetQueuePrefsForTests } from "../lib/queuePrefs";
-import { ensureAudioElement, usePlayer } from "./playerStore";
+import { ensureAudioElement, setAudioProcessing, usePlayer } from "./playerStore";
 import { clock } from "../player/clock";
+import { setAndroidPlatform } from "../lib/platform";
+import { audioEngine } from "../audio/engine";
+import { defaultAudioSettings } from "../audio/settings";
 
 function track(provider: string, providerId: string, overrides: Partial<Track> = {}): Track {
   return {
@@ -52,6 +57,9 @@ async function flush() {
 beforeEach(() => {
   vi.clearAllMocks();
   recoverTrackStream.mockResolvedValue(track("ytmusic", "seed"));
+  playbackUrl.mockReset();
+  setAndroidPlatform(false);
+  setAudioProcessing(false);
   installMemoryStorage();
   resetQueuePrefsForTests();
   usePlayer.getState().clear();
@@ -223,6 +231,44 @@ describe("playerStore online recovery", () => {
   });
 });
 
+describe("playerStore Android audio routing", () => {
+  it("uses the loopback URL with CORS when processing is enabled", async () => {
+    setAndroidPlatform(true);
+    setAudioProcessing(true);
+    playbackUrl.mockResolvedValue("http://127.0.0.1:41234/media/local:1?token=test");
+    const el = ensureAudioElement();
+    const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
+    usePlayer.getState().playTrack(track("local", "1", { audioUrl: "/media/local:1" }));
+    await vi.waitFor(() => expect(playbackUrl).toHaveBeenCalledWith("local:1", false, true));
+    await vi.waitFor(() => expect(el.src).toContain("127.0.0.1:41234/media/local:1"));
+    expect(el.crossOrigin).toBe("anonymous");
+    play.mockRestore();
+  });
+
+  it("keeps the relative asset URL for local playback in the Android fallback", async () => {
+    setAndroidPlatform(true);
+    setAudioProcessing(false);
+    const el = ensureAudioElement();
+    const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
+    usePlayer.getState().playTrack(track("local", "2", { audioUrl: "/media/local:2" }));
+    await vi.waitFor(() => expect(el.src).toContain("/media/local:2"));
+    expect(playbackUrl).not.toHaveBeenCalled();
+    play.mockRestore();
+  });
+
+  it("asks for a direct online URL when processing is unavailable", async () => {
+    setAndroidPlatform(true);
+    setAudioProcessing(false);
+    playbackUrl.mockResolvedValue("https://rr1---sn-test.googlevideo.com/videoplayback?itag=140");
+    const el = ensureAudioElement();
+    const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
+    usePlayer.getState().playTrack(track("ytmusic", "seed", { audioUrl: "/media/ytmusic:seed" }));
+    await vi.waitFor(() => expect(playbackUrl).toHaveBeenCalledWith("ytmusic:seed", false, false));
+    await vi.waitFor(() => expect(el.src).toContain("googlevideo.com"));
+    play.mockRestore();
+  });
+});
+
 describe("playback continuity", () => {
   const key = "stefani:playback-session:v1";
 
@@ -324,5 +370,124 @@ describe("shuffled playback order", () => {
     usePlayer.getState().toggleShuffle();
     expect(usePlayer.getState().queue.map(({ providerId }) => providerId)).toEqual(["past", "current", "first", "second", "added"]);
     expect(usePlayer.getState().shuffleOrder).toBeNull();
+  });
+});
+
+describe("playerStore lifecycle and screen transitions", () => {
+  it("changes tracks and pauses/resumes without losing the current track", async () => {
+    const el = ensureAudioElement();
+    const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
+    let paused = true;
+    Object.defineProperty(el, "paused", { configurable: true, get: () => paused });
+    try {
+      const first = track("local", "lifecycle-a");
+      const second = track("local", "lifecycle-b");
+      usePlayer.getState().playTrack(first);
+      await flush();
+      expect(usePlayer.getState().current?.id).toBe(first.id);
+      expect(el.src).toContain(first.audioUrl);
+
+      usePlayer.getState().playTrack(second);
+      await flush();
+      expect(usePlayer.getState().current?.id).toBe(second.id);
+      expect(el.src).toContain(second.audioUrl);
+
+      paused = false;
+      el.dispatchEvent(new Event("play"));
+      expect(usePlayer.getState().playing).toBe(true);
+      usePlayer.getState().pause();
+      paused = true;
+      el.dispatchEvent(new Event("pause"));
+      expect(usePlayer.getState().playing).toBe(false);
+      expect(usePlayer.getState().current?.id).toBe(second.id);
+
+      paused = false;
+      usePlayer.getState().toggle();
+      await flush();
+      el.dispatchEvent(new Event("play"));
+      expect(usePlayer.getState().playing).toBe(true);
+    } finally {
+      Reflect.deleteProperty(el, "paused");
+      play.mockRestore();
+    }
+  });
+
+  it("keeps playing through a simulated screen off/on visibility cycle", async () => {
+    const el = ensureAudioElement();
+    const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
+    let paused = true;
+    Object.defineProperty(el, "paused", { configurable: true, get: () => paused });
+    let hidden = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    try {
+      const current = track("local", "screen-off");
+      usePlayer.getState().playTrack(current);
+      await flush();
+      paused = false;
+      el.dispatchEvent(new Event("play"));
+      expect(usePlayer.getState().playing).toBe(true);
+
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(usePlayer.getState().current?.id).toBe(current.id);
+      expect(usePlayer.getState().playing).toBe(true);
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(usePlayer.getState().current?.id).toBe(current.id);
+      expect(usePlayer.getState().playing).toBe(true);
+    } finally {
+      Reflect.deleteProperty(document, "hidden");
+      Reflect.deleteProperty(el, "paused");
+      play.mockRestore();
+    }
+  });
+
+  it("manual skip replaces the current track immediately and cancels any pending crossfade", async () => {
+    const el = ensureAudioElement();
+    const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
+    const addDeck = vi.spyOn(audioEngine, "addDeck").mockReturnValue(true);
+    const setDeck = vi.spyOn(audioEngine, "setDeck").mockImplementation(() => undefined);
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    const caf = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
+    let paused = false;
+    Object.defineProperty(el, "paused", { configurable: true, get: () => paused });
+    Object.defineProperty(el, "duration", { configurable: true, get: () => 10 });
+    Object.defineProperty(el, "readyState", { configurable: true, get: () => 2 });
+    Object.defineProperty(el, "currentTime", { configurable: true, get: () => 7 });
+    const settings = defaultAudioSettings();
+    settings.output = { ...(settings.output ?? { normalize: false, mono: false, balance: 0, crossfade: false }), crossfade: true };
+    audioEngine.apply(settings);
+    try {
+      const first = track("local", "skip-a");
+      const second = track("local", "skip-b");
+      usePlayer.getState().loadQueue([first, second], 0, true);
+      await flush();
+      paused = false;
+      el.dispatchEvent(new Event("play"));
+      expect(frames.length).toBeGreaterThan(0);
+      frames[frames.length - 1](0);
+      expect(addDeck).toHaveBeenCalledTimes(1);
+      const spare = addDeck.mock.calls[0][0];
+      usePlayer.getState().next();
+      await flush();
+      expect(setDeck).toHaveBeenCalledWith(spare, 0);
+      expect(usePlayer.getState().current?.id).toBe(second.id);
+      expect(usePlayer.getState().index).toBe(1);
+      expect(el.src).toContain(second.audioUrl);
+    } finally {
+      audioEngine.apply(defaultAudioSettings());
+      Reflect.deleteProperty(el, "paused");
+      Reflect.deleteProperty(el, "duration");
+      Reflect.deleteProperty(el, "readyState");
+      Reflect.deleteProperty(el, "currentTime");
+      addDeck.mockRestore();
+      setDeck.mockRestore();
+      raf.mockRestore();
+      caf.mockRestore();
+      play.mockRestore();
+    }
   });
 });

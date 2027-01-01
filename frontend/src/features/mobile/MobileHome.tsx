@@ -11,6 +11,13 @@ import { ShelfRow } from "../../components/home/ShelfRow";
 import { MobileSurface } from "../../components/mobile/MobileSurface";
 import { MobileTrackList } from "./MobileTrackList";
 import { MobileMediaRail } from "./MobileMediaRail";
+import { isReplayShelf, localTracksMissingFromReplay } from "./replay";
+import type { Shelf } from "../../lib/types";
+
+function actionableShelf(shelf: Shelf): Shelf | null {
+  const items = shelf.items.filter((item) => Boolean(item.videoId || item.listId || item.artistId));
+  return items.length > 0 ? { ...shelf, items } : null;
+}
 
 export function MobileHome({ openSearch }: { openSearch: () => void }) {
   const library = useApp((state) => state.library);
@@ -29,7 +36,13 @@ export function MobileHome({ openSearch }: { openSearch: () => void }) {
     void loadHomeFeed();
   }, [loadHomeFeed]);
 
-  const feed = homeFeed.filter((shelf) => shelf.items.some((item) => item.videoId || item.listId || item.artistId));
+  const feed = homeFeed
+    .map(actionableShelf)
+    .filter((shelf): shelf is Shelf => shelf !== null);
+  const accountReplay = feed.find(isReplayShelf);
+  const replayShelf = accountReplay ? actionableShelf(accountReplay) : null;
+  const localReplay = localTracksMissingFromReplay(accountReplay, recently);
+  const otherFeed = accountReplay ? feed.filter((shelf) => shelf !== accountReplay) : feed;
   const isEmpty = !current && library.length === 0 && recently.length === 0 && feed.length === 0;
   const heroTrack = current ?? recently[0] ?? library[0] ?? null;
   const heroSource = current ? [] : recently.length > 0 ? recently : library;
@@ -139,12 +152,17 @@ export function MobileHome({ openSearch }: { openSearch: () => void }) {
         </section>
       ) : null}
 
-      {recently.length > 0 ? (
+      {replayShelf ? (
+        <section className="m-section m-shelf">
+          <ShelfRow shelf={replayShelf} />
+        </section>
+      ) : null}
+      {localReplay.length > 0 ? (
         <section className="m-section" aria-label="Escuchado hace poco">
           <div className="m-section-head">
             <h2>Escuchado hace poco</h2>
           </div>
-          <MobileMediaRail tracks={recently.slice(0, 12)} />
+          <MobileMediaRail tracks={localReplay.slice(0, 12)} />
         </section>
       ) : null}
 
@@ -160,7 +178,7 @@ export function MobileHome({ openSearch }: { openSearch: () => void }) {
         </section>
       ) : null}
 
-      {feed.slice(0, 2).map((shelf) => (
+      {otherFeed.slice(0, 2).map((shelf) => (
         <section key={shelf.title} className="m-section m-shelf">
           <ShelfRow shelf={shelf} />
         </section>

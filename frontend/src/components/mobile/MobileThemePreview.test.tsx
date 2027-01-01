@@ -20,6 +20,7 @@ describe("MobileThemePreview", () => {
     }
     expect(container.querySelector('[data-theme-preview="papel"]')).toBeTruthy();
     expect(container.querySelector('[data-theme-preview="paradise"]')).toBeTruthy();
+    expect(container.querySelector('[data-theme-preview="apple"]')).toBeNull();
   });
 
   it("uses the theme accent unless cover mode supplies a valid accent", () => {

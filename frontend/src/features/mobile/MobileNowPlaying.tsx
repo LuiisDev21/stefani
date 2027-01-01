@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChevronDown,
   ListMusic,
@@ -11,9 +11,12 @@ import {
   SkipBack,
   SkipForward,
   Sparkles,
+  Waves,
 } from "lucide-react";
 import { useApp } from "../../stores/appStore";
 import { usePlayer } from "../../stores/playerStore";
+import { api } from "../../lib/api";
+import { selectAutoplayTracks } from "../../lib/autoplay";
 import { useDuration, usePlaybackTime } from "../../player/clock";
 import { formatTime } from "../../lib/format";
 import { haptic } from "../../lib/haptics";
@@ -78,7 +81,29 @@ export function MobileNowPlaying() {
   const panelOpen = useApp((state) => state.panelOpen);
   const setSidePanel = useApp((state) => state.setSidePanel);
   const openPanel = useApp((state) => state.openPanel);
+  const notify = useApp((state) => state.notify);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const [mixBusy, setMixBusy] = useState(false);
+
+  const startMix = async () => {
+    if (!current || mixBusy) return;
+    setMixBusy(true);
+    try {
+      const candidates = await api.autoplayTracks(current.id, 15);
+      const state = usePlayer.getState();
+      const additions = selectAutoplayTracks(candidates, state.queue, current, 15);
+      if (!additions.length) {
+        notify("info", "No hay un mix disponible para esta canción");
+        return;
+      }
+      for (const track of additions) state.enqueue(track);
+      state.next();
+    } catch {
+      notify("info", "No hay un mix disponible para esta canción");
+    } finally {
+      setMixBusy(false);
+    }
+  };
 
   useEffect(() => {
     closeButton.current?.focus();
@@ -155,6 +180,16 @@ export function MobileNowPlaying() {
             )}
           </div>
           <div className="m-now-meta-actions">
+            <button
+              type="button"
+              className="m-now-meta-action"
+              aria-label="Mix de esta canción"
+              title="Reproducir un mix desde esta canción"
+              disabled={mixBusy || !current.playable}
+              onClick={() => void startMix()}
+            >
+              <Waves size={18} aria-hidden="true" />
+            </button>
             <FavoriteButton key={current.id} track={current} />
             <PlaylistSongButton track={current} />
           </div>

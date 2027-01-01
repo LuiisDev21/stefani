@@ -43,6 +43,32 @@ func newTestServer(t *testing.T) (*Server, string) {
 	return server, audio
 }
 
+func TestServerHealthProbe(t *testing.T) {
+	server, _ := newTestServer(t)
+	resp, err := http.Get(server.HealthURL())
+	if err != nil {
+		t.Fatalf("health: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		t.Fatalf("status = %d, want 204", resp.StatusCode)
+	}
+	if got := resp.Header.Get("Access-Control-Allow-Origin"); got != "*" {
+		t.Fatalf("CORS = %q", got)
+	}
+	if got := resp.Header.Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("cache = %q", got)
+	}
+	bad, err := http.Get(strings.Replace(server.HealthURL(), "token=", "token=wrong-", 1))
+	if err != nil {
+		t.Fatalf("bad health: %v", err)
+	}
+	bad.Body.Close()
+	if bad.StatusCode != http.StatusForbidden {
+		t.Fatalf("bad token status = %d, want 403", bad.StatusCode)
+	}
+}
+
 func TestServerServesFullFile(t *testing.T) {
 	server, audio := newTestServer(t)
 	resp, err := http.Get(server.URL("ok"))
@@ -90,6 +116,52 @@ func TestServerSupportsRangeRequests(t *testing.T) {
 	}
 	if binary.LittleEndian.Uint32(body[24:28]) != 8000 {
 		t.Fatalf("sample rate not present in the ranged body")
+	}
+}
+
+func TestServerHealthRejectsNonGetWithAllow(t *testing.T) {
+	server, _ := newTestServer(t)
+	req, _ := http.NewRequest(http.MethodPost, server.HealthURL(), nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("health post: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("status = %d, want 405", resp.StatusCode)
+	}
+	if got := resp.Header.Get("Allow"); got != "GET, HEAD" {
+		t.Fatalf("Allow = %q, want GET, HEAD", got)
+	}
+}
+
+func TestServerMediaRejectsNonGetWithAllow(t *testing.T) {
+	server, _ := newTestServer(t)
+	req, _ := http.NewRequest(http.MethodPost, server.URL("ok"), nil)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("media post: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusMethodNotAllowed {
+		t.Fatalf("status = %d, want 405", resp.StatusCode)
+	}
+	if got := resp.Header.Get("Allow"); got != "GET, HEAD" {
+		t.Fatalf("Allow = %q, want GET, HEAD", got)
+	}
+}
+
+func TestServerRejectsInvalidRange(t *testing.T) {
+	server, _ := newTestServer(t)
+	req, _ := http.NewRequest(http.MethodGet, server.URL("ok"), nil)
+	req.Header.Set("Range", "bytes=999999-")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("invalid range request: %v", err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusRequestedRangeNotSatisfiable {
+		t.Fatalf("status = %d, want 416", resp.StatusCode)
 	}
 }
 

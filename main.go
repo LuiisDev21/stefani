@@ -21,6 +21,7 @@ import (
 	"github.com/LuiisDev21/stefani/internal/ai"
 	"github.com/LuiisDev21/stefani/internal/app"
 	"github.com/LuiisDev21/stefani/internal/brand"
+	"github.com/LuiisDev21/stefani/internal/catalog"
 	"github.com/LuiisDev21/stefani/internal/config"
 	"github.com/LuiisDev21/stefani/internal/demo"
 	"github.com/LuiisDev21/stefani/internal/lyrics"
@@ -239,16 +240,23 @@ func run() error {
 		migrateAccountProfile(logger, mainProfile, loginProfile)
 	}
 	accountClient := ytaccount.New(loginProfile)
+	if store := platformAccountSessionStore(secrets); store != nil {
+		accountClient = ytaccount.NewWithStore(store)
+	}
 	streamer.SetCookieSource(func() (string, bool) { return accountClient.NetscapeCookies() })
 
 	var wailsApp *application.App
 	var appSvc *app.App
 	var mediaServer *media.Server
 	var mediaURL func(string) string
+	var mediaProbeURL string
 	if androidMediaServer() {
 		mediaServer, err = media.NewServer(func(r *http.Request, trackID string) (media.Source, error) {
 			if appSvc == nil {
 				return media.Source{}, media.ErrNoAudio
+			}
+			if r.URL.Query().Get("retry") != "" {
+				return appSvc.ResolveAudioSourceFresh(trackID)
 			}
 			return appSvc.ResolveAudioSource(trackID)
 		})
@@ -257,6 +265,7 @@ func run() error {
 		}
 		defer mediaServer.Close()
 		mediaURL = mediaServer.URL
+		mediaProbeURL = mediaServer.HealthURL()
 	}
 	var loginMu sync.Mutex
 	var loginCmd *exec.Cmd
@@ -338,9 +347,12 @@ func run() error {
 		Opener:               wailsOpener{},
 		Picker:               picker,
 		MediaURL:             mediaURL,
+		MediaProbeURL:        mediaProbeURL,
+		Catalog:              catalog.New(yt),
 		DefaultDownloadsRoot: defaultDownloadsRoot(paths),
 		PickDownloadFolder:   picker.PickDownloadFolder,
 		Account:              accountClient,
+		NativeAccountLogin:   nativeAccountLogin(),
 		OpenAccountLogin:     openLogin,
 		LoginOpen: func() bool {
 			loginMu.Lock()

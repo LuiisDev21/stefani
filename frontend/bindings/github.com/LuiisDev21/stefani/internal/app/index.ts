@@ -18,6 +18,7 @@ export type {
     AnnotateOutcome,
     AnnotationDTO,
     AppUpdateDTO,
+    AudioCapabilitiesDTO,
     AudioOutputDTO,
     AudioSettingsDTO,
     BootstrapDTO,

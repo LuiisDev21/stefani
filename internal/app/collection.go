@@ -1,10 +1,13 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"strings"
 
+	"github.com/LuiisDev21/stefani/internal/catalog"
 	"github.com/LuiisDev21/stefani/internal/domain"
+	"github.com/LuiisDev21/stefani/internal/music"
 	"github.com/LuiisDev21/stefani/internal/ytaccount"
 )
 
@@ -47,18 +50,31 @@ func noAccount(err error) bool {
 	return errors.Is(err, ytaccount.ErrNotSignedIn) || errors.Is(err, ytaccount.ErrUnsupported)
 }
 
-// HomeFeed reads the rows the account sees on the YouTube Music home.
+// HomeFeed reads the rows the account sees on the YouTube Music home, or the
+// public home shelves when there is no active session.
 func (a *App) HomeFeed() ([]ShelfDTO, error) {
-	if a.account == nil || !a.account.Available() {
+	if !a.currentConfig().Features.YouTubeMusic {
 		return nil, nil
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
-	shelves, err := a.account.Home(ctx)
-	if noAccount(err) {
-		// No account is a normal state, not a failed request: the home shows
-		// what is stored locally and nothing else.
-		return nil, nil
+	var shelves []catalog.Shelf
+	var err error
+	if a.account != nil && a.account.Available() {
+		shelves, err = a.account.Home(ctx)
+		if noAccount(err) {
+			shelves, err = nil, nil
+		}
+	}
+	// Without a session, or when the account home cannot be read, use the
+	// anonymous public home so Inicio never looks empty on a first run.
+	if len(shelves) == 0 && a.catalog != nil {
+		public, publicErr := a.catalog.Home(ctx)
+		if publicErr == nil && len(public) > 0 {
+			shelves, err = public, nil
+		} else if err == nil {
+			err = publicErr
+		}
 	}
 	if err != nil {
 		return nil, err
@@ -83,11 +99,39 @@ func (a *App) HomeFeed() ([]ShelfDTO, error) {
 	return out, nil
 }
 
+// openMix resolves RDAMVM<videoID> (or RD... with a seed) through the
+// anonymous radio service. A mix without a seed or without radio is an empty
+// public state, never an account error.
+func (a *App) openMix(ctx context.Context, rawID string) (ytaccount.Collection, error) {
+	if a.music == nil {
+		return ytaccount.Collection{}, catalog.ErrUnavailable
+	}
+	id := strings.TrimPrefix(strings.TrimSpace(rawID), "VL")
+	seed := strings.TrimPrefix(id, "RDAMVM")
+	if seed == "" || seed == id {
+		return ytaccount.Collection{}, catalog.ErrNotFound
+	}
+	tracks, err := a.music.Radio(ctx, domain.Track{
+		Provider:   domain.ProviderYTMusic,
+		ProviderID: seed,
+	}, 30)
+	if err != nil {
+		if errors.Is(err, music.ErrUnavailable) {
+			return ytaccount.Collection{}, catalog.ErrUnavailable
+		}
+		return ytaccount.Collection{}, catalog.ErrNotFound
+	}
+	if len(tracks) == 0 {
+		return ytaccount.Collection{}, catalog.ErrNotFound
+	}
+	return ytaccount.Collection{ID: id, Kind: "mix", Tracks: tracks, Shelves: []catalog.Shelf{}}, nil
+}
+
 // OpenCollection reads an album, a playlist or an artist and stores its tracks
 // so every row can be streamed straight away.
 func (a *App) OpenCollection(id string) (CollectionDTO, error) {
 	id = strings.TrimSpace(id)
-	if id == "" || (a.collectionLoader == nil && (a.account == nil || !a.account.Available())) {
+	if id == "" {
 		return CollectionDTO{}, errors.New("no hay nada que abrir")
 	}
 	ctx, cancel := a.opCtx()
@@ -96,13 +140,43 @@ func (a *App) OpenCollection(id string) (CollectionDTO, error) {
 	var err error
 	if a.collectionLoader != nil {
 		col, err = a.collectionLoader(ctx, id)
+	} else if strings.HasPrefix(id, "RD") {
+		col, err = a.openMix(ctx, id)
+		if err != nil && a.catalog != nil {
+			col, err = a.catalog.Collection(ctx, id)
+		}
+		if err != nil && a.account != nil && a.account.Available() {
+			accountCol, accountErr := a.account.Collection(ctx, id)
+			if accountErr == nil && (accountCol.Title != "" || len(accountCol.Tracks) > 0 || len(accountCol.Shelves) > 0) {
+				col, err = accountCol, nil
+			}
+		}
 	} else {
-		col, err = a.account.Collection(ctx, id)
-	}
-	if noAccount(err) {
-		return CollectionDTO{}, errors.New("no hay una cuenta conectada")
+		if a.catalog != nil {
+			col, err = a.catalog.Collection(ctx, id)
+		}
+		// Public catalog is authoritative; the account client is only a
+		// fallback for private playlists when a session exists.
+		if (a.catalog == nil || err != nil || (col.Title == "" && len(col.Tracks) == 0 && len(col.Shelves) == 0)) &&
+			a.account != nil && a.account.Available() {
+			accountCol, accountErr := a.account.Collection(ctx, id)
+			if accountErr == nil && (accountCol.Title != "" || len(accountCol.Tracks) > 0 || len(accountCol.Shelves) > 0) {
+				col, err = accountCol, nil
+			} else if err == nil {
+				err = accountErr
+			}
+		}
 	}
 	if err != nil {
+		if errors.Is(err, catalog.ErrNotFound) {
+			return CollectionDTO{}, errors.New("no se pudo abrir esta colección")
+		}
+		if errors.Is(err, catalog.ErrUnavailable) {
+			return CollectionDTO{}, errors.New("el catálogo público no está disponible")
+		}
+		if noAccount(err) {
+			return CollectionDTO{}, errors.New("no se pudo abrir esta colección")
+		}
 		return CollectionDTO{}, err
 	}
 	dto := CollectionDTO{
@@ -204,13 +278,26 @@ func (a *App) PlayCollection(collectionID string) ([]TrackDTO, error) {
 // the player leads to the rest of the catalogue.
 func (a *App) OpenArtist(name string) (CollectionDTO, error) {
 	name = cleanShelfArtist(name)
-	if name == "" || a.account == nil {
+	if name == "" {
 		return CollectionDTO{}, errors.New("no hay artista que abrir")
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
-	id, err := a.account.FindArtist(ctx, name)
-	if err != nil {
+	var id string
+	var err error
+	if a.catalog != nil {
+		id, err = a.catalog.FindArtist(ctx, name)
+	}
+	if id == "" && a.account != nil && a.account.Available() {
+		id, err = a.account.FindArtist(ctx, name)
+	}
+	if err != nil || id == "" {
+		if errors.Is(err, catalog.ErrNotFound) || err == nil {
+			return CollectionDTO{}, errors.New("no encontramos ese artista")
+		}
+		if errors.Is(err, catalog.ErrUnavailable) {
+			return CollectionDTO{}, errors.New("el catálogo público no está disponible")
+		}
 		return CollectionDTO{}, err
 	}
 	return a.OpenCollection(id)

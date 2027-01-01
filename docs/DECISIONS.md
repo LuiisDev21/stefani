@@ -876,3 +876,33 @@ pero sigue siendo una decisión de producto con riesgo de términos de servicio 
 de certificación de la Microsoft Store; el plan y las tareas deben incluir esa
 revisión. La importación local existente no cambia y sigue siendo la vía
 compatible para audio propio.
+
+## ADR-051: audio Android por loopback y catálogo público sin cuenta
+
+**Contexto**: Android reproducía audio directo desde `googlevideo` sin CORS y
+por eso Web Audio estaba desactivado; además `OpenArtist`/`OpenCollection`
+dependían de `ytaccount`, que en Android devolvía `ErrUnsupported`. El usuario
+pidió paridad de audio y que artistas, mixes y recomendaciones funcionaran sin
+cuenta, con login de Google opcional.
+
+**Decisión**:
+
+- Arrancar el servidor loopback de `internal/media` también en Android, exponer
+  `/health` con token y usar `ResolvePlaybackURL(..., processed)` para entregar
+  URL loopback con CORS cuando el sondeo funciona; si falla, mantener el fallback
+  directo/asset sin adjuntar Web Audio.
+- Leer artistas, álbumes, playlists públicas y mixes con `internal/catalog` e
+  InnerTube anónimo; `ytaccount` conserva solo lo personal y el fallback de
+  playlists privadas.
+- Mantener la cuenta como opcional: `GoogleLoginActivity` captura la sesión en
+  un WebView dedicado y la guarda en `EncryptedSharedPreferences` bajo
+  `stefani:ytaccount.session`; si Google bloquea el flujo, se avisa y las
+  funciones públicas/locales siguen disponibles.
+- Reutilizar `AudioPanel`, `audioStore`, `playback_history` y el esquema de
+  `audio.settings`; sin migraciones, permisos ni dependencias nuevas.
+
+**Consecuencia**: el procesamiento de audio depende de que el loopback sea
+alcanzable (TinyDroid no lo es y usa fallback); el login real de Google en
+Android debe validarse en dispositivo físico y puede ser bloqueado por el
+proveedor. La spec `005-android-audio-account` y su `validation.md` documentan
+ambas limitaciones.

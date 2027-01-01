@@ -43,6 +43,7 @@ evadir DRM, redistribuir contenido ni sustituir una suscripción.
 
 ## Completado despues del MVP inicial
 
+- [x] Tema **Apple** de escritorio: carbón oscuro `#0F0F10` con superficies `#18181A`/`#212124`/`#2C2C30`, acento verde `#1ED760`, superficies suaves, tabla integrada, píldora flotante sin fondo detrás y modo letras en dos columnas con karaoke y brillo por palabra; se aplica a toda la app (Inicio, biblioteca, listas, descargas, ajustes, paneles y diálogos) y Android/móvil conserva sus nueve temas. Evidencia en `specs/006-apple-desktop-theme/validation.md`.
 - Descargas offline de canciones en escritorio y Android, con cola, gestión de
   almacenamiento y reproducción sin conexión (uso personal, sin DRM ni
   redistribución).
@@ -96,10 +97,12 @@ evadir DRM, redistribuir contenido ni sustituir una suscripción.
 - [x] Audio en línea directo desde el WebView con URL firmada fresca y reintento.
 - [x] Sesión de medios, notificación y reproducción en segundo plano; comandos
       verificados con las acciones del servicio y teclas multimedia.
-- [ ] Cuenta de Google en Android (login nativo y lectura de cookies).
+- [x] Cuenta de Google en Android: login nativo opcional con WebView dedicado,
+      sesión en `EncryptedSharedPreferences`, cierre de sesión y estados de error
+      sin bloquear las funciones públicas y locales.
 - [x] Botón Atrás/navegación y gestos móviles finos.
-- [x] Aviso explícito en Ajustes > Audio de que el ecualizador y el espacial no
-      están disponibles en Android.
+- [x] Audio Android con ecualizador, salida, audio espacial y fundido mediante
+      loopback Web Audio, con fallback sin efectos y aviso en Ajustes > Audio.
 - [x] Versionado sellado, CI de Android y APK arm64 publicado en GitHub.
 - [ ] Keystore propia de Android, AAB y publicación en Play Store.
 

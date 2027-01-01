@@ -298,3 +298,22 @@ Asi la interfaz no depende de mensajes de excepcion para pintar estados.
 `ErrNoEndpoint`, `ErrEmptyAnswer`) para que `internal/phonetics` y `internal/app`
 puedan reaccionar distinto: pedir configuracion, reintentar, o informar un error
 real. Nunca se guarda una respuesta que no pase la validacion.
+
+## Audio Android, catálogo público y cuenta (005)
+
+- **Audio**: `internal/media` expone `/health` y `/media/<id>` en `127.0.0.1`
+  con token, CORS y Range. En Android, `App.AudioCapabilities()` entrega el
+  `probeUrl`; si el WebView lo alcanza, `ResolvePlaybackURL(trackID, refresh,
+  processed)` devuelve la URL loopback y `audioStore` adjunta el grafo Web Audio
+  existente con `crossOrigin="anonymous"`. Si el sondeo falla, el reproductor
+  mantiene `/media/<id>` (asset bridge) o `googlevideo` directo y no adjunta el
+  grafo; Ajustes > Audio muestra el aviso.
+- **Catálogo**: `internal/catalog` usa `music.YTMusic.BrowseDocument`/
+  `SearchDocument` anónimos y parsers compartidos con `internal/ytaccount`.
+  `OpenArtist`/`OpenCollection` leen primero el catálogo público; solo las
+  playlists privadas con sesión usan el cliente autenticado.
+- **Cuenta Android**: `GoogleLoginActivity` captura cookies `.youtube.com` y las
+  guarda en `EncryptedSharedPreferences` (`stefani:ytaccount.session`); el
+  backend las lee con `ytaccount.NewWithStore` y nunca cruzan JavaScript ni
+  SQLite. El frontend Android invoca el puente nativo y mantiene `connecting`
+  local hasta `account:closed`; `SettingsView` de escritorio no cambia.

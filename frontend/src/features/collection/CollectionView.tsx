@@ -3,6 +3,7 @@ import { useApp } from "../../stores/appStore";
 import { useDownloadStore } from "../../stores/downloadStore";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
 import { EmptyState } from "../../components/ui/EmptyState";
+import { Button } from "../../components/ui/Button";
 import { ShelfRow } from "../../components/home/ShelfRow";
 import { SectionTitle } from "../../components/ui/SectionTitle";
 import { TrackList } from "../../components/track/TrackList";
@@ -18,6 +19,7 @@ export function CollectionView() {
   const loading = useApp((state) => state.collectionLoading);
   const openTrack = useApp((state) => state.openTrack);
   const openCollection = useApp((state) => state.openCollection);
+  const back = useApp((state) => state.back);
   const notify = useApp((state) => state.notify);
   const downloadTracks = useDownloadStore((state) => state.downloadTracks);
   const lowSpace = useDownloadStore((state) => state.lowSpace);
@@ -40,7 +42,15 @@ export function CollectionView() {
   if (!collection) {
     return (
       <div className="stage-content pt-6 pb-20">
-        <EmptyState title="No se pudo abrir" description="La colección no está disponible en esta cuenta." />
+        <EmptyState
+          title="No se pudo abrir"
+          description="No encontramos esta colección o no está disponible en tu región. Puedes volver e intentar con otra."
+          actions={
+            <Button size="sm" variant="subtle" onClick={back}>
+              Volver
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -64,7 +74,7 @@ export function CollectionView() {
   };
 
   const kindLabel =
-    collection.kind === "artist" ? "Artista" : collection.kind === "album" ? "Álbum" : "Lista";
+    collection.kind === "artist" ? "Artista" : collection.kind === "album" ? "Álbum" : collection.kind === "mix" ? "Mix" : "Lista";
   // The subtitle repeats the kind ("Álbum • 2026"), which the label already says.
   const detail = collection.subtitle.replace(/^(Álbum|EP|Sencillo|Single|Lista|Playlist)\s*•\s*/i, "");
 
@@ -119,7 +129,7 @@ export function CollectionView() {
           <div className="mt-10">
             <EmptyState
               title="Sin canciones"
-              description="Esta colección no expone sus pistas en la cuenta."
+              description="Esta colección no tiene canciones disponibles en este momento."
             />
           </div>
         )}

@@ -307,7 +307,7 @@ pista ni alterar la sincronía. La preferencia se guarda en ese perfil.
 
 **Sí es personalizable (Ajustes):**
 
-- Tema: Oscuro y Claro conservan los identificadores `stefani` y `papel` para no perder preferencias. Medianoche (azul), Vino (burdeos), Bosque (verde salvia) y Niebla (claro frío) son paletas adicionales.
+- Tema: Oscuro y Claro conservan los identificadores `stefani` y `papel` para no perder preferencias. Medianoche (azul), Vino (burdeos), Bosque (verde salvia) y Niebla (claro frío) son paletas adicionales. **Apple** (carbón oscuro `#0F0F10`, superficies `#18181A`/`#212124`/`#2C2C30`, acento primario blanco y acento de control verde `#1ED760`, superficies suaves, píldora flotante con álbum y letras con brillo por palabra) es un tema exclusivo de escritorio en la sección normal de temas; el modo «De la portada» adapta los controles de acento y al volver restaura blanco/verde; Android/móvil conserva sus nueve temas.
 - Acento: del tema o calculado de la portada actual.
 - Efecto de ventana: sólida, mica, acrílico o transparente (se aplica al
   reiniciar).
@@ -434,9 +434,7 @@ Spotify y Apple Music; guía de fondo y MediaSession de Android; Material 3:
   destinos; en mediano/expandido aparece `MobileNavRail` y Biblioteca/Listas/
   Reproductor pueden usar dos paneles (`MobileSplitPane`); Biblioteca muestra la
   cola actual en el panel derecho.
-- **Previsualizaciones móviles**: `ThemeGallery variant="mobile"` usa
-  `MobileThemePreview` (miniatura viva no interactiva con componentes reales y
-  `themeVars`) para los nueve temas; escritorio conserva la miniatura SVG.
+- **Previsualizaciones móviles**: `ThemeGallery variant="mobile"` usa `MobileThemePreview` (miniatura viva no interactiva con componentes reales y `themeVars`) para los nueve temas; escritorio conserva la miniatura SVG y añade Apple en la sección normal (siete estándar + tres de desarrollador).
 - **Movimiento, gestos y háptica**: `useReducedMotion` y
   `prefers-reduced-motion` eliminan animaciones no esenciales; mini reproductor
   y hojas aceptan gesto de arrastre cancelable; `haptic()` usa el puente Android

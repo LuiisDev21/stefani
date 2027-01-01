@@ -13,6 +13,7 @@ import type { Playlist, Track } from "../../lib/types";
 import { useApp } from "../../stores/appStore";
 import { useDownloadStore } from "../../stores/downloadStore";
 import { usePlayer } from "../../stores/playerStore";
+import { useThemeStore } from "../../stores/themeStore";
 import { Button } from "../../components/ui/Button";
 import { Cover } from "../../components/ui/Cover";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -43,6 +44,7 @@ export function PlaylistsView() {
   const movePlaylistItem = useApp((state) => state.movePlaylistItem);
   const openTrack = useApp((state) => state.openTrack);
   const notify = useApp((state) => state.notify);
+  const appleTheme = useThemeStore((state) => state.themeId === "apple");
   const downloadTracks = useDownloadStore((state) => state.downloadTracks);
   const lowSpace = useDownloadStore((state) => state.lowSpace);
 
@@ -194,24 +196,35 @@ export function PlaylistsView() {
           ) : visibleTracks.length === 0 ? (
             <EmptyState title="Sin coincidencias" description="Prueba con otro título, artista o álbum." />
           ) : (
-            <ol className="space-y-0.5" aria-label="Canciones de la lista">
-              {visibleTracks.map(({ track, index, queueIndex }) => (
-                <PlaylistRow
-                  key={`${track.id}-${index}`}
-                  track={track}
-                  index={queueIndex}
-                  total={tracks.length}
-                  manual={order === "manual"}
-                  active={current?.id === track.id}
-                  playing={playing}
-                  loading={loading && current?.id === track.id}
-                  onPlay={() => (current?.id === track.id ? toggle() : void openTrack(track, queue, queueIndex))}
-                  onUp={() => void movePlaylistItem(active.id, index, index - 1)}
-                  onDown={() => void movePlaylistItem(active.id, index, index + 1)}
-                  onRemove={() => void removeFromPlaylist(active.id, index)}
-                />
-              ))}
-            </ol>
+            <>
+              {appleTheme && (
+                <div className="stage-playlist-tablehead" aria-hidden="true">
+                  <span>#</span>
+                  <span>Título</span>
+                  <span>Álbum</span>
+                  <span>Duración</span>
+                  <span />
+                </div>
+              )}
+              <ol className="space-y-0.5" aria-label="Canciones de la lista">
+                {visibleTracks.map(({ track, index, queueIndex }) => (
+                  <PlaylistRow
+                    key={`${track.id}-${index}`}
+                    track={track}
+                    index={queueIndex}
+                    total={tracks.length}
+                    manual={order === "manual"}
+                    active={current?.id === track.id}
+                    playing={playing}
+                    loading={loading && current?.id === track.id}
+                    onPlay={() => (current?.id === track.id ? toggle() : void openTrack(track, queue, queueIndex))}
+                    onUp={() => void movePlaylistItem(active.id, index, index - 1)}
+                    onDown={() => void movePlaylistItem(active.id, index, index + 1)}
+                    onRemove={() => void removeFromPlaylist(active.id, index)}
+                  />
+                ))}
+              </ol>
+            </>
           )}
         </div>
 
