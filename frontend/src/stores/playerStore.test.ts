@@ -412,13 +412,17 @@ describe("playerStore lifecycle and screen transitions", () => {
     }
   });
 
-  it("keeps playing through a simulated screen off/on visibility cycle", async () => {
+  it("keeps playing through a simulated screen off/on visibility cycle and resynchronizes when visible", async () => {
     const el = ensureAudioElement();
     const play = vi.spyOn(el, "play").mockResolvedValue(undefined);
     let paused = true;
+    let position = 0;
     Object.defineProperty(el, "paused", { configurable: true, get: () => paused });
+    Object.defineProperty(el, "currentTime", { configurable: true, get: () => position, set: (value: number) => { position = value; } });
     let hidden = true;
     Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    const caf = vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
     try {
       const current = track("local", "screen-off");
       usePlayer.getState().playTrack(current);
@@ -427,17 +431,30 @@ describe("playerStore lifecycle and screen transitions", () => {
       el.dispatchEvent(new Event("play"));
       expect(usePlayer.getState().playing).toBe(true);
 
+      clock.set({ timeMs: 0 });
+      raf.mockClear();
       document.dispatchEvent(new Event("visibilitychange"));
+      expect(raf).not.toHaveBeenCalled();
       expect(usePlayer.getState().current?.id).toBe(current.id);
       expect(usePlayer.getState().playing).toBe(true);
+
+      position = 7.5;
       hidden = false;
       document.dispatchEvent(new Event("visibilitychange"));
       expect(usePlayer.getState().current?.id).toBe(current.id);
       expect(usePlayer.getState().playing).toBe(true);
+      expect(clock.getSnapshot().timeMs).toBe(7500);
+      expect(raf).toHaveBeenCalled();
     } finally {
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
       Reflect.deleteProperty(document, "hidden");
       Reflect.deleteProperty(el, "paused");
+      Reflect.deleteProperty(el, "currentTime");
+      usePlayer.getState().clear();
       play.mockRestore();
+      raf.mockRestore();
+      caf.mockRestore();
     }
   });
 

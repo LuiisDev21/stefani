@@ -131,7 +131,7 @@ describe("downloadStore", () => {
     expect(useDownloadStore.getState().folder).toBe("C:/C");
   });
 
-  it("refreshes when downloads:changed arrives", async () => {
+  it("refreshes when downloads:changed arrives and defers it while hidden", async () => {
     downloadsMock.mockResolvedValue(state);
     settingsMock.mockResolvedValue({ folder: "C:/A", defaultFolder: "C:/B", canChoose: true });
     initDownloads();
@@ -139,7 +139,21 @@ describe("downloadStore", () => {
     downloadsMock.mockClear();
     const call = onMock.mock.calls.find(([name]) => name === "downloads:changed");
     expect(typeof call?.[1]).toBe("function");
+    expect(typeof window.__stefaniDownloadsForeground).toBe("function");
+    let hidden = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
     (call?.[1] as () => void)();
+    await new Promise((resolve) => setTimeout(resolve, 330));
+    expect(downloadsMock).not.toHaveBeenCalled();
+    hidden = false;
+    document.dispatchEvent(new Event("visibilitychange"));
     await vi.waitFor(() => expect(downloadsMock).toHaveBeenCalled());
+    await vi.waitFor(() => expect(call?.[1]).toBeTypeOf("function"));
+    (call?.[1] as () => void)();
+    await vi.waitFor(() => expect(downloadsMock.mock.calls.length).toBeGreaterThan(1));
+    expect(typeof window.__stefaniDownloadsForeground).toBe("function");
+    window.__stefaniDownloadsForeground?.(true);
+    Reflect.deleteProperty(document, "hidden");
   });
 });

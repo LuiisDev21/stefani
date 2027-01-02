@@ -115,9 +115,9 @@ Revisar `git status` después de reinstalar: solo deben aparecer cambios bajo
   del sistema, sin telemetría ni descarga de audio de terceros;
 - escritorio primero y Android aislado por `isAndroidPlatform()`, build tags
   `//go:build android` y CSS `.mobile-shell`;
-- Go + Wails 3 + React 19/TypeScript/Tailwind 4 + SQLite + pnpm, sin
+- Go + Wails 3 + React 19/TypeScript/Tailwind 4 + SQLite + Bun, sin
   dependencias nuevas sin justificar;
-- pruebas proporcionales con Go, Vitest, TypeScript, Playwright y validación
+- pruebas proporcionales con Go, Bun test (APIs de Vitest), TypeScript, Playwright y validación
   real en dispositivo/TinyDroid cuando aplique;
 - una sola versión de release (`v1.0.N`) sellada por `cmd/stampversion` y assets
   publicados solo para Windows, Microsoft Store y Android;

@@ -1,0 +1,47 @@
+﻿{
+    "feature":  "007-optimizacion-recursos-desktop-movil",
+    "phase":  "baseline",
+    "capturedAt":  "2027-01-01T19:14:31.0869219-06:00",
+    "version":  "dev",
+    "environment":  "ADB emulator-5554 (Android API 30)",
+    "scenarios":  [
+                      {
+                          "id":  "mobile-idle-visible",
+                          "platform":  "mobile",
+                          "state":  "idle",
+                          "dataset":  "library-copy",
+                          "durationMs":  30000,
+                          "actions":  [
+                                          "abrir app",
+                                          "esperar en Inicio sin interacciÃ³n"
+                                      ],
+                          "metrics":  [
+                                          "cpuPercent",
+                                          "ramWorkingSetBytes"
+                                      ],
+                          "environment":  "ADB emulator-5554 (Android API 30)"
+                      }
+                  ],
+    "samples":  [
+                    {
+                        "scenarioId":  "mobile-idle-visible",
+                        "phase":  "baseline",
+                        "cpuPercent":  0.43,
+                        "gpuPercent":  null,
+                        "ramWorkingSetBytes":  97968128,
+                        "ramPrivateBytes":  null,
+                        "frameP95Ms":  null,
+                        "frameSamples":  0,
+                        "jsHeapBytes":  null,
+                        "domNodes":  null,
+                        "samples":  1,
+                        "notes":  "PSS TOTAL de dumpsys meminfo; CPU promedio de 1 ventanas logcat tinydroid; ventana de 30 s"
+                    }
+                ],
+    "limitations":  [
+                        "CPU mÃ³vil derivada de logcat tinydroid (10000-idle)/10000; es un emulador, no un dispositivo fÃ­sico",
+                        "TinyDroid bloquea input en apps release y mata/oculta el proceso al ir a Home: no se pudo medir segundo plano real",
+                        "TinyDroid/emulador no permite medir GPU ni audio real con pantalla apagada"
+                    ],
+    "notes":  "MediciÃ³n mÃ³vil sobre TinyDroid/emulador; no sustituye un dispositivo fÃ­sico"
+}

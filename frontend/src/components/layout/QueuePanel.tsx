@@ -102,7 +102,7 @@ export function QueuePanel() {
             {upcoming.length === 0 ? (
               <p className="mt-2 text-[13px] text-muted">No hay más canciones en la cola.</p>
             ) : (
-              <ul ref={list} className="mt-2 space-y-0.5">
+              <ul ref={list} className="mt-2 space-y-0.5" data-long-list={upcoming.length > 20 || undefined}>
                 {upcoming.map(({ track, key }, offset) => (
                   <li key={key} {...playlistContext(() => openPicker(track))} data-queue-key={key} className="group flex items-center rounded-lg hover:bg-surface focus-within:bg-surface">
                     <button

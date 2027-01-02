@@ -113,6 +113,33 @@ describe("AudioPanel spatial controls", () => {
     render(<AudioPanel />);
     expect(attach).not.toHaveBeenCalled();
   });
+
+  it("does not schedule spectrum or radar frames while the document is hidden", () => {
+    const settings = defaultAudioSettings();
+    settings.spatial.enabled = true;
+    settings.spatial.mode = "orbit";
+    audioState.current = state({ settings });
+    let hidden = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    try {
+      const { unmount } = render(<AudioPanel />);
+      expect(raf).not.toHaveBeenCalled();
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(raf).toHaveBeenCalled();
+      unmount();
+      const after = raf.mock.calls.length;
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(raf.mock.calls.length).toBe(after);
+    } finally {
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      Reflect.deleteProperty(document, "hidden");
+      raf.mockRestore();
+    }
+  });
 });
 
 describe("AudioPanel EQ and lifecycle", () => {
@@ -139,5 +166,53 @@ describe("AudioPanel EQ and lifecycle", () => {
     expect(setters.setPreamp).toHaveBeenCalledWith(6);
     fireEvent.click(screen.getByRole("button", { name: "Restablecer el ecualizador" }));
     expect(setters.resetEq).toHaveBeenCalled();
+  });
+
+  it("reuses the spectrum buffer and draws at most ~30 fps", async () => {
+    const { act } = await import("@testing-library/react");
+    const engine = await import("../../audio/engine");
+    const readSpectrum = vi.spyOn(engine.audioEngine, "readSpectrum").mockReturnValue(false);
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+      fillStyle: "",
+    } as unknown as CanvasRenderingContext2D);
+    class VisibleObserver {
+      constructor(private readonly callback: IntersectionObserverCallback) {}
+      observe(target: Element) {
+        this.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal("IntersectionObserver", VisibleObserver);
+    const frames: FrameRequestCallback[] = [];
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    audioState.current = state();
+    const { unmount } = render(<AudioPanel />);
+    await vi.waitFor(() => expect(frames.length).toBeGreaterThan(0));
+    const run = (timestamp: number) => {
+      act(() => {
+        const callback = frames.shift();
+        callback?.(timestamp);
+      });
+    };
+    run(0);
+    run(16);
+    expect(readSpectrum).not.toHaveBeenCalled();
+    run(40);
+    expect(readSpectrum).toHaveBeenCalledTimes(1);
+    const firstBuffer = readSpectrum.mock.calls[0][0];
+    run(50);
+    run(80);
+    expect(readSpectrum).toHaveBeenCalledTimes(2);
+    expect(readSpectrum.mock.calls[1][0]).toBe(firstBuffer);
+    unmount();
+    getContext.mockRestore();
+    raf.mockRestore();
+    readSpectrum.mockRestore();
   });
 });

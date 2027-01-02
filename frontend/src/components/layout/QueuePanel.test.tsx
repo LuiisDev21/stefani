@@ -62,4 +62,27 @@ describe("QueuePanel autoplay toggle", () => {
       screen.getByRole("separator", { name: "Cambiar el ancho del panel de la cola" }),
     ).toHaveAttribute("aria-valuenow", "400");
   });
+
+  it("keeps a long queue ordered with containment and lets the last upcoming row play", () => {
+    const queue = Array.from({ length: 60 }, (_, index) => ({
+      ...track,
+      id: `ytmusic:${index}`,
+      providerId: String(index),
+      title: `Song ${index}`,
+    }));
+    const openTrack = vi.fn();
+    const appState = { openTrack, openPicker: vi.fn(), setSidePanel: vi.fn(), closePanel: vi.fn() };
+    useApp.mockImplementation((selector: (value: typeof appState) => unknown) => selector(appState));
+    usePlayer.mockImplementation((selector: (value: unknown) => unknown) =>
+      selector({ queue, index: 0, current: queue[0], moveUpcoming: vi.fn() }),
+    );
+    render(<QueuePanel />);
+    const list = document.querySelector("ul[data-long-list='true']");
+    expect(list).not.toBeNull();
+    const rows = [...list!.querySelectorAll("li")];
+    expect(rows).toHaveLength(59);
+    expect(rows[rows.length - 1].textContent).toContain("Song 59");
+    screen.getByTitle("Reproducir Song 59").click();
+    expect(openTrack).toHaveBeenCalledWith(queue[59], queue, 59);
+  });
 });

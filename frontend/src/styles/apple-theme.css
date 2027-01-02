@@ -744,6 +744,12 @@ html[data-stefani-theme="apple"] .app-shell .stage-playlist-filter {
   background: var(--apple-container);
 }
 
+html[data-stefani-theme="apple"] .app-shell .stage-playlist-toolbar .stage-playlist-filter {
+  padding-block: 0;
+  border-radius: 9999px;
+  background: var(--apple-container);
+}
+
 html[data-stefani-theme="apple"] .app-shell .stage-playlist-filter input {
   font-size: 13px;
   color: var(--apple-on-surface);

@@ -13,7 +13,7 @@
 - [x] Modo inmersivo
 - [x] Ajustes de IA con clave en el almacen del sistema
 - [x] Catalogo experimental de YouTube Music (busqueda e importacion)
-- [x] Pruebas Go, Vitest y Playwright contra el backend real
+- [x] Pruebas Go, Bun test y Playwright contra el backend real
 - [x] CI con matriz Go, frontend y E2E
 
 ## Siguiente

@@ -1,7 +1,7 @@
 # Starts (or restarts) STEFANI's web build on http://127.0.0.1:8080.
 #
 # The desktop binary does not open a port; this uses the `server` build tag and
-# serves the frontend from disk, so `pnpm build` is visible on reload without
+# serves the frontend from disk, so `bun run build` is visible on reload without
 # restarting the process.
 #
 #   .\scripts\serve-web.ps1            # restart with the current dist
@@ -17,7 +17,7 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 
 if ($Rebuild) {
     Push-Location (Join-Path $root "frontend")
-    pnpm build
+    bun run build
     Pop-Location
     Push-Location $root
     go build -tags server,production -o bin/stefani-web.exe .

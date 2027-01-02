@@ -52,7 +52,7 @@ export function MobileQueuePane() {
           {current ? "No hay más canciones en la cola." : "Reproduce una canción para ver la cola."}
         </p>
       ) : (
-        <div className="m-queue-pane-list">
+        <div className="m-queue-pane-list" data-long-list={upcoming.length > 20 || undefined}>
           <span className="m-queue-pane-label">A continuación</span>
           {upcoming.map((track, offset) => (
             <MobileListRow

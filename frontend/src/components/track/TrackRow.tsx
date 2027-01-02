@@ -12,6 +12,7 @@ import { IconButton } from "../ui/IconButton";
 interface TrackRowProps {
   track: Track;
   index: number;
+  total?: number;
   active: boolean;
   playing: boolean;
   loading?: boolean;
@@ -19,6 +20,8 @@ interface TrackRowProps {
   onAdd?: () => void;
   queueAction?: boolean;
   onExternal?: () => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
 }
 
 /**
@@ -29,6 +32,7 @@ interface TrackRowProps {
 export function TrackRow({
   track,
   index,
+  total,
   active,
   playing,
   loading,
@@ -36,10 +40,16 @@ export function TrackRow({
   onAdd,
   queueAction,
   onExternal,
+  onFocus,
+  onBlur,
 }: TrackRowProps) {
   const unavailable = track.unavailable;
   return (
     <li {...(onAdd && track.id ? playlistContext(onAdd) : {})}
+      aria-setsize={total}
+      aria-posinset={total ? index + 1 : undefined}
+      onFocus={onFocus}
+      onBlur={onBlur}
       className={cn(
         "stage-track-row group grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-3 rounded-[7px] px-2 py-2",
         "transition-colors hover:bg-surface/50 focus-within:bg-surface/50",

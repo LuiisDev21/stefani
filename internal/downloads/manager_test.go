@@ -601,3 +601,39 @@ func TestQueueTracksSkipsExistingAndReportsFailed(t *testing.T) {
 		t.Fatal("expected batch id")
 	}
 }
+
+func TestProgressCoalescesWithoutLosingFinalBytes(t *testing.T) {
+	payload := []byte("0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "audio/webm")
+		w.Header().Set("Content-Length", fmt.Sprintf("%d", len(payload)))
+		w.WriteHeader(http.StatusOK)
+		for _, chunk := range [][]byte{payload[:16], payload[16:32], payload[32:48], payload[48:]} {
+			_, _ = w.Write(chunk)
+			if f, ok := w.(http.Flusher); ok {
+				f.Flush()
+			}
+			time.Sleep(40 * time.Millisecond)
+		}
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	frozen := time.Now()
+	env.mgr.deps.Now = func() time.Time { return frozen }
+	events := make(chan Event, 32)
+	env.mgr.deps.Notify = func(event Event) { events <- event }
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	done := waitForStatus(t, env.db, env.trackID, domain.DownloadCompleted)
+	if done.ProgressBytes != int64(len(payload)) || done.SizeBytes != int64(len(payload)) {
+		t.Fatalf("final progress/size = %d/%d, want %d", done.ProgressBytes, done.SizeBytes, len(payload))
+	}
+	if got := len(events); got > 3 || got < 2 {
+		t.Fatalf("coalesced events = %d, want 2..3 (queued, coalesced progress, completed)", got)
+	}
+	data, err := os.ReadFile(done.FilePath)
+	if err != nil || !bytes.Equal(data, payload) {
+		t.Fatalf("downloaded bytes mismatch: %v", err)
+	}
+}

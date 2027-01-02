@@ -88,7 +88,7 @@ de compatibilidad Android para Windows que no necesita emulador.
 
 ## Requisitos de compilación
 
-- Go 1.26+, Node 22+ y pnpm.
+- Go 1.26+ y Bun 1.5+.
 - Wails CLI v3.1.0 (`wails3`).
 - JDK 21 (el `JAVA_HOME` debe apuntar a él; no hace falta que `java` esté en el
   `PATH` del shell, pero sí en el de Gradle).
@@ -245,7 +245,7 @@ se compila con `ARCH=arm64`).
   validación (el efecto equivalente de Android es el mismo grafo, no un DSP
   nativo distinto).
 - **Verificación 005**: `specs/005-android-audio-account/validation.md` recoge
-  las pruebas Go/Vitest/E2E, Gradle JVM, build/instalación del APK y la prueba en
+  las pruebas Go/Bun test/E2E, Gradle JVM, build/instalación del APK y la prueba en
   TinyDroid del fallback de audio (aviso visible y reproducción sin efectos).
   Evidencia TinyDroid: `tinydroid-start-2.png`, `tinydroid-settings-2.png` y
   `tinydroid-audio-2.png`. La matriz de
@@ -268,3 +268,8 @@ se compila con `ARCH=arm64`).
   se pudo comprobar porque el audio de YouTube caducó y el reintento no lo
   refrescó. TinyDroid queda como emulador de regresión; sus limitaciones de
   barras/vibración no aplican al dispositivo físico.
+
+
+## Presión de memoria y rendimiento (007)
+
+`MainActivity` reenvía `onTrimMemory`/`onLowMemory` como `android:MemoryPressure` (`{level}`) mediante `WailsBridge.emitMemoryPressure`; el frontend limpia la caché de portada procesada y otros recursos no esenciales sin detener audio ni descargas. La actividad sigue sin llamar a `webView.onPause()` durante reproducción y `PlaybackService` no cambia. TinyDroid no permite medir GPU ni audio real con pantalla apagada; esas métricas se documentan como limitación en `specs/007-optimizacion-recursos-desktop-movil/validation.md`.

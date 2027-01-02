@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"testing"
 
@@ -39,8 +40,8 @@ func TestMigrationsApplyOnce(t *testing.T) {
 	if err != nil {
 		t.Fatalf("schema version: %v", err)
 	}
-	if version != 6 {
-		t.Fatalf("schema version = %d, want 6", version)
+	if version != 7 {
+		t.Fatalf("schema version = %d, want 7", version)
 	}
 	// Re-opening the same file must not re-apply migrations.
 	path := db.Path()
@@ -50,8 +51,63 @@ func TestMigrationsApplyOnce(t *testing.T) {
 		t.Fatalf("reopen database: %v", err)
 	}
 	defer again.Close()
-	if v, _ := again.SchemaVersion(context.Background()); v != 6 {
-		t.Fatalf("schema version after reopen = %d, want 6", v)
+	if v, _ := again.SchemaVersion(context.Background()); v != 7 {
+		t.Fatalf("schema version after reopen = %d, want 7", v)
+	}
+}
+
+func TestMigrationRepairsVersion6WithoutDownloadTables(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "repair.db")
+	raw, err := sql.Open("sqlite", "file:"+filepath.ToSlash(path))
+	if err != nil {
+		t.Fatalf("open raw database: %v", err)
+	}
+	for _, name := range []string{
+		"0001_init.sql",
+		"0002_player_only.sql",
+		"0003_track_offsets.sql",
+		"0004_track_about.sql",
+		"0005_line_translations.sql",
+	} {
+		body, err := migrationFS.ReadFile("migrations/" + name)
+		if err != nil {
+			t.Fatalf("read %s: %v", name, err)
+		}
+		if _, err := raw.Exec(string(body)); err != nil {
+			t.Fatalf("apply %s: %v", name, err)
+		}
+	}
+	// Simulate the affected database: schema branded as version 6, without
+	// downloads/download_batches, plus an unrelated table from that build.
+	if _, err := raw.Exec(`CREATE TABLE youtube_saved_playlists (id TEXT PRIMARY KEY, name TEXT NOT NULL DEFAULT '')`); err != nil {
+		t.Fatalf("create extra table: %v", err)
+	}
+	if _, err := raw.Exec(`PRAGMA user_version = 6`); err != nil {
+		t.Fatalf("set user_version: %v", err)
+	}
+	raw.Close()
+
+	db, err := Open(path)
+	if err != nil {
+		t.Fatalf("open database with repair migration: %v", err)
+	}
+	defer db.Close()
+	ctx := context.Background()
+	if version, _ := db.SchemaVersion(ctx); version != 7 {
+		t.Fatalf("schema version after repair = %d, want 7", version)
+	}
+	for _, table := range []string{"downloads", "download_batches", "youtube_saved_playlists"} {
+		var name string
+		if err := db.sql.QueryRowContext(ctx, `SELECT name FROM sqlite_master WHERE type='table' AND name = ?`, table).Scan(&name); err != nil {
+			t.Fatalf("table %s missing after repair: %v", table, err)
+		}
+	}
+	downloads, err := db.Downloads(ctx)
+	if err != nil {
+		t.Fatalf("list downloads after repair: %v", err)
+	}
+	if len(downloads) != 0 {
+		t.Fatalf("downloads after repair = %d, want 0", len(downloads))
 	}
 }
 

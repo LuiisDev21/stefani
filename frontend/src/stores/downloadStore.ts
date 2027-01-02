@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { Events } from "@wailsio/runtime";
+import { activity } from "../lib/activity";
 import { api, errorMessage } from "../lib/api";
 import type { Download, DownloadBatch, DownloadSettings, DownloadsState } from "../lib/types";
 
@@ -167,9 +168,15 @@ export const useDownloadStore = create<DownloadStore>((set, get) => ({
   clearError: () => set({ error: "" }),
 }));
 
+let refreshDirty = false;
+
 function scheduleRefresh() {
   if (typeof window === "undefined") {
     void useDownloadStore.getState().refresh();
+    return;
+  }
+  if (!activity.getSnapshot().foreground) {
+    refreshDirty = true;
     return;
   }
   if (refreshTimer !== undefined) window.clearTimeout(refreshTimer);
@@ -178,6 +185,12 @@ function scheduleRefresh() {
     void useDownloadStore.getState().refresh();
   }, 250);
 }
+
+activity.subscribe(() => {
+  if (!activity.getSnapshot().foreground || !refreshDirty) return;
+  refreshDirty = false;
+  scheduleRefresh();
+});
 
 function applyForeground(foreground: boolean) {
   void api.setDownloadsForeground(foreground).catch(() => undefined);

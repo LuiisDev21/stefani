@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { audioEngine } from "../../audio/engine";
+import { frameScheduler } from "../../lib/frameScheduler";
 
 /** Detect a bass onset, not just a loud passage. All values are spectrum magnitudes. */
 export class CoverBeat {
@@ -30,18 +31,18 @@ export function useCoverPulse(enabled: boolean, scene: string, trackId?: string)
     const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     const spectrum = new Uint8Array(1024);
     let detector = new CoverBeat();
-    let frame = 0;
-    let lastRead = -Infinity;
+    let stop: (() => void) | null = null;
     let heartbeat: Animation | undefined;
     // The square sleeve can move farther. A full-bleed cover is already large,
     // so use a smaller amount of zoom there without moving the lyrics or scrim.
     const primary = scene === "classic" ? "1.068" : "1.047";
     const secondary = scene === "classic" ? "1.031" : "1.024";
 
+    let lastSample = -Infinity;
     function tick(now: number) {
       if (!node) return;
-      if (now - lastRead >= 30) {
-        lastRead = now;
+      if (now - lastSample >= 30) {
+        lastSample = now;
         const ctx = audioEngine.getContext();
         if (ctx?.state === "running" && audioEngine.readSpectrum(spectrum)) {
           const hzPerBin = ctx.sampleRate / (spectrum.length * 2);
@@ -61,13 +62,14 @@ export function useCoverPulse(enabled: boolean, scene: string, trackId?: string)
           }
         }
       }
-      frame = requestAnimationFrame(tick);
     }
     function sync() {
-      cancelAnimationFrame(frame);
+      stop?.();
+      stop = null;
       heartbeat?.cancel();
       detector = new CoverBeat();
-      if (!motion?.matches && !document.hidden) frame = requestAnimationFrame(tick);
+      lastSample = -Infinity;
+      if (!motion?.matches && !document.hidden) stop = frameScheduler.subscribe(tick);
     }
     motion?.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
@@ -75,7 +77,7 @@ export function useCoverPulse(enabled: boolean, scene: string, trackId?: string)
     return () => {
       motion?.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
-      cancelAnimationFrame(frame);
+      stop?.();
       heartbeat?.cancel();
     };
   }, [enabled, scene, trackId]);

@@ -26,7 +26,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "pnpm run build && cd .. && go run -tags server,production .",
+    command: "bun run build && cd .. && go run -tags server,production .",
     url: "http://127.0.0.1:8080/",
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

@@ -906,3 +906,12 @@ alcanzable (TinyDroid no lo es y usa fallback); el login real de Google en
 Android debe validarse en dispositivo físico y puede ser bloqueado por el
 proveedor. La spec `005-android-audio-account` y su `validation.md` documentan
 ambas limitaciones.
+
+
+## ADR-052: presupuesto de recursos, actividad compartida y fidelidad visible
+
+**Contexto**: la app tenía varios bucles `requestAnimationFrame` independientes, listas que montaban todas las filas y un refresco de descargas que reconciliaba archivos en cada evento; la spec 007 exige reducir CPU, GPU y RAM en escritorio y móvil sin perder funciones ni calidad visible.
+
+**Decisión**: un store de actividad y un scheduler rAF compartido; pausa de trabajo visual en reposo/oculto/segundo plano/bloqueo con reanudación sincronizada; ventana ligera para listas largas; caché de portada acotada; cota de la caché de sesión de grabaciones y reconciliación de descargas solo con cola inactiva; señales nativas `window:visibility` y `android:MemoryPressure`; medición local con presupuestos comparables. No se reduce dinámicamente la calidad visible.
+
+**Consecuencia**: la apariencia y las funciones se conservan; las mejoras reales se demuestran con el arnés local y las pruebas deterministas. Las métricas de GPU/TinyDroid y la línea base móvil pueden quedar como limitaciones documentadas si el entorno no las permite.

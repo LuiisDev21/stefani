@@ -1120,6 +1120,15 @@ public class MainActivity extends AppCompatActivity {
         super.onLowMemory();
         if (bridge != null) {
             bridge.onLowMemory();
+            bridge.emitMemoryPressure("low");
+        }
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (bridge != null) {
+            bridge.emitMemoryPressure("trim:" + level);
         }
     }
 

@@ -13,6 +13,8 @@ import { readQueuePrefs } from "../lib/queuePrefs";
 import type { Track } from "../lib/types";
 import { clock } from "../player/clock";
 import { isAndroidPlatform } from "../lib/platform";
+import { activity } from "../lib/activity";
+import { frameScheduler } from "../lib/frameScheduler";
 
 /**
  * Player store and engine.
@@ -64,7 +66,7 @@ const RATES = [0.75, 1, 1.25];
 let audio: HTMLAudioElement | null = null;
 let spare: HTMLAudioElement | null = null;
 let fade: { next: HTMLAudioElement; track: Track; index: number; started: boolean; pending: boolean } | null = null;
-let frame = 0;
+let frameStop: (() => void) | null = null;
 let loadSeq = 0;
 let attemptSeq = 0;
 let handledAttempt = -1;
@@ -279,25 +281,38 @@ function promoteFade(old: HTMLAudioElement): boolean {
 }
 
 function startFrames() {
-  if (frame) return;
-  const tick = () => {
-    frame = requestAnimationFrame(tick);
-    const el = audio;
-    if (!el) return;
-    // Publish once per animation frame: karaoke and the immersive footer run at
-    // the display refresh rate (60 fps+) instead of stepping at 30.
-    clock.set({ timeMs: Math.round(el.currentTime * 1000) });
-    maintainFade(el);
-  };
-  frame = requestAnimationFrame(tick);
+  if (frameStop) return;
+  const el = audio;
+  if (!el) return;
+  frameStop = frameScheduler.subscribe(() => {
+    const current = audio;
+    if (!current) return;
+    // Publish once per animation frame while the UI is visible: karaoke and
+    // the immersive footer stay at display rate. The shared scheduler pauses
+    // the loop when the app is hidden, minimised or locked.
+    clock.set({ timeMs: Math.round(current.currentTime * 1000) });
+    maintainFade(current);
+  });
 }
 
 function stopFrames() {
-  if (frame) {
-    cancelAnimationFrame(frame);
-    frame = 0;
+  if (frameStop) {
+    frameStop();
+    frameStop = null;
   }
 }
+
+function syncClockFromAudio() {
+  const el = audio;
+  if (!el || el.paused) return;
+  clock.set({ timeMs: Math.round(el.currentTime * 1000) });
+  startFrames();
+}
+
+activity.subscribe(() => {
+  const s = activity.getSnapshot();
+  if (s.foreground && s.screenOn) syncClockFromAudio();
+});
 
 
 let autoplayInFlight = false;

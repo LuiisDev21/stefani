@@ -30,7 +30,7 @@ export function MediaCard({ track, onPlay, className }: MediaCardProps) {
     <button type="button" onClick={onPlay} className={cn("w-full text-left", className)}>
       <div className="stage-media-cover relative aspect-square w-full overflow-hidden rounded-[10px] bg-card">
         {track.artworkUrl ? (
-          <img src={hiResArtwork(track.artworkUrl, 320)} alt="" loading="lazy" className="h-full w-full object-cover" draggable={false} />
+          <img src={hiResArtwork(track.artworkUrl, 320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" draggable={false} />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <span className="text-[28px] font-semibold tracking-[-0.02em] text-ash">{initials}</span>

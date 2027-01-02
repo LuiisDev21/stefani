@@ -1,6 +1,7 @@
 import { ArrowDown, LoaderCircle, Music4 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { clock, useDuration } from "../../player/clock";
+import { frameScheduler } from "../../lib/frameScheduler";
 import { activeLineIndex, lyricClockMs, SCROLL_LEAD_MS, scrollDurationMs, scrollEase } from "../../lib/timeline";
 import { useLyricPrefs } from "../../lib/lyricPrefs";
 import type { Line, Lyrics } from "../../lib/types";
@@ -106,7 +107,7 @@ export function LyricsView({
   const manualTimer = useRef<number | null>(null);
   const scrollTimer = useRef<number | null>(null);
   const scrollAnim = useRef<{
-    raf: number;
+    stop: () => void;
     startTop: number;
     target: number;
     startedAt: number;
@@ -132,7 +133,7 @@ export function LyricsView({
 
   const stopScrollAnimation = useCallback(() => {
     if (scrollAnim.current) {
-      cancelAnimationFrame(scrollAnim.current.raf);
+      scrollAnim.current.stop();
       scrollAnim.current = null;
     }
     if (scrollTimer.current) {
@@ -190,23 +191,21 @@ export function LyricsView({
 
     programmatic.current = true;
     const anim = {
-      raf: 0,
+      stop: () => {},
       startTop,
       target,
       startedAt: performance.now(),
       duration: scrollDurationMs(delta),
     };
-    const step = () => {
+    const step = (now: number) => {
       if (scrollAnim.current !== anim) return;
       const progress = Math.min(
         1,
-        Math.max(0, (performance.now() - anim.startedAt) / anim.duration),
+        Math.max(0, (now - anim.startedAt) / anim.duration),
       );
       container.scrollTop = anim.startTop + delta * scrollEase(progress);
-      if (progress < 1) {
-        anim.raf = requestAnimationFrame(step);
-        return;
-      }
+      if (progress < 1) return;
+      anim.stop();
       scrollAnim.current = null;
       // Let the final scroll event land while we still own the scrollbar.
       scrollTimer.current = window.setTimeout(() => {
@@ -215,7 +214,7 @@ export function LyricsView({
       }, 180);
     };
     scrollAnim.current = anim;
-    anim.raf = requestAnimationFrame(step);
+    anim.stop = frameScheduler.subscribe(step);
   }, [scrollIndex, manual, lines, immersive, prefs.animate, stopScrollAnimation]);
 
   const handleScrollKey = useCallback(

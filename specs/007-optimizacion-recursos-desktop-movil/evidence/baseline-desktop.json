@@ -1,0 +1,46 @@
+﻿{
+    "feature":  "007-optimizacion-recursos-desktop-movil",
+    "phase":  "baseline",
+    "capturedAt":  "2027-01-01T18:54:28.9760585-06:00",
+    "version":  "dev",
+    "environment":  "DESKTOP-1S5LBS6 / Microsoft Windows NT 10.0.26200.0",
+    "scenarios":  [
+                      {
+                          "id":  "desktop-idle-visible",
+                          "platform":  "desktop",
+                          "state":  "idle",
+                          "dataset":  "library-copy",
+                          "durationMs":  30000,
+                          "actions":  [
+
+                                      ],
+                          "metrics":  [
+                                          "cpuPercent",
+                                          "gpuPercent",
+                                          "ramWorkingSetBytes",
+                                          "frameP95Ms"
+                                      ],
+                          "environment":  "DESKTOP-1S5LBS6 / Microsoft Windows NT 10.0.26200.0"
+                      }
+                  ],
+    "samples":  [
+                    {
+                        "scenarioId":  "desktop-idle-visible",
+                        "phase":  "baseline",
+                        "cpuPercent":  0.09,
+                        "gpuPercent":  3.31,
+                        "ramWorkingSetBytes":  158785536,
+                        "ramPrivateBytes":  null,
+                        "frameP95Ms":  null,
+                        "frameSamples":  0,
+                        "jsHeapBytes":  null,
+                        "domNodes":  null,
+                        "samples":  2,
+                        "notes":  "CPU/RAM sobre el Ã¡rbol de procesos de la app; ventana capturada: True"
+                    }
+                ],
+    "limitations":  [
+                        "CDP disponible pero el sondeo web no devolviÃ³ mÃ©tricas"
+                    ],
+    "notes":  "MediciÃ³n local de escritorio; informe generado por scripts/perf/measure-windows.ps1"
+}

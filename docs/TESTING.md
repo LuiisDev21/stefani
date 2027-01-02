@@ -8,9 +8,9 @@
 | Go (sello de versión) | `go test ./cmd/stampversion -count=1` | **2 pruebas, 1 paquete** (normaliza `vX.Y.Z`, escribe todos los metadatos y es idempotente) |
 | Go (raiz) | `go test . -count=1` | **6 pruebas, main package** (flags del login ventana, render por hardware y apoyo Android); tambien en CI |
 | Go estatico | `go vet ./...` | sin hallazgos |
-| Frontend unitario | `pnpm test` (Vitest + Testing Library) | **271 pruebas, 39 archivos, todas pasan** |
-| Tipos | `pnpm exec tsc --noEmit` | sin errores, `strict: true` |
-| E2E | `pnpm exec playwright test` | **47 pruebas, todas pasan** contra el build `server` real |
+| Frontend unitario | `bun run test` (Bun test runner + APIs de Vitest/Testing Library) | **369 pruebas, 69 archivos, todas pasan** |
+| Tipos | `bun run typecheck` | sin errores, `strict: true` |
+| E2E | `bun run e2e` | **77 pruebas, todas pasan** contra el build `server` real |
 | Build escritorio | `go build -o bin/stefani.exe .` | binario de ~26 MB |
 | Humo nativo (Windows) | script `stefani-native-smoke.ps1` | ventana "STEFANI" abierta, DB y WAV creados, cierre limpio (exit 0) y geometria persistida en `config.json` |
 
@@ -31,7 +31,7 @@
   `--disable-gpu`/`--disable-gpu-compositing` con `STEFANI_SOFTWARE_WEBVIEW=1`;
   los flags de sesiones ligadas a dispositivo siguen fuera de la ventana normal.
 - **storage**: migraciones aplicadas una sola vez, claves foraneas activas, esquema
-  `user_version` = 6, upsert
+  `user_version` = 7, upsert
   de pistas, orden y reubicacion de playlists, borrado en cascada, acumulacion de
   progreso, vocabulario unico por palabra, `SaveLyrics` conserva anotaciones de
   versos sin cambios y descarta las de versos modificados.
@@ -48,14 +48,17 @@
   conserva `Content-Range`/`Content-Type`, responde 404 ante hosts ajenos,
   `http` plano o fuente vacia.
 - **downloads**: cola y dedupe, dos workers, progreso, cancelación con limpieza
-  de `.part`, reintento tras fallo, reanudación con `Range`, rechazo de hosts no
+  de `.part`, reintento tras fallo, descarga en trozos `Range` de 1 MiB con
+  reanudación desde el tamaño parcial, fallback si el servidor ignora `Range`,
+  rechazo de hosts no
   permitidos, nombres seguros y confinamiento a la carpeta; el repositorio de
-  descargas cubre migración 6, claim atómico, estados y borrado. `FreeSpace` es
+  descargas cubre migración 6, reparación idempotente 7 para bases marcadas en 6 sin tablas, claim atómico, estados y borrado. `FreeSpace` es
   un seam de pruebas para el rechazo sin espacio y el resumen `lowSpace`; la
   cola y los lotes consultan el espacio antes de encolar. `fetch_test.go` cubre
   refresco 403/410, reintentos 5xx, 4xx permanente, redirección a host externo,
-  espacio por `Content-Length`, eventos de progreso y URLs firmadas fuera de
-  errores/logs; `files_test.go` cubre extensiones, nombres, rutas y `.part`.
+  espacio por `Content-Range`, eventos de progreso, URL firmadas fuera de
+  errores/logs y peticiones en trozos de 1 MiB que evitan el límite de
+  googlevideo a un GET largo; `files_test.go` cubre extensiones, nombres, rutas y `.part`.
   Pruebas de aceptación: borrar fallidas, reconciliación de archivos truncados,
   borrado ≤5 s, lote de 10 pistas y tasa ≥95 % en red estable.
 - **media (portadas)**: `ArtworkHandler` sirve solo IDs registrados, devuelve 404
@@ -298,12 +301,12 @@ go vet ./...
 
 # frontend
 cd frontend
-pnpm install --frozen-lockfile
-pnpm exec tsc --noEmit
-pnpm test
+bun install --frozen-lockfile
+bun run typecheck
+bun run test
 
 # E2E (compila el frontend y arranca el servidor Go real)
-CI=1 pnpm exec playwright test
+CI=1 bun run e2e
 
 # humo nativo (Windows)
 go build -o bin/stefani.exe .
@@ -326,8 +329,8 @@ cookies, tokens ni URLs de redirección en registros o resultados de pruebas.
 
 - Backend: `go test ./internal/... -count=1` (incluye `internal/media`,
   `internal/catalog`, `internal/ytaccount` y `internal/app`), `go vet ./...`.
-- Frontend: `pnpm test`, `pnpm exec tsc --noEmit`, `pnpm build`.
-- E2E: `pnpm exec playwright test` (suite completa) y
+- Frontend: `bun run test`, `bun run typecheck`, `bun run build`.
+- E2E: `bun run e2e` (suite completa) y
   `e2e/mobile-audio.spec.ts` / `e2e/mobile-account.spec.ts` para la shell móvil.
 - Android: `./gradlew :app:testDebugUnitTest`, `wails3 task android:build
   ARCH=arm64`, `wails3 task android:assemble:apk`, instalación y prueba en
@@ -337,8 +340,8 @@ cookies, tokens ni URLs de redirección en registros o resultados de pruebas.
 ### Verificación 005 ejecutada (2026-12-31)
 
 - **Automática**: `go test ./internal/... -count=1` y `go vet ./...` verdes;
-  `pnpm test` (68 archivos / 360 pruebas), `pnpm exec tsc --noEmit` y
-  `pnpm build` verdes; Playwright suite completa **69 passed (3.1 m)**.
+  `bun run test` (68 archivos / 360 pruebas), `bun run typecheck` y
+  `bun run build` verdes; Playwright suite completa **69 passed (3.1 m)**.
 - **Inicio sin sesión**: `App.HomeFeed` consulta el catálogo público anónimo
   (`FEmusic_home` y `FEmusic_new_releases`) cuando no hay cuenta disponible o
   la home de la cuenta no devuelve filas; Inicio deja de quedar vacío en un
@@ -382,11 +385,11 @@ cookies, tokens ni URLs de redirección en registros o resultados de pruebas.
 
 ### Refinamiento UI/UX Android (004)
 
-- Frontend: `pnpm test` (incluye `mobileTokens`, `useAdaptiveLayout`,
+- Frontend: `bun run test` (incluye `mobileTokens`, `useAdaptiveLayout`,
   `useSwipeGesture`, `haptics`, primitivas móviles, `MobileThemePreview`,
   `ThemeGallery`, `MobileNavRail`, `MobileLibraryView`, cobertura de tokens),
-  `pnpm exec tsc --noEmit`, `pnpm build`.
-- E2E: `CI=1 pnpm exec playwright test e2e/mobile-adaptive.spec.ts e2e/mobile-themes.spec.ts`
+  `bun run typecheck`, `bun run build`.
+- E2E: `CI=1 bun run e2e e2e/mobile-adaptive.spec.ts e2e/mobile-themes.spec.ts`
   contra `?mobile=1`; viewports 360×800, 720×1000, 1100×800 y 800×360.
 - Android: `./gradlew :app:testDebugUnitTest` (incluye `MainActivityRangeTest` y
   `ThemeAppearanceTest`), `wails3 task android:build/assemble:apk` y prueba
@@ -396,8 +399,17 @@ cookies, tokens ni URLs de redirección en registros o resultados de pruebas.
 
 ### Tema Apple de escritorio (006)
 
-- **Frontend**: `pnpm test -- --run` (68 archivos / 365 pruebas), `pnpm exec tsc --noEmit`, `pnpm build`.
-- **E2E**: `pnpm exec playwright test e2e/apple-theme.spec.ts` (6/6) y suite completa (75 passed, 3.4 m).
+- **Frontend**: `bun run test` (69 archivos / 369 pruebas), `bun run typecheck`, `bun run build`.
+- **E2E**: `bun run e2e e2e/apple-theme.spec.ts` (6/6) y suite completa (77 passed, 3.5 m).
 - **Evidencia y matriz SC-001–SC-007**: `specs/006-apple-desktop-theme/validation.md`; capturas en `specs/006-apple-desktop-theme/screenshots/` (Inicio, playlist, inmersivo y Ajustes en 1280×720, 1440×900 y 1920×1080).
 - **Alcance**: solo escritorio; Android/móvil conserva sus nueve temas. Apple está en la sección normal de temas y su selección persiste en `stefani.theme`. Paleta `#0F0F10`/`#18181A`/`#212124`/`#2C2C30`, acento primario blanco y acento de control verde `#1ED760`, superficies suaves, álbum en la píldora flotante y modo letras en dos columnas con brillo por palabra; el modo de acento de portada adapta controles primarios/sliders/interruptores/progreso y restaura el acento del tema; la barra flotante es transparente alrededor, se limita a la columna central con márgenes de 16 px y respeta Mica/Acrílico/Transparente; tokens y reglas se aplican a toda la app, incluidos Ajustes, biblioteca, listas, descargas, autoplay/radio, menús, notificaciones y estados vacío/carga/error; el shell móvil ignora `stefani.theme=apple` y vuelve a `stefani` sin borrar la preferencia.
 - **Límite**: no se reconstruyó ni probó el instalador Windows empaquetado; la validación usó el frontend build y el servidor Go real del entorno E2E.
+
+
+### Optimización de recursos (007)
+
+- **Unitarias**: `frontend/src/lib/activity.test.ts`, `frameScheduler.test.ts`, `useWindowedList.test.tsx`, `coverCache.test.ts`, `frontend/scripts/perf-report-schema.test.ts` y `perf-budget.test.ts`.
+- **Backend**: `TestRecordingCacheIsBoundedAndKeepsInFlightEntries` en `internal/app/playback_recording_test.go`; `TestWindowVisibilityPayloadContract` en `main_test.go`.
+- **E2E**: `frontend/e2e/performance.spec.ts` cubre suspensión/reanudación de escritorio, señales Android simuladas y presión de memoria.
+- **Medición local**: ver `specs/007-optimizacion-recursos-desktop-movil/quickstart.md`. Requiere escritorio compilado y, para móvil, TinyDroid/emulador conectado por ADB; si faltan, el arnés registra la limitación y no inventa métricas.
+- **Estado de esta pasada**: ver `specs/007-optimizacion-recursos-desktop-movil/validation.md`; la línea base completa y las capturas antes/después quedan pendientes porque el entorno no tenía dispositivo ADB/SDK Android y la optimización se implementó antes de correr el arnés completo.

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { frameScheduler } from "../../lib/frameScheduler";
 import { cn } from "../../lib/cn";
 import { DEVELOPER_THEME_IDS } from "../../lib/theme";
 import { useThemeStore } from "../../stores/themeStore";
@@ -139,16 +140,19 @@ export function WavyProgress({
     if (!moving) return;
     const speed = WAVELENGTH / 1375;
     let previous = performance.now();
-    let frame = 0;
-    const tick = (now: number) => {
+    let lastPath = "";
+    const draw = (now: number) => {
       phase.current = (phase.current + Math.min(40, Math.max(0, now - previous)) * speed) % WAVELENGTH;
       previous = now;
       const { start, edge } = live.current;
-      waveRef.current?.setAttribute("d", wavePath(start, edge, phase.current));
-      frame = requestAnimationFrame(tick);
+      const path = wavePath(start, edge, phase.current);
+      if (path !== lastPath) {
+        lastPath = path;
+        waveRef.current?.setAttribute("d", path);
+      }
     };
-    tick(previous);
-    return () => cancelAnimationFrame(frame);
+    draw(previous);
+    return frameScheduler.subscribe(draw);
   }, [moving]);
 
   const track = tone === "dark" ? "rgba(255,255,255,0.26)" : "var(--color-line-strong)";

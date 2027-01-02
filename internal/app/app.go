@@ -139,7 +139,7 @@ type App struct {
 	loginOpen        func() bool
 
 	recordingProbe func(context.Context, string) error
-	recordings     sync.Map // track ID -> *playbackRecording, pinned for this session
+	recordings     recordingCache // track ID -> *playbackRecording, bounded for the session
 
 	accountMu  sync.Mutex
 	connecting bool

@@ -55,4 +55,31 @@ describe("WavyProgress", () => {
     expect(container.querySelector("path")).toHaveAttribute("d", "M3.4 14 H208.64");
     expect(raf).not.toHaveBeenCalled();
   });
+
+  it("suspends hidden frames and resumes when the document becomes visible", () => {
+    let hidden = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    try {
+      const { unmount } = render(<WavyProgress {...props} playing />);
+      expect(raf).not.toHaveBeenCalled();
+      hidden = false;
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(raf).toHaveBeenCalled();
+      unmount();
+      const callsAfterUnmount = raf.mock.calls.length;
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(raf.mock.calls.length).toBe(callsAfterUnmount);
+    } finally {
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      Reflect.deleteProperty(document, "hidden");
+      raf.mockRestore();
+    }
+  });
 });

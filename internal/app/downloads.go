@@ -125,10 +125,25 @@ func (a *App) Downloads() (DownloadsDTO, error) {
 	}
 	ctx, cancel := a.opCtx()
 	defer cancel()
-	a.downloads.Reconcile(ctx)
 	records, err := a.downloads.List(ctx)
 	if err != nil {
 		return DownloadsDTO{}, err
+	}
+	active := false
+	for _, rec := range records {
+		if rec.Status == domain.DownloadQueued || rec.Status == domain.DownloadDownloading || rec.Status == domain.DownloadPaused {
+			active = true
+			break
+		}
+	}
+	if !active {
+		// Reconcile stats every completed file; only do it when the queue is
+		// idle so progress events from active downloads stay cheap.
+		a.downloads.Reconcile(ctx)
+		records, err = a.downloads.List(ctx)
+		if err != nil {
+			return DownloadsDTO{}, err
+		}
 	}
 	summary, err := a.downloads.Summary(ctx)
 	if err != nil {

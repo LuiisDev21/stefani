@@ -12,6 +12,7 @@ import { useThemeStore } from "../../stores/themeStore";
 import { useCoverPulse } from "./useCoverPulse";
 import { api } from "../../lib/api";
 import { AmbientBackdrop } from "./AmbientBackdrop";
+import { coverCache } from "../../lib/coverCache";
 import { WavyProgress } from "../../components/ui/WavyProgress";
 import { IconButton } from "../../components/ui/IconButton";
 import { LyricsView } from "../../components/lyrics/LyricsView";
@@ -160,6 +161,8 @@ export function ImmersiveView() {
   }, [desktop]);
 
   useEffect(() => { dialog.current?.focus({ preventScroll: true }); }, []);
+
+  useEffect(() => () => coverCache.clear(), []);
 
   return (
     <div

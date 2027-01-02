@@ -67,6 +67,7 @@ export function PlaylistsView() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [orders, setOrders] = useState<Record<string, PlaylistOrder>>({});
   const [filter, setFilter] = useState({ id: "", text: "" });
+  const [downloading, setDownloading] = useState(false);
 
   const openRename = (playlist: Playlist) => {
     setEditName(playlist.name);
@@ -123,13 +124,24 @@ export function PlaylistsView() {
     const canShuffle = queue.some((track) => track.playable && !track.unavailable);
     const totalMs = tracks.reduce((sum, track) => sum + track.durationMs, 0);
       const downloadPlaylist = async () => {
-        if (lowSpace) {
-          notify("info", "Queda poco espacio en la carpeta de descargas. El lote puede fallar si no hay espacio suficiente.");
+        if (downloading) return;
+        setDownloading(true);
+        try {
+          if (lowSpace) {
+            notify("info", "Queda poco espacio en la carpeta de descargas. El lote puede fallar si no hay espacio suficiente.");
+          }
+          const result = await downloadTracks(queue.map((track) => track.id), active.name);
+          if (!result) {
+            notify("error", useDownloadStore.getState().error || "No se pudo descargar la lista.");
+            return;
+          }
+          const summary = `Lote "${result.title}": ${result.queued} en cola, ${result.skipped} omitidas, ${result.failed} fallidas`;
+          notify(result.queued > 0 ? "ok" : "info", summary);
+        } catch (error) {
+          notify("error", error instanceof Error ? error.message : String(error));
+        } finally {
+          setDownloading(false);
         }
-        const result = await downloadTracks(queue.map((track) => track.id), active.name);
-        if (!result) return;
-        const summary = `Lote "${result.title}": ${result.queued} en cola, ${result.skipped} omitidas, ${result.failed} fallidas`;
-        notify(result.queued > 0 ? "ok" : "info", summary);
       };
       return (
       <div className="min-h-0">
@@ -147,11 +159,12 @@ export function PlaylistsView() {
             </Button>
             <Button
               variant="subtle"
-              icon={<Download size={15} aria-hidden="true" />}
+              icon={downloading ? <LoaderCircle size={15} className="motion-safe:animate-spin" aria-hidden="true" /> : <Download size={15} aria-hidden="true" />}
               onClick={() => void downloadPlaylist()}
-              disabled={listLoading || queue.length === 0}
+              disabled={listLoading || queue.length === 0 || downloading}
+              aria-busy={downloading}
             >
-              Descargar
+              {downloading ? "Descargando…" : "Descargar"}
             </Button>
           </>}
           corner={<PlaylistActions onEdit={() => openRename(active)} onDelete={() => setConfirmDelete(true)} />}
@@ -164,10 +177,10 @@ export function PlaylistsView() {
         <div className="stage-content pt-5 pb-10">
           {!listLoading && tracks.length > 0 && (
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[13px] font-medium text-muted">
+              <p className="shrink-0 text-[13px] font-medium text-muted">
                 {query.trim() ? plural(visibleTracks.length, "coincidencia", "coincidencias") : "Canciones"}
               </p>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="stage-playlist-toolbar">
                 <SelectMenu label="Orden de la lista" prefix="Orden:" value={order}
                   onValueChange={(value) => {
                     if (!isPlaylistOrder(value)) return;

@@ -25,7 +25,7 @@ var (
 	plistValuePattern = regexp.MustCompile(`(?s)(<key>%s</key>\s*<string>)[^<]*(</string>)`)
 	nfpmPattern       = regexp.MustCompile(`(?m)^version:[ 	]*"[^"]*"`)
 	nsisPattern       = regexp.MustCompile(`(?m)^!define INFO_PRODUCTVERSION "[^"]*"[ 	]*\r?$`)
-	pnpmPattern       = regexp.MustCompile(`(?m)^([ 	]{2}"version"[ 	]*:[ 	]*)"[^"]*"`)
+	packageJSONPattern = regexp.MustCompile(`(?m)^([ 	]{2}"version"[ 	]*:[ 	]*)"[^"]*"`)
 	// Android Gradle metadata: one dotted version plus a monotonic integer code.
 	androidNamePattern = regexp.MustCompile(`(?m)^([ 	]*versionName[ 	]*=[ 	]*)"[^"]*"`)
 	androidCodePattern = regexp.MustCompile(`(?m)^([ 	]*versionCode[ 	]*=[ 	]*)\d+`)
@@ -135,7 +135,7 @@ func stamp(root, semver, quad string) error {
 		return err
 	}
 	if err := stampFile(root, "frontend/package.json", func(content string) (string, error) {
-		return replaceOne(content, pnpmPattern, `${1}"`+semver+`"`)
+		return replaceOne(content, packageJSONPattern, `${1}"`+semver+`"`)
 	}); err != nil {
 		return err
 	}

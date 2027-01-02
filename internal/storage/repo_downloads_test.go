@@ -18,8 +18,8 @@ func TestDownloadRepositoryLifecycle(t *testing.T) {
 	defer db.Close()
 	ctx := context.Background()
 	version, err := db.SchemaVersion(ctx)
-	if err != nil || version != 6 {
-		t.Fatalf("schema = %d, err=%v; want 6", version, err)
+	if err != nil || version != 7 {
+		t.Fatalf("schema = %d, err=%v; want 7", version, err)
 	}
 	trackID, err := db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "abcdefghijk", Title: "Song"})
 	if err != nil {

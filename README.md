@@ -105,7 +105,7 @@ update channel.
 Requirements:
 
 - Go 1.26 or newer (CI uses Go 1.27).
-- Node 22 or newer and pnpm.
+- Bun 1.5 or newer (package manager and frontend runtime).
 - Wails CLI v3.1.0.
 - Windows: WebView2 runtime.
 - Linux: `libgtk-3-dev`, `libgtk-4-dev`, `libwebkit2gtk-4.1-dev` and `libwebkitgtk-6.0-dev`.
@@ -115,7 +115,7 @@ Requirements:
 go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
 
 cd frontend
-pnpm install --frozen-lockfile
+bun install --frozen-lockfile
 cd ..
 
 # Regenerate bindings after changing the Go service API.
@@ -123,7 +123,7 @@ wails3 generate bindings -ts
 
 # Development and production desktop build.
 wails3 dev
-wails3 build PACKAGE_MANAGER=pnpm
+wails3 build PACKAGE_MANAGER=bun
 ```
 
 To produce the platform's installer, use the packaging tasks in
@@ -162,9 +162,9 @@ go test ./internal/... -count=1
 go vet ./...
 
 cd frontend
-pnpm exec tsc --noEmit
-pnpm test
-pnpm exec playwright test
+bun run typecheck
+bun run test
+bun run e2e
 ```
 
 Playwright exercises the UI against a real Go server with a temporary

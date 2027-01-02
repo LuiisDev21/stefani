@@ -43,7 +43,7 @@ tarea o cambio de código.
 
 - Stack establecido: Go (Wails 3) en backend, React 19 + TypeScript estricto +
   Tailwind 4 + Vite en frontend, SQLite (`modernc.org/sqlite`) en persistencia,
-  pnpm como gestor de paquetes.
+  Bun como gestor de paquetes y runtime del frontend (Vite, Bun test y Playwright).
 - No se introducen ORM, librería de estado, framework de UI ni dependencia nueva
   sin justificarlo en `plan.md` y sin demostrar que la solución existente no
   alcanza. YAGNI: el cambio más pequeño que resuelve el problema completo.
@@ -59,8 +59,8 @@ tarea o cambio de código.
 - Cada regla de negocio nueva o bug corregido lleva una prueba en la capa que
   corresponde; no se exige cobertura retroactiva de código ajeno.
 - Go: `go test ./internal/... -count=1`, `go test ./cmd/stampversion -count=1`
-  y `go vet ./...`. Frontend: `pnpm test` (Vitest), `pnpm exec tsc --noEmit` y
-  `pnpm build`. Integración: `pnpm exec playwright test` contra el build `server`
+  y `go vet ./...`. Frontend: `bun run test` (Bun test runner con APIs de Vitest), `bun run typecheck` y
+  `bun run build`. Integración: `bun run e2e` contra el build `server`
   real; los cambios nativos de Android se validan además con TinyDroid/dispositivo
   o con las acciones del servicio (`PLAYBACK_*`, teclas multimedia) cuando la
   superficie no se dibuja en TinyDroid.

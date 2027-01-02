@@ -3,11 +3,13 @@ package downloads
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -48,6 +50,45 @@ func TestFetchRefreshesExpiredURL(t *testing.T) {
 	}
 	if expiredCalls.Load() != 1 || recoverCalls.Load() != 1 || freshCalls.Load() != 1 {
 		t.Fatalf("calls expired=%d recover=%d fresh=%d", expiredCalls.Load(), recoverCalls.Load(), freshCalls.Load())
+	}
+}
+
+func TestFetchUsesBoundedRangeChunks(t *testing.T) {
+	payload := bytes.Repeat([]byte("0123456789abcdef"), int((downloadChunkSize*2+123+15)/16))
+	payload = payload[:downloadChunkSize*2+123]
+	var mu sync.Mutex
+	var ranges []string
+	ts := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		ranges = append(ranges, r.Header.Get("Range"))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "audio/mp4")
+		http.ServeContent(w, r, "song.m4a", time.Now(), bytes.NewReader(payload))
+	}))
+	defer ts.Close()
+	env := newDLEvn(t, &fakeResolver{url: ts.URL + "/song"}, ts.Client(), true)
+	if _, err := env.mgr.QueueTrack(context.Background(), env.trackID); err != nil {
+		t.Fatal(err)
+	}
+	done := waitForStatus(t, env.db, env.trackID, domain.DownloadCompleted)
+	data, err := os.ReadFile(done.FilePath)
+	if err != nil || !bytes.Equal(data, payload) {
+		t.Fatalf("chunked download mismatch: %v len=%d want=%d", err, len(data), len(payload))
+	}
+	mu.Lock()
+	got := append([]string(nil), ranges...)
+	mu.Unlock()
+	if len(got) != 3 {
+		t.Fatalf("range requests = %d (%v), want 3", len(got), got)
+	}
+	for i, r := range got[:2] {
+		want := fmt.Sprintf("bytes=%d-%d", int64(i)*downloadChunkSize, int64(i+1)*downloadChunkSize-1)
+		if r != want {
+			t.Fatalf("range[%d] = %q, want %q", i, r, want)
+		}
+	}
+	if got[2] != fmt.Sprintf("bytes=%d-%d", downloadChunkSize*2, len(payload)-1) {
+		t.Fatalf("last range = %q", got[2])
 	}
 }
 

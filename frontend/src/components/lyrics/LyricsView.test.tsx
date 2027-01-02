@@ -160,4 +160,57 @@ describe("LyricsView karaoke", () => {
 
     expect(screen.queryByText("Adiós mundo")).not.toBeInTheDocument();
   });
+
+  it("suspends autoscroll animation while hidden, resumes on visibility, and cleans up", () => {
+    const proto = HTMLElement.prototype;
+    const original = {
+      clientHeight: Object.getOwnPropertyDescriptor(proto, "clientHeight"),
+      scrollHeight: Object.getOwnPropertyDescriptor(proto, "scrollHeight"),
+      offsetTop: Object.getOwnPropertyDescriptor(proto, "offsetTop"),
+    };
+    Object.defineProperty(proto, "clientHeight", { configurable: true, get: () => 200 });
+    Object.defineProperty(proto, "scrollHeight", { configurable: true, get: () => 2000 });
+    Object.defineProperty(proto, "offsetTop", { configurable: true, get: () => 600 });
+    let hidden = true;
+    Object.defineProperty(document, "hidden", { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const raf = vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+    try {
+      clock.set({ timeMs: 500 });
+      const { unmount } = render(
+        <LyricsView
+          lyrics={lyrics}
+          loading={false}
+          offsetMs={0}
+          showIPA={false}
+          showTranslation={false}
+          onSeek={() => {}}
+        />,
+      );
+      act(() => {
+        clock.set({ timeMs: 2500 });
+      });
+      expect(raf).not.toHaveBeenCalled();
+      hidden = false;
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(raf).toHaveBeenCalled();
+      unmount();
+      const afterUnmount = raf.mock.calls.length;
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(raf.mock.calls.length).toBe(afterUnmount);
+    } finally {
+      hidden = false;
+      document.dispatchEvent(new Event("visibilitychange"));
+      Reflect.deleteProperty(document, "hidden");
+      raf.mockRestore();
+      for (const [key, descriptor] of Object.entries(original)) {
+        if (descriptor) Object.defineProperty(proto, key, descriptor);
+        else Reflect.deleteProperty(proto, key);
+      }
+    }
+  });
 });

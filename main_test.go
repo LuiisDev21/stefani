@@ -18,6 +18,17 @@ func TestLoginWindowDisablesDeviceBoundSessions(t *testing.T) {
 	}
 }
 
+func TestWindowVisibilityPayloadContract(t *testing.T) {
+	payload := windowVisibilityPayload(true, false, true)
+	if payload["visible"] != true || payload["minimised"] != false || payload["focused"] != true {
+		t.Fatalf("payload = %#v", payload)
+	}
+	hidden := windowVisibilityPayload(false, true, false)
+	if hidden["visible"] != false || hidden["minimised"] != true || hidden["focused"] != false {
+		t.Fatalf("hidden payload = %#v", hidden)
+	}
+}
+
 func TestWebviewArgsPreferHardwareAndAllowSoftwareFallback(t *testing.T) {
 	t.Setenv("STEFANI_SOFTWARE_WEBVIEW", "")
 	t.Setenv("STEFANI_DEBUG_WEBVIEW", "")

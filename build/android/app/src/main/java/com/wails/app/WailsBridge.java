@@ -339,6 +339,16 @@ public class WailsBridge {
         if (initialized) nativeOnLowMemory();
     }
 
+    /** Forward Android memory-pressure hints so the WebView can release caches. */
+    public void emitMemoryPressure(String level) {
+        try {
+            JSONObject payload = new JSONObject();
+            payload.put("level", level == null ? "unknown" : level);
+            emitSystemEvent("android:MemoryPressure", payload.toString());
+        } catch (Exception ignored) {
+        }
+    }
+
     /**
      * Notify Go that the page finished loading.
      */

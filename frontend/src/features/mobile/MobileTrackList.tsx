@@ -6,6 +6,7 @@ import { usePlayer } from "../../stores/playerStore";
 import { Cover } from "../../components/ui/Cover";
 import { hiResArtwork } from "../../lib/artwork";
 import { DownloadButton } from "../../components/track/DownloadButton";
+import { useWindowedList } from "../../lib/useWindowedList";
 
 interface MobileTrackListProps {
   tracks: Track[];
@@ -13,6 +14,8 @@ interface MobileTrackListProps {
   onAdd?: (track: Track) => void;
   className?: string;
 }
+
+const MOBILE_ROW_HEIGHT = 64;
 
 /**
  * Thumb-first track list. The whole left block plays or pauses; the trailing
@@ -24,15 +27,35 @@ export function MobileTrackList({ tracks, onAdd, className }: MobileTrackListPro
   const toggle = usePlayer((state) => state.toggle);
   const openTrack = useApp((state) => state.openTrack);
   const openPicker = useApp((state) => state.openPicker);
+  const list = useWindowedList({ count: tracks.length, rowHeight: MOBILE_ROW_HEIGHT });
 
   return (
-    <ul className={cn("m-track-list", className)} aria-label="Canciones">
-      {tracks.map((track, index) => {
+    <ul
+      ref={(node) => {
+        list.containerRef.current = node;
+      }}
+      className={cn("m-track-list", className)}
+      aria-label="Canciones"
+      data-windowed={list.windowed || undefined}
+    >
+      {list.topSpacer > 0 && (
+        <li data-window-spacer aria-hidden="true" style={{ height: list.topSpacer }} />
+      )}
+      {tracks.slice(list.start, list.end).map((track, offset) => {
+        const index = list.start + offset;
         const active = current?.id === track.id;
         const isPlaying = active && playing;
         const disabled = track.unavailable;
         return (
-          <li key={`${track.id}:${index}`} className="m-track" data-active={active || undefined}>
+          <li
+            key={`${track.id}:${index}`}
+            className="m-track"
+            data-active={active || undefined}
+            aria-setsize={tracks.length}
+            aria-posinset={index + 1}
+            onFocus={() => list.pin(index)}
+            onBlur={() => list.pin(null)}
+          >
             <button
               type="button"
               className="m-track-main"
@@ -78,6 +101,9 @@ export function MobileTrackList({ tracks, onAdd, className }: MobileTrackListPro
           </li>
         );
       })}
+      {list.bottomSpacer > 0 && (
+        <li data-window-spacer aria-hidden="true" style={{ height: list.bottomSpacer }} />
+      )}
     </ul>
   );
 }

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+	"github.com/wailsapp/wails/v3/pkg/events"
 
 	"github.com/LuiisDev21/stefani/internal/about"
 	"github.com/LuiisDev21/stefani/internal/ai"
@@ -38,7 +39,7 @@ import (
 var assets embed.FS
 
 // assetFS lets the web build serve the frontend from disk instead of the copy
-// embedded at compile time: `pnpm build` then shows up on reload, which is what
+// embedded at compile time: `bun run build` then shows up on reload, which is what
 // makes a visual review loop fast. Only STEFANI_WEB_DIST turns it on.
 func assetFS(embedded embed.FS) fs.FS {
 	if dir := os.Getenv("STEFANI_WEB_DIST"); dir != "" {
@@ -454,6 +455,7 @@ func run() error {
 		windowOptions.BackgroundType = application.BackgroundTypeTransparent
 	}
 	window := wailsApp.Window.NewWithOptions(windowOptions)
+	installWindowVisibilityEvents(window)
 	installTaskbarControls(wailsApp, window, logger)
 	installMediaIdentity(wailsApp, window)
 	configureStartupWindow(wailsApp, window)
@@ -483,6 +485,48 @@ func run() error {
 	}()
 
 	return wailsApp.Run()
+}
+
+func windowVisibilityPayload(visible, minimised, focused bool) map[string]any {
+	return map[string]any{
+		"visible":   visible,
+		"minimised": minimised,
+		"focused":   focused,
+	}
+}
+
+// installWindowVisibilityEvents forwards native window state to the renderer so
+// visual loops can stop when the window is minimised, hidden or unfocused.
+// Page Visibility remains the fallback if a platform does not emit one of these.
+func installWindowVisibilityEvents(window *application.WebviewWindow) {
+	if window == nil {
+		return
+	}
+	var mu sync.Mutex
+	visible := window.IsVisible()
+	minimised := window.IsMinimised()
+	focused := true
+	emit := func() {
+		mu.Lock()
+		payload := windowVisibilityPayload(visible, minimised, focused)
+		mu.Unlock()
+		window.EmitEvent("window:visibility", payload)
+	}
+	hook := func(eventType events.WindowEventType, update func()) {
+		window.OnWindowEvent(eventType, func(_ *application.WindowEvent) {
+			mu.Lock()
+			update()
+			mu.Unlock()
+			emit()
+		})
+	}
+	hook(events.Common.WindowMinimise, func() { minimised = true })
+	hook(events.Common.WindowUnMinimise, func() { minimised = false; visible = true })
+	hook(events.Common.WindowRestore, func() { minimised = false; visible = true })
+	hook(events.Common.WindowShow, func() { visible = true; minimised = false })
+	hook(events.Common.WindowHide, func() { visible = false })
+	hook(events.Common.WindowFocus, func() { focused = true })
+	hook(events.Common.WindowLostFocus, func() { focused = false })
 }
 
 // eventSink lets the service emit events before the Wails application value

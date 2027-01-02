@@ -49,7 +49,7 @@ derivan todo del mismo valor, lo que elimina la deriva entre paneles.
 
 SQLite con migraciones embebidas y versionadas (`PRAGMA user_version`). Cada
 migracion corre en su propia transaccion; una migracion fallida deja la base en el
-ultimo paso completo. El esquema actual es `user_version` = 5.
+ultimo paso completo. El esquema actual es `user_version` = 7 (la migración 7 repara bases que quedaron marcadas en 6 sin las tablas de descargas).
 
 - `tracks` guarda la ruta del audio local (`audio_path`) para los proveedores que
   lo tienen; el resto son entradas de catalogo.
@@ -317,3 +317,12 @@ real. Nunca se guarda una respuesta que no pase la validacion.
   backend las lee con `ytaccount.NewWithStore` y nunca cruzan JavaScript ni
   SQLite. El frontend Android invoca el puente nativo y mantiene `connecting`
   local hasta `account:closed`; `SettingsView` de escritorio no cambia.
+
+
+## Rendimiento y ciclo de vida (007)
+
+- **Actividad única**: `frontend/src/lib/activity.ts` combina Page Visibility, el evento nativo `window:visibility` (escritorio), `android:ForegroundChanged`, `android:ScreenLocked`/`ScreenUnlocked` y `android:MemoryPressure`, además de `prefers-reduced-motion`. Deriva `canAnimate`, `canPublishClock` y `shouldRefreshUi` sin re-render global.
+- **Scheduler compartido**: `frontend/src/lib/frameScheduler.ts` mantiene un solo `requestAnimationFrame` con suscriptores y cadencias; se pausa cuando la app está oculta, minimizada, en segundo plano o con la pantalla bloqueada y se reanuda con sincronización. El reloj del reproductor, `WavyProgress`, `AmbientBackdrop`, `useCoverPulse`, `LyricsView` y `AudioPanel` lo consumen; el audio crítico (crossfade/órbita espacial) no depende del rAF visual.
+- **Listas y recursos**: `frontend/src/lib/useWindowedList.ts` ventana listas de más de 120 filas (overscan 8–10, ARIA, foco fijado); `TrackList` y `MobileTrackList` la usan, y las listas secundarias aplican contención CSS. `frontend/src/lib/coverCache.ts` limita a 16 entradas el `CoverArt` procesado y se limpia con presión de memoria.
+- **Backend**: la caché de sesión `recordingCache` (`internal/app/playback_recording.go`) está acotada a 256 entradas sin evictar resoluciones en vuelo; `App.Downloads()` solo reconcilia archivos cuando la cola está inactiva y el progreso de descargas ya se emite coalescido por segundo.
+- **Medición local**: `scripts/perf/measure-windows.ps1`, `scripts/perf/measure-mobile.ps1` y `frontend/scripts/perf-scenarios.ts` generan informes locales validados por `frontend/scripts/perf-report-schema.ts`; `frontend/scripts/perf-budget.ts` compara presupuestos. Sin telemetría ni panel visible.

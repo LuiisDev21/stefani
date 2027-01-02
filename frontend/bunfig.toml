@@ -1,0 +1,6 @@
+# Vitest-style tests run with Bun's native test runner.
+# jsdom provides DOM globals; vitest.setup.ts keeps the runtime mocks and
+# jest-dom matchers shared with the existing test files.
+[test]
+environment = "jsdom"
+preload = ["./vitest.setup.ts"]

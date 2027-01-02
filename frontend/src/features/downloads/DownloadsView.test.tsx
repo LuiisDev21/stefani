@@ -77,8 +77,7 @@ describe("DownloadsView", () => {
 
   it("deletes a failed download after confirmation", () => {
     const remove = vi.fn();
-    useDownloadStore.setState({
-      items: [{ ...base, status: "failed", downloaded: false, error: "sin red" }],
+    useDownloadStore.setState({      items: [{ ...base, status: "failed", downloaded: false, error: "sin red" }],
       failedCount: 1,
       remove,
     });
@@ -129,5 +128,23 @@ describe("DownloadsView", () => {
       "75",
     );
     expect(screen.getByText("75 %")).toBeInTheDocument();
+  });
+
+  it("marks long download lists for containment and keeps the last row removable", () => {
+    const remove = vi.fn();
+    const items = Array.from({ length: 50 }, (_, index) => ({
+      ...base,
+      trackId: `ytmusic:${index}`,
+      title: `Canción ${index}`,
+    }));
+    useDownloadStore.setState({ items, completedCount: items.length, remove });
+    render(<DownloadsView />);
+    const list = document.querySelector("ul[data-long-list='true']");
+    expect(list).not.toBeNull();
+    expect(screen.getByText("Canción 49")).toBeInTheDocument();
+    const buttons = screen.getAllByRole("button", { name: /Eliminar/ });
+    fireEvent.click(buttons[buttons.length - 1]);
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar" }));
+    expect(remove).toHaveBeenCalledWith("ytmusic:49");
   });
 });

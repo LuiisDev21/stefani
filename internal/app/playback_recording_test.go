@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -179,4 +180,32 @@ func TestPlaybackStartsResolvingBeforeRecordingDecision(t *testing.T) {
 	if err != nil || selected.ProviderID != studio || stream.VideoID != studio {
 		t.Fatalf("did not choose the verified studio recording after parallel startup: %s %s %v", selected.ProviderID, stream.VideoID, err)
 	}
+}
+
+func TestRecordingCacheIsBoundedAndKeepsInFlightEntries(t *testing.T) {
+	var cache recordingCache
+	inFlight := &playbackRecording{ready: make(chan struct{})}
+	if got, loaded := cache.LoadOrStore("in-flight", inFlight); loaded || got != inFlight {
+		t.Fatalf("first store: got=%p loaded=%v", got, loaded)
+	}
+	// Same key while in flight returns the existing entry.
+	if got, loaded := cache.LoadOrStore("in-flight", &playbackRecording{ready: make(chan struct{})}); !loaded || got != inFlight {
+		t.Fatalf("second store: got=%p loaded=%v", got, loaded)
+	}
+	for i := 0; i < maxPlaybackRecordings+20; i++ {
+		key := fmt.Sprintf("track-%03d", i)
+		entry := &playbackRecording{ready: make(chan struct{})}
+		close(entry.ready)
+		cache.LoadOrStore(key, entry)
+	}
+	if cache.len() > maxPlaybackRecordings {
+		t.Fatalf("cache len = %d, want <= %d", cache.len(), maxPlaybackRecordings)
+	}
+	if entry, ok := cache.Load("track-000"); ok || entry != nil {
+		t.Fatal("old completed entry should have been evicted")
+	}
+	if entry, ok := cache.Load("in-flight"); !ok || entry != inFlight {
+		t.Fatal("in-flight entry must not be evicted")
+	}
+	close(inFlight.ready)
 }

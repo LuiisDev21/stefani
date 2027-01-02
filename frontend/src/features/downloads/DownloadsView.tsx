@@ -78,7 +78,7 @@ export function DownloadsView({ mobile = false, onBack }: DownloadsViewProps) {
   };
 
   return (
-    <section aria-label="Descargas" aria-live="polite" className={mobile ? "m-downloads" : "stage-content pb-20"}>
+    <section aria-label="Descargas" aria-live="polite" className={`downloads-view ${mobile ? "m-downloads" : "stage-content pb-20"}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {onBack ? (
@@ -143,7 +143,7 @@ export function DownloadsView({ mobile = false, onBack }: DownloadsViewProps) {
           description="Busca una canción disponible en línea y pulsa el botón de descarga para escucharla sin conexión."
         />
       ) : (
-        <ul className="space-y-1">
+        <ul className="space-y-1" data-long-list={items.length > 20 || undefined}>
           {items.map((item) => {
             const percent = item.totalBytes > 0 ? Math.min(100, Math.round((item.progressBytes / item.totalBytes) * 100)) : 0;
             const active = item.status === "queued" || item.status === "downloading" || item.status === "paused";

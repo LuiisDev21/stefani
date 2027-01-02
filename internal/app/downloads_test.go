@@ -263,3 +263,69 @@ func TestTrackDTOReportsDownloadedAndArtwork(t *testing.T) {
 		t.Fatalf("resolve artwork = %q, %v", path, err)
 	}
 }
+
+func TestDownloadsSkipsReconcileWhileQueueIsActive(t *testing.T) {
+	env := newTestEnv(t)
+	ctx := context.Background()
+	root := env.app.downloadRoot()
+	if err := os.MkdirAll(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	missingFile := filepath.Join(root, "missing.webm")
+	missingID, err := env.db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "abcdefghijk", Title: "Missing", AudioPath: missingFile})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.db.SaveDownload(ctx, domain.Download{TrackID: missingID, Status: domain.DownloadCompleted, FilePath: missingFile, SizeBytes: 5}); err != nil {
+		t.Fatal(err)
+	}
+	activeID, err := env.db.SaveTrack(ctx, domain.Track{Provider: domain.ProviderYTMusic, ProviderID: "bcdefghijkl", Title: "Active"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := env.db.SaveDownload(ctx, domain.Download{TrackID: activeID, Status: domain.DownloadDownloading}); err != nil {
+		t.Fatal(err)
+	}
+	_, err = env.app.Downloads()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored, err := env.db.Download(ctx, missingID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored.Status != domain.DownloadCompleted {
+		t.Fatalf("Downloads persisted reconcile while active: status=%s", stored.Status)
+	}
+	trackBefore, err := env.db.Track(ctx, missingID)
+	if err != nil || trackBefore.AudioPath != missingFile {
+		t.Fatalf("audio path before idle reconcile = %q (err=%v), want %q", trackBefore.AudioPath, err, missingFile)
+	}
+	if err := env.db.SaveDownload(ctx, domain.Download{TrackID: activeID, Status: domain.DownloadCompleted}); err != nil {
+		t.Fatal(err)
+	}
+	list, err := env.app.Downloads()
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundMissing := false
+	for _, item := range list.Items {
+		if item.TrackID == missingID {
+			foundMissing = true
+			if item.Status != string(domain.DownloadMissing) {
+				t.Fatalf("idle reconcile status = %q, want missing", item.Status)
+			}
+		}
+	}
+	if !foundMissing {
+		t.Fatal("missing item not returned by Downloads")
+	}
+	stored, err = env.db.Download(ctx, missingID)
+	if err != nil || stored.Status != domain.DownloadMissing {
+		t.Fatalf("idle reconcile DB status = %q (err=%v), want missing", stored.Status, err)
+	}
+	trackAfter, err := env.db.Track(ctx, missingID)
+	if err != nil || trackAfter.AudioPath != "" {
+		t.Fatalf("audio path after idle reconcile = %q (err=%v), want empty", trackAfter.AudioPath, err)
+	}
+}

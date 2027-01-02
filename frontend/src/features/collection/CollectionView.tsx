@@ -1,4 +1,5 @@
-import { Download, Shuffle } from "lucide-react";
+import { Download, LoaderCircle, Shuffle } from "lucide-react";
+import { useState } from "react";
 import { useApp } from "../../stores/appStore";
 import { useDownloadStore } from "../../stores/downloadStore";
 import { CollectionHeader } from "../../components/layout/CollectionHeader";
@@ -23,6 +24,7 @@ export function CollectionView() {
   const notify = useApp((state) => state.notify);
   const downloadTracks = useDownloadStore((state) => state.downloadTracks);
   const lowSpace = useDownloadStore((state) => state.lowSpace);
+  const [downloading, setDownloading] = useState(false);
 
   if (loading) {
     return (
@@ -64,13 +66,24 @@ export function CollectionView() {
   };
 
   const downloadCollection = async () => {
-    if (lowSpace) {
-      notify("info", "Queda poco espacio en la carpeta de descargas. El lote puede fallar si no hay espacio suficiente.");
+    if (downloading) return;
+    setDownloading(true);
+    try {
+      if (lowSpace) {
+        notify("info", "Queda poco espacio en la carpeta de descargas. El lote puede fallar si no hay espacio suficiente.");
+      }
+      const result = await downloadTracks(collection.tracks.map((track) => track.id), collection.title);
+      if (!result) {
+        notify("error", useDownloadStore.getState().error || "No se pudo descargar la colección.");
+        return;
+      }
+      const summary = `Lote "${result.title}": ${result.queued} en cola, ${result.skipped} omitidas, ${result.failed} fallidas`;
+      notify(result.queued > 0 ? "ok" : "info", summary);
+    } catch (error) {
+      notify("error", error instanceof Error ? error.message : String(error));
+    } finally {
+      setDownloading(false);
     }
-    const result = await downloadTracks(collection.tracks.map((track) => track.id), collection.title);
-    if (!result) return;
-    const summary = `Lote "${result.title}": ${result.queued} en cola, ${result.skipped} omitidas, ${result.failed} fallidas`;
-    notify(result.queued > 0 ? "ok" : "info", summary);
   };
 
   const kindLabel =
@@ -108,11 +121,16 @@ export function CollectionView() {
             <button
               type="button"
               onClick={() => void downloadCollection()}
-              disabled={!collection.tracks.length}
+              disabled={!collection.tracks.length || downloading}
+              aria-busy={downloading}
               className="inline-flex h-9 items-center gap-2 rounded-full bg-card px-4 text-[12.5px] text-body transition-colors hover:text-ink disabled:opacity-40"
             >
-              <Download size={15} strokeWidth={2} />
-              Descargar
+              {downloading ? (
+                <LoaderCircle size={15} strokeWidth={2} className="motion-safe:animate-spin" aria-hidden="true" />
+              ) : (
+                <Download size={15} strokeWidth={2} />
+              )}
+              {downloading ? "Descargando…" : "Descargar"}
             </button>
           </>
         }

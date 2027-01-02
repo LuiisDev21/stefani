@@ -13,7 +13,7 @@ No usa red ni sondeo de fondo. La primera apertura hace una consulta de pertenen
 ## Pruebas
 
 - Go: idempotencia, retirada por ID, conservación de otras listas y reordenación después de retirar.
-- Vitest: cambios de pertenencia y reversión de estado.
+- Bun test (API de Vitest): cambios de pertenencia y reversión de estado.
 - Playwright contra Go: alta en dos listas, filtro, baja, reapertura con estado persistente, atajo de teclado y regresiones de orden, aleatorio y portadas.
 - Candidato Windows Wails en `bin`, sin fusionar ni publicar. Las pruebas usan una copia de prueba con pistas de demostración, sin acceder a la cuenta ni a las listas reales.
 

@@ -56,7 +56,7 @@ export function Cover({
         <div className="stage-collage h-full w-full" data-count={tiles.length}>
           {tiles.map((tile) => (
             <div key={tile} className="stage-collage-tile">
-              <img src={tile} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
+              <img src={tile} alt="" loading="lazy" decoding="async" onError={(event) => { event.currentTarget.hidden = true; }} />
             </div>
           ))}
         </div>
@@ -65,6 +65,7 @@ export function Cover({
           src={source}
           alt=""
           loading="lazy"
+          decoding="async"
           onError={() => setBroken(true)}
           className="h-full w-full object-cover"
         />

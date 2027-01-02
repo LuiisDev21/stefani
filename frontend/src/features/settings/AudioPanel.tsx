@@ -3,6 +3,7 @@ import { OutputPanel } from "./OutputPanel";
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import { audioEngine } from "../../audio/engine";
+import { frameScheduler } from "../../lib/frameScheduler";
 import { logBands, spectrumBars } from "../../audio/dsp";
 import { EQ_FREQUENCIES, PRESETS, SPATIAL_MODES, SpatialMode } from "../../audio/settings";
 import { SectionTitle } from "../../components/ui/SectionTitle";
@@ -422,22 +423,25 @@ function Spectrum() {
 
   useEffect(() => {
     if (!visible) return;
-    let frame = 0;
-    let last = 0;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx2d = canvas.getContext("2d");
     if (!ctx2d) return;
 
+    const data = new Uint8Array(1024);
+    let last = 0;
+    let sampleRate = 0;
+    let bars = logBands(48, 1024, 44100, 2048);
     const draw = (time: number) => {
-      frame = requestAnimationFrame(draw);
-      if (document.hidden) return;
       if (time - last < 33) return; // ~30 fps is plenty for a spectrum
       last = time;
 
       const context = audioEngine.getContext();
-      const bars = logBands(48, 1024, context?.sampleRate ?? 44100, 2048);
-      const data = new Uint8Array(1024);
+      const rate = context?.sampleRate ?? 44100;
+      if (rate !== sampleRate) {
+        sampleRate = rate;
+        bars = logBands(48, 1024, rate, 2048);
+      }
       const ok = audioEngine.readSpectrum(data);
       const values = ok ? spectrumBars(data, bars, { minDb: -90, maxDb: -10 }) : new Float32Array(bars.length);
 
@@ -459,8 +463,7 @@ function Spectrum() {
       });
     };
 
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    return frameScheduler.subscribe(draw);
   }, [visible]);
 
   return (
@@ -477,18 +480,25 @@ function Spectrum() {
 /** Where the source really is, straight from the panner's audio params. */
 function SpatialRadar({ active }: { active: boolean }) {
   const [dot, setDot] = useState({ x: 50, y: 50 });
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    if (!active) {
-      setDot({ x: 50, y: 50 });
+    const wrap = wrapRef.current;
+    if (!wrap || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver((entries) => {
+      setVisible(entries.some((entry) => entry.isIntersecting));
+    });
+    observer.observe(wrap);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!active || !visible) {
+      if (!active) setDot({ x: 50, y: 50 });
       return;
     }
-    let frame = 0;
-    let last = 0;
-    const tick = (time: number) => {
-      frame = requestAnimationFrame(tick);
-      if (time - last < 50) return;
-      last = time;
+    const tick = () => {
       const position = audioEngine.readPosition();
       const radius = Math.max(1, Math.hypot(position.x, position.z));
       // Normalise against the widest the engine will ever set.
@@ -496,12 +506,11 @@ function SpatialRadar({ active }: { active: boolean }) {
       const angle = Math.atan2(position.z, position.x);
       setDot({ x: 50 + Math.cos(angle) * scale * 42, y: 50 + Math.sin(angle) * scale * 42 });
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [active]);
+    return frameScheduler.subscribe(tick, { cadenceMs: 50 });
+  }, [active, visible]);
 
   return (
-    <div className="flex items-center justify-center border-t border-line px-4 py-4">
+    <div ref={wrapRef} className="flex items-center justify-center border-t border-line px-4 py-4">
       <svg viewBox="0 0 100 100" className="h-[92px] w-[92px]" aria-hidden="true">
         <circle cx="50" cy="50" r="42" fill="none" stroke="#242728" strokeWidth="0.8" />
         <circle cx="50" cy="50" r="28" fill="none" stroke="#1c1e1f" strokeWidth="0.6" />

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AMBIENT_DIM, COVER_SIZE, processCover, type CoverArt } from "../../lib/coverArt";
+import { coverCache } from "../../lib/coverCache";
+import { frameScheduler } from "../../lib/frameScheduler";
 import { buildImmersiveContrast, type ImmersiveScrim } from "../../lib/lyricContrast";
 
 const GRID = 48;
@@ -246,7 +248,7 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
   const textures = [textureA, textureB];
 
   let disposed = false;
-  let raf = 0;
+  let stopFrames: (() => void) | null = null;
   let lastTs = 0;
   let lastDrawTs = Number.NEGATIVE_INFINITY;
   let time = 0;
@@ -315,7 +317,6 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
     active && !reducedMotion && !document.hidden && !disposed;
 
   const tick = (timestamp: number) => {
-    raf = 0;
     if (disposed) return;
     if (!lastTs) lastTs = timestamp;
     const dt = Math.min(0.1, Math.max(0, (timestamp - lastTs) / 1000));
@@ -331,15 +332,16 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
       lastDrawTs = timestamp;
       needsDraw = false;
     }
-    if (moving() || blend < 1) {
-      raf = requestAnimationFrame(tick);
+    if (!(moving() || blend < 1)) {
+      stopFrames?.();
+      stopFrames = null;
     }
   };
 
   const kick = () => {
-    if (disposed || raf) return;
+    if (disposed || stopFrames) return;
     lastTs = 0;
-    raf = requestAnimationFrame(tick);
+    stopFrames = frameScheduler.subscribe(tick);
   };
 
   const onResize = () => {
@@ -348,8 +350,9 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
     kick();
   };
   const onVisibility = () => {
+    if (document.hidden) return;
     lastTs = 0;
-    if (!document.hidden) needsDraw = true;
+    needsDraw = true;
     kick();
   };
   const onMotionChange = () => {
@@ -410,7 +413,8 @@ function createAmbientRenderer(canvas: HTMLCanvasElement): AmbientRenderer | nul
     },
     dispose() {
       disposed = true;
-      if (raf) cancelAnimationFrame(raf);
+      stopFrames?.();
+      stopFrames = null;
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
       motionQuery?.removeEventListener?.("change", onMotionChange);
@@ -502,18 +506,22 @@ export function AmbientBackdrop({
     image.onload = () => {
       if (cancelled) return;
       try {
-        const width = image.naturalWidth || image.width;
-        const height = image.naturalHeight || image.height;
-        const side = Math.min(width, height);
-        if (!side) return;
-        const offscreen = document.createElement("canvas");
-        offscreen.width = COVER_SIZE;
-        offscreen.height = COVER_SIZE;
-        const context = offscreen.getContext("2d", { willReadFrequently: true });
-        if (!context) return;
-        context.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, COVER_SIZE, COVER_SIZE);
-        const data = context.getImageData(0, 0, COVER_SIZE, COVER_SIZE).data;
-        const art = processCover(data, COVER_SIZE);
+        let art = coverCache.get(url);
+        if (!art) {
+          const width = image.naturalWidth || image.width;
+          const height = image.naturalHeight || image.height;
+          const side = Math.min(width, height);
+          if (!side) return;
+          const offscreen = document.createElement("canvas");
+          offscreen.width = COVER_SIZE;
+          offscreen.height = COVER_SIZE;
+          const context = offscreen.getContext("2d", { willReadFrequently: true });
+          if (!context) return;
+          context.drawImage(image, (width - side) / 2, (height - side) / 2, side, side, 0, 0, COVER_SIZE, COVER_SIZE);
+          const data = context.getImageData(0, 0, COVER_SIZE, COVER_SIZE).data;
+          art = processCover(data, COVER_SIZE);
+          coverCache.set(url, art);
+        }
         const contrast = buildImmersiveContrast(art);
         const renderer = rendererRef.current;
         if (renderer) {

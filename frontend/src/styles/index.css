@@ -631,6 +631,14 @@
   contain-intrinsic-block-size: auto 52px;
 }
 
+/* Offscreen containment for secondary long lists; geometry and scroll height stay intact. */
+.queue-panel ul[data-long-list] > li,
+.downloads-view ul[data-long-list] > li,
+.m-queue-pane-list[data-long-list] > :not(.m-queue-pane-label) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 56px;
+}
+
 .favorite-button { color: var(--color-muted); }
 .favorite-button[data-favorite="on"] { color: var(--color-accent); }
 .favorite-icon { width: 15px; height: 15px; fill: transparent; transition: fill 140ms ease; }
